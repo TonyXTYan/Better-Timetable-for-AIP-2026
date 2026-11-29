@@ -889,11 +889,25 @@ buildDialog.addEventListener('close', () => {
     .find(el => el && el.isConnected && el.getClientRects().length);
   if (back) back.focus({ preventScroll: true });
 });
-window.addEventListener('resize', () => {
+function bdRelayout(){
   if (!buildDialog.open) return;
   bdMoveEnd();
   bdLayoutScale();
   bdPaintScale();
   bdPaintChecks();
+}
+window.addEventListener('resize', bdRelayout);
+// Fill the screen: the pop-up takes the whole window (its sessions run to more columns) and
+// the same button returns it to its usual size. The page fades to the new size, as it does for
+// a new text size. It stays so for the rest of the visit (reopening keeps it), and a new visit
+// opens the usual pop-up.
+bdEl('bdFull').addEventListener('click', () => {
+  const on = !buildDialog.classList.contains('bd-full'), b = bdEl('bdFull'), t = on ? 'Back to the pop-up size' : 'Fill the screen';
+  displayFade(() => {
+    buildDialog.classList.toggle('bd-full', on);
+    b.setAttribute('aria-label', t);
+    b.title = t;
+    bdRelayout();
+  }, true);
 });
 

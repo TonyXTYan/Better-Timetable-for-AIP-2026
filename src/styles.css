@@ -2298,6 +2298,14 @@ html:has(> body > #buildDialog[open]){overflow:hidden}
 #buildDialog{--bdx:36px}
 .bd-titlebar{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 16px;min-height:var(--bdx);padding-right:calc(var(--bdx) + 10px)}
 #bdClose{position:absolute;top:16px;right:20px;z-index:2}
+/* the expand button stands beside it (Fill the screen / Back to the pop-up size); where the pop-up
+   already fills the screen (a phone, a short landscape window) there is nothing to expand */
+#bdFull{position:absolute;top:16px;right:calc(20px + var(--bdx) + 8px);z-index:2}
+#bdFull svg{display:block}
+#buildDialog:not(.bd-full) #bdFull .i-in,#buildDialog.bd-full #bdFull .i-out{display:none}
+.bd-titlebar{padding-right:calc(var(--bdx) * 2 + 18px)}
+#buildDialog.bd-full{width:100vw;height:100vh;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;box-shadow:none}
+@media (max-width:720px),(max-height:520px){#bdFull{display:none}.bd-titlebar{padding-right:calc(var(--bdx) + 10px)}}
 .bd-titles{flex:1 1 20rem;min-width:0}
 .bd-titlebar h2{margin:0;font-size:1.25rem;font-weight:720;letter-spacing:-.005em}
 .bd-intro{margin:4px 0 0;color:var(--muted);font-size:.8125rem;max-width:70ch}

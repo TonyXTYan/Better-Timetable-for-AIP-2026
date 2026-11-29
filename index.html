@@ -2424,6 +2424,14 @@ html:has(> body > #buildDialog[open]){overflow:hidden}
 #buildDialog{--bdx:36px}
 .bd-titlebar{display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 16px;min-height:var(--bdx);padding-right:calc(var(--bdx) + 10px)}
 #bdClose{position:absolute;top:16px;right:20px;z-index:2}
+/* the expand button stands beside it (Fill the screen / Back to the pop-up size); where the pop-up
+   already fills the screen (a phone, a short landscape window) there is nothing to expand */
+#bdFull{position:absolute;top:16px;right:calc(20px + var(--bdx) + 8px);z-index:2}
+#bdFull svg{display:block}
+#buildDialog:not(.bd-full) #bdFull .i-in,#buildDialog.bd-full #bdFull .i-out{display:none}
+.bd-titlebar{padding-right:calc(var(--bdx) * 2 + 18px)}
+#buildDialog.bd-full{width:100vw;height:100vh;height:100dvh;max-height:none;margin:0;border:0;border-radius:0;box-shadow:none}
+@media (max-width:720px),(max-height:520px){#bdFull{display:none}.bd-titlebar{padding-right:calc(var(--bdx) + 10px)}}
 .bd-titles{flex:1 1 20rem;min-width:0}
 .bd-titlebar h2{margin:0;font-size:1.25rem;font-weight:720;letter-spacing:-.005em}
 .bd-intro{margin:4px 0 0;color:var(--muted);font-size:.8125rem;max-width:70ch}
@@ -3763,6 +3771,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
         <span id="bdProgress"></span>
         <span class="bd-optset"><label title="Show every session's talks"><input type="checkbox" id="bdExpand"><span class="bd-opt-t"><span class="bd-opt-w">Expand all</span><span class="bd-opt-s">All</span> talks</span></label><label title="Include breaks and meetings"><input type="checkbox" id="bdAdmin"><span class="bd-opt-t">Include breaks<span class="bd-opt-x"> and meetings</span></span></label></span>
       </div>
+      <button type="button" class="toggle dlg-x" id="bdFull" aria-label="Fill the screen" title="Fill the screen"><svg class="i-out" viewBox="0 0 16 16" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5l-4.5 4.5M6.5 13.5h-4v-4M2.5 13.5L7 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="i-in" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 6.5h-4v-4M9.5 6.5L14 2M2.5 9.5h4v4M6.5 9.5L2 14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button type="button" class="toggle dlg-x" id="bdClose" aria-label="Close" title="Close"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9l-9 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
     </div>
     <div class="bd-scale" id="bdScale">
@@ -13099,12 +13108,26 @@ buildDialog.addEventListener('close', () => {
     .find(el => el && el.isConnected && el.getClientRects().length);
   if (back) back.focus({ preventScroll: true });
 });
-window.addEventListener('resize', () => {
+function bdRelayout(){
   if (!buildDialog.open) return;
   bdMoveEnd();
   bdLayoutScale();
   bdPaintScale();
   bdPaintChecks();
+}
+window.addEventListener('resize', bdRelayout);
+// Fill the screen: the pop-up takes the whole window (its sessions run to more columns) and
+// the same button returns it to its usual size. The page fades to the new size, as it does for
+// a new text size. It stays so for the rest of the visit (reopening keeps it), and a new visit
+// opens the usual pop-up.
+bdEl('bdFull').addEventListener('click', () => {
+  const on = !buildDialog.classList.contains('bd-full'), b = bdEl('bdFull'), t = on ? 'Back to the pop-up size' : 'Fill the screen';
+  displayFade(() => {
+    buildDialog.classList.toggle('bd-full', on);
+    b.setAttribute('aria-label', t);
+    b.title = t;
+    bdRelayout();
+  }, true);
 });
 
 function openInProgram(go){
