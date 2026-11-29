@@ -1,5 +1,5 @@
 {
- "retrieved": "24 November 2026",
+ "retrieved": "29 November 2026",
  "cats": {
   "plenary": "Plenary & Welcome",
   "events": "Congress events",
@@ -1387,7 +1387,9 @@
      "end": "15:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Jevon Longdell"
+     ],
      "url": "https://indico.global/event/16926/sessions/24801/",
      "talks": [
       {
@@ -1753,7 +1755,7 @@
        "id": "c188153",
        "t": "Topological origin of fermion composite condensates and emergent particle states in the Standard Model, General Relativity and Weyl semimetals",
        "s": "16:30",
-       "e": "16:45",
+       "e": "17:00",
        "sp": [
         {
          "n": "Prof. Archil Kobakhidze",
@@ -1766,8 +1768,8 @@
       {
        "id": "c188155",
        "t": "Symmetries and Amplitudes in the Randall-Sundrum Model",
-       "s": "16:45",
-       "e": "17:00",
+       "s": "17:00",
+       "e": "17:15",
        "sp": [
         {
          "n": "Joshua Gill",
@@ -1788,7 +1790,9 @@
      "end": "17:15",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Campbell McLauchlan"
+     ],
      "url": "https://indico.global/event/16926/sessions/24800/",
      "talks": [
       {
@@ -1962,18 +1966,18 @@
      "url": "https://indico.global/event/16926/sessions/24793/",
      "talks": [
       {
-       "id": "c190118",
-       "t": "Nano Structures for Mega Lasers",
+       "id": "c193969",
+       "t": "There and back again – a photonics tale (2026 ANZOS Beattie Steel Medal Presentation)",
        "s": "15:45",
        "e": "16:15",
        "sp": [
         {
-         "n": "Turan Erdogan",
-         "a": "Optica President Elect, Plymouth Grating Laboratory, Inc."
+         "n": "David Sampson",
+         "a": ""
         }
        ],
-       "d": "Ultrahigh-power lasers (a.k.a., “big lasers”) are changing our understanding of the frontiers of science in ways that range from probing the extreme limits of light-matter interactions to creating conditions in the laboratory like those in the center of our sun. And now these big lasers are poised to have an equally significant impact on some astounding practical applications, such as: extremely compact particle accelerators for medical therapy; directed energy for defense against drone swarms; secondary sources for very high-resolution imaging of thick, dense objects for security; power beaming of solar energy from space to earth locations in night-time conditions; and the ultimate clean energy source—laser inertial confinement fusion. These lasers include continuous-wave lasers with MegaWatt powers to pulsed lasers with PetaWatt peak powers.\n\nRealization of lasers like these has not only stretched our imaginations and capabilities when it comes to sophisticated optical designs and systems, but also it has pushed the limits of the optical components from which the lasers are made. In most cases the laser performance, and therefore the resulting science or applications, are fundamentally limited by either the ability of these components to withstand high optical powers or the size to which the components can be scaled in order to reduce the fluence or intensity within the laser. One component which has proven critical to enabling big lasers might surprise many people, since it is most well-known for its ability to separate colors of light in spectroscopy, whereas lasers are generally considered to be monochromatic. That component is the diffraction grating.\n\nIn this talk we will explore how and why diffraction gratings are at the heart of ultrahigh-power lasers. We will look at the most important types of laser gratings, including the unique multilayer-dielectric (MLD) reflection grating which is used almost exclusively for ultrahigh-power lasers. Laser gratings make possible techniques like laser beam steering and focusing, spectral beam combining (SBC), and chirped pulse amplification (CPA). In some cases gratings are the most economical or efficient component choice, whereas in other cases the techniques required to produce ultrahigh powers could not be realized without diffraction gratings.",
-       "u": "https://indico.global/event/16926/contributions/173084/"
+       "d": "David D Sampson\nConsultant in Innovation, Optics and Photonics, Perth, Australia and Emeritus Professor, University of Surrey, Guildford, United Kingdom d.sampson@surrey.ac.uk\n\nIn this talk, I will review one journey through the iconic and brilliant international world of optics and photonics, conducted through working on two continents, in industry and in academia, in four universities – finally leading to a focus on biomedical optics and biophotonics. Apart from describing the substance of a research agenda and how it was formed, I will reflect on lessons learned and key junctions along a road to there and back again. I will also reflect on service to our international community and what it means to me.",
+       "u": "https://indico.global/event/16926/contributions/175438/"
       },
       {
        "id": "c191117",
@@ -2291,7 +2295,10 @@
      "end": "10:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Martin White",
+      "Dr Benjamin Roberts"
+     ],
      "url": "https://indico.global/event/16926/sessions/23102/",
      "talks": [
       {
@@ -2590,7 +2597,9 @@
      "end": "12:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Cyril Laplane"
+     ],
      "url": "https://indico.global/event/16926/sessions/24725/",
      "talks": [
       {
@@ -3816,7 +3825,9 @@
      "end": "15:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Francesco Campaioli"
+     ],
      "url": "https://indico.global/event/16926/sessions/24922/",
      "talks": [
       {
@@ -4111,7 +4122,7 @@
        "id": "c187503",
        "t": "Organic Electrochemical Transistor Arrays with Integrated Lipid-Sealed Femtolitre Chambers for Simultaneous Electrical and Optical Detection of Membrane Protein Activity",
        "s": "14:30",
-       "e": "14:45",
+       "e": "15:00",
        "sp": [
         {
          "n": "Prof. Adam Micolich",
@@ -4124,8 +4135,8 @@
       {
        "id": "c187504",
        "t": "Computationally Tractable Prediction of Impact Ionization for Semiconductor Materials Discovery",
-       "s": "14:45",
-       "e": "15:00",
+       "s": "15:00",
+       "e": "15:15",
        "sp": [
         {
          "n": "Ryan Hall",
@@ -4138,8 +4149,8 @@
       {
        "id": "c187505",
        "t": "LIGHT CONTROL OF MAGNETIZATION IN FERROMAGNETIC/PMN-PT MULTIFERROIC HETEROSTRUCTURES",
-       "s": "15:00",
-       "e": "15:15",
+       "s": "15:15",
+       "e": "15:30",
        "sp": [
         {
          "n": "Anju Ahlawat",
@@ -5718,7 +5729,7 @@
        "id": "c187534",
        "t": "Beyond Mean-Field Nuclear Structure for Dark Matter Direct Detection",
        "s": "17:30",
-       "e": "17:45",
+       "e": "18:00",
        "sp": [
         {
          "n": "Navneet Krishnan",
@@ -6099,24 +6110,10 @@
      "url": "https://indico.global/event/16926/sessions/24736/",
      "talks": [
       {
-       "id": "c187634",
-       "t": "Transforming Tiny Microscale Lasers into Smart Biomedical Sensors",
-       "s": "16:30",
-       "e": "17:00",
-       "sp": [
-        {
-         "n": "Yu-Cheng Chen",
-         "a": "Nanyang Technological University"
-        }
-       ],
-       "d": "Lasers are ubiquitous in our daily lives from industry, communication to medicine. The scale of lasers has also shrunk down to micron and nanoscales. As the scale of laser become smaller, the functions of lasers have also been redefined by transforming living biologicals into micro- and nanoscale lasers, so called living lasers. Such tiny lasers could therefore be used to detect or monitor critical chemical or physical signals in living cells or human body with distinctive sensitivity and intensity. In this talk, I will introduce the recent development of biological lasers and showcase how this interdisciplinary technology bridges laser physics and biology to tackle biomedical problems. In the first part, the talk will be focused on its application in detecting cancer and neurological diseases. In the second part, I will introduce how tiny lasers can be transformed with intelligent functions for information encoding and healthcare. This will cover applications including sensing at multiscale of biology, imaging in tissues, tracking and monitoring, as well as biomedical devices. Finally, discussion and outlook will be made on the strategies to pioneer novel on-chip and wearable laser devices for future medical diagnosis and bio-intelligent technology.",
-       "u": "https://indico.global/event/16926/contributions/165784/"
-      },
-      {
        "id": "c187635",
        "t": "Selective Photon Collection Enhances Depth-Resolved Contrast",
-       "s": "17:00",
-       "e": "17:15",
+       "s": "16:30",
+       "e": "17:00",
        "sp": [
         {
          "n": "Prof. Alexandre Douplik",
@@ -6129,8 +6126,8 @@
       {
        "id": "c187636",
        "t": "Optimising Repetition Rate in Two-Photon Light-Sheet Fluorescence Microscopy for Enhanced Signal Efficiency and Reduced Photodamage",
-       "s": "17:15",
-       "e": "17:30",
+       "s": "17:00",
+       "e": "17:15",
        "sp": [
         {
          "n": "Bailey Hoare",
@@ -6143,8 +6140,8 @@
       {
        "id": "c187637",
        "t": "Miniaturised 3D-printed Dual-fibre Optical Coherence Tomography Probe",
-       "s": "17:30",
-       "e": "17:45",
+       "s": "17:15",
+       "e": "17:30",
        "sp": [
         {
          "n": "Yujia Kong",
@@ -6157,8 +6154,8 @@
       {
        "id": "c187638",
        "t": "Probing Structural Order in p53 Aggregates by Second Harmonic Generation",
-       "s": "17:45",
-       "e": "18:00",
+       "s": "17:30",
+       "e": "17:45",
        "sp": [
         {
          "n": "Yunqian Zou",
@@ -6313,24 +6310,10 @@
        "u": "https://indico.global/event/16926/contributions/165843/"
       },
       {
-       "id": "c187646",
-       "t": "Tailoring High-Refractive-Index ZrO₂ Nanocomposites for Scalable Manufacturing of Ultraviolet Metasurfaces",
-       "s": "17:30",
-       "e": "17:45",
-       "sp": [
-        {
-         "n": "Nara Jeon",
-         "a": "Pohang University of Science and Technology"
-        }
-       ],
-       "d": "Ultraviolet metasurfaces offer powerful opportunities for compact optical systems, including holography, imaging, display, and biosensing. However, their practical implementation remains challenging because UV metasurfaces require deeply subwavelength, high-aspect-ratio nanostructures as well as materials with high refractive indices and low optical loss in the ultraviolet region. Nanoimprint lithography provides a promising route toward scalable and cost-effective metasurface fabrication, but conventional imprint resins typically suffer from low refractive indices, limiting optical efficiency.\nHere, we present a high-refractive-index zirconium dioxide nanocomposite platform for manufacturing ultraviolet metaholograms through nanoimprint lithography. We systematically investigate the effects of ZrO₂ nanoparticle concentration and solvent selection on pattern transfer fidelity and optical performance. By varying the nanoparticle loading from 20 to 90 wt%, we identify 80 wt% ZrO₂ as an optimal concentration that provides both a high effective refractive index and reliable nanostructure replication. We further compare several solvent systems and show that solvent–PDMS interactions, including swelling and surface roughness modification, critically influence transfer fidelity. At a wavelength of 325 nm, metaholograms fabricated using 80 wt% ZrO₂ nanocomposites achieve conversion efficiencies of 62.3% with MIBK, 61.5% with acetone, and 51.4% with MEK. These results demonstrate that tailored high-index nanocomposites can enable high-fidelity, high-throughput fabrication of UV metasurfaces, providing a practical pathway toward scalable ultraviolet flat optics.",
-       "u": "https://indico.global/event/16926/contributions/165844/"
-      },
-      {
        "id": "c190550",
        "t": "Toward developing next-generation telecom fibers: how fabrication methods dictate optical performance",
-       "s": "17:45",
-       "e": "18:00",
+       "s": "17:30",
+       "e": "17:45",
        "sp": [
         {
          "n": "Prof. Heike Ebendorff-Heidepriem",
@@ -7002,14 +6985,16 @@
      "end": "12:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Behnam Tonekaboni"
+     ],
      "url": "https://indico.global/event/16926/sessions/24767/",
      "talks": [
       {
        "id": "c187902",
        "t": "Scalable quantum error correction tailored for a heavy-hex qubit array",
        "s": "11:00",
-       "e": "11:15",
+       "e": "11:30",
        "sp": [
         {
          "n": "Campbell McLauchlan",
@@ -7022,8 +7007,8 @@
       {
        "id": "c187906",
        "t": "Non-Clifford Crosstalk Noise in Surface Codes Using Hybrid Stabilizer-Tensor Network Methods",
-       "s": "11:15",
-       "e": "11:30",
+       "s": "11:30",
+       "e": "11:45",
        "sp": [
         {
          "n": "Ben Harper",
@@ -7032,20 +7017,6 @@
        ],
        "d": "Scalable realisation of quantum computing is reliant on the development of fault tolerant devices. Analysis of quantum error correction protocols typically considers incoherent noise models or noise-free syndrome measurements. While this is simple to simulate classically and straightforward to compute analytically, these simplifications are unable to capture the full dynamics of a noisy quantum system. In this work we use advanced hybrid stabilizer-tensor network simulation techniques to simulate coherent quantum crosstalk noise during syndrome extraction on a surface code. We show that the inclusion of coherence increases logical error rates and lowers the code threshold. In addition, we show that the specific distribution of the noise can quantitatively change logical error rates. The methods in this work allow simulation of quantum error correction with noise models previously inaccessible to classical simulation, providing new insights on the effect of crosstalk noise on quantum error correction codes.",
        "u": "https://indico.global/event/16926/contributions/165160/"
-      },
-      {
-       "id": "c187905",
-       "t": "Overhead of quantum error correction with biased-noise qubits",
-       "s": "11:30",
-       "e": "11:45",
-       "sp": [
-        {
-         "n": "Dr Thomas Smith",
-         "a": "Yale University"
-        }
-       ],
-       "d": "Quantum error-correcting codes allow for fault-tolerant quantum computation with noisy hardware, but they incur an overhead: multiple noisy qubits are required to encode and manipulate quantum information robustly. One way to reduce this overhead is to use biased-noise qubits, with structured noise channels dominated by a single error type, such as dephasing or erasure. These errors are much easier to correct, which lowers the number of qubits required to build error-correcting codes with algorithmically-relevant error rates. However, biased-noise qubits also come with additional hardware requirements: a qubit biased toward dephasing benefits from a control scheme that preserves this bias, while an erasure qubit benefits from mid-circuit erasure detection. Both are experimentally challenging to implement. Here, we analyse the overhead of biased-noise error-correcting codes in practical settings where the full suite of bias-preserving tools may not be available, and find that appreciable overhead reduction persists even when bias-preserving gates or mid-circuit erasure detection is unavailable.",
-       "u": "https://indico.global/event/16926/contributions/165141/"
       },
       {
        "id": "c187903",
@@ -7257,7 +7228,7 @@
      "room": "Belinda Hutchinson Building",
      "desc": "",
      "conv": [
-      "Daniel Blumenthal"
+      "Jevon Longdell"
      ],
      "url": "https://indico.global/event/16926/sessions/24756/",
      "talks": [
@@ -7540,12 +7511,14 @@
      "end": "14:15",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Moritz Merklein"
+     ],
      "url": "https://indico.global/event/16926/sessions/23102/",
      "talks": [
       {
        "id": "c192996",
-       "t": "TBA",
+       "t": "Frew Fellow Lecture - Title TBA",
        "s": "13:30",
        "e": "14:15",
        "sp": [
@@ -7654,7 +7627,9 @@
      "end": "15:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Dr Axel Raboonik"
+     ],
      "url": "https://indico.global/event/16926/sessions/24920/",
      "talks": [
       {
@@ -7955,7 +7930,9 @@
      "end": "15:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Diego Bernal-García"
+     ],
      "url": "https://indico.global/event/16926/sessions/24770/",
      "talks": [
       {
@@ -8049,8 +8026,8 @@
        "e": "15:00",
        "sp": [
         {
-         "n": "Maxim Goryachev",
-         "a": ""
+         "n": "Dr Ben McAllister",
+         "a": "Swinburne University/University of Western Australia"
         }
        ],
        "d": "Cosmic rays and environmental ionizing radiation are emerging as important error mechanisms in quantum technologies, particularly in superconducting circuits where particle-induced quasiparticles, phonons, and correlated relaxation events can produce non-local faults. Similar impulsive energy-deposition processes may also perturb precision oscillators, resonators, and timing systems used for quantum control, synchronization, and low-noise readout. Here we investigate whether cosmic-ray backgrounds leave measurable signatures in the frequency fluctuations of high-performance oven-controlled quartz bulk-acoustic-wave oscillators.\n\nWe compare long-duration measurements of two phase-locked 10 MHz OCXOs operated above ground and in a low-muon-background underground environment approximately 1 km below the surface. Standard second-order metrics, including power spectral density and Allan deviation, show no statistically compelling separation between the two environments after removal of spurious harmonic artefacts. In contrast, multi-scale sample entropy, $S_E(\\tau)$, and a modified entropy metric, $\\tilde{S}_E(\\tau)$, reveal a pronounced divergence at longer effective integration times. The underground data exhibit lower entropy, corresponding to increased temporal predictability, while the above-ground data retain stronger non-stationary structure.\n\nThese results indicate that the dominant environmental difference is not simply a change in fluctuation amplitude, but a change in the temporal organization of oscillator noise. This is consistent with a reduction of rare, radiation-linked relaxation or impulse-like events underground, although definitive attribution to muons requires future coincidence measurements with particle detectors. More broadly, the work demonstrates that entropy-based diagnostics can reveal non-Gaussian and intermittent error channels that are largely invisible to conventional stability metrics. Such tools may be valuable for identifying radiation-induced correlated errors in quantum processors, cryogenic resonant sensors, and precision timing infrastructure for quantum science and technology.",
@@ -8274,6 +8251,78 @@
      "talks": []
     },
     {
+     "id": "s187799",
+     "title": "AIP PEG: AI in Physics Education",
+     "cat": "edu",
+     "grp": "PEG",
+     "start": "16:00",
+     "end": "17:15",
+     "room": "Belinda Hutchinson Building",
+     "desc": "",
+     "conv": [
+      "Anastasia Lonshakova"
+     ],
+     "url": "https://indico.global/event/16926/sessions/24784/",
+     "talks": [
+      {
+       "id": "c187800",
+       "t": "Towards evidence-based generative AI use in physics education",
+       "s": "16:00",
+       "e": "16:30",
+       "sp": [
+        {
+         "n": "Anna Phillips",
+         "a": "Monash University School of Physics and Astronomy"
+        }
+       ],
+       "d": "As generative AI tools disrupt education at all levels, physics educators must adapt to a new and rapidly changing landscape. I present a review of current educational practices and literature on the benefits and risks of generative AI use in student learning in physics, mathematics, and coding.\n\nI focus on the impacts of cognitive offloading, the process by which people can reduce the cognitive effort required for a task by using tools, which can range from simple (pen and paper notes or basic calculators) to complex (such as generative AI) [1].\n\nCognitive offloading can provide significant benefits by allowing a person to focus their thinking on the portion of a task that matters most. However, cognitive offloading also poses risks: inappropriate cognitive offloading can reduce learning and the quality of student work [2].\n\nFor generative AI tools in particular, there is research suggesting this cognitive offloading is beneficial for experts completing familiar tasks [3] while another emerging body of work highlights potential harm to novices learning new skills and content [4-7].\n\nDrawing on this literature as well as data from surveys of students at Monash University, I share strategies for scaffolded adoption of AI tools in physics classrooms, suggestions for where AI-free learning may support physics students’ learning, and approaches to collecting internal data from your students to better understand their evolving AI use.\n\nReferences\n\n[1] E. F. Risko and S. J. Gilbert, Trends in cognitive sciences 20, 9 (2016).\n[2] Y. Z. Fan et al, British Journal of Educational Technology 56, 2 (2024).\n[3] K. Z. Cui et al. Management Science (2026).\n[4] K. H. Fredly, et al. arXiv preprint arXiv:2603.06342 (2026).\n[5] J. H. Shen and A. Tamkin. arXiv preprint arXiv:2601.20245 (2026).\n[6] C. Liu, et al. arXiv preprint arXiv:2604.04721 (2026).\n[7] S. Sankaranarayanan, arXiv preprint arXiv:2602.20206 (2026).",
+       "u": "https://indico.global/event/16926/contributions/164298/"
+      },
+      {
+       "id": "c187801",
+       "t": "Teaching students to use AI well",
+       "s": "16:30",
+       "e": "16:45",
+       "sp": [
+        {
+         "n": "Paul Francis",
+         "a": "The Australian National University"
+        }
+       ],
+       "d": "AI can be a fantastic aid to learning physics, but it is alas altogether too easy for students to use it to replace their learning, rather than assisting it. We present a series of experiments in trying to train and encourage students to use AI to enhance their learning, spread across several 1st and 2nd year physics and astrophysics classes.\n\nStudents are trained in prompting techniques and in the pedagogy of effective and ineffective learning.\n\nIn our first experiment, students used AI to help them understand any aspect of the course they were struggling with, and they submitted their chat logs for us to mark and provide feedback on. The major issue here is that students often did realise how poor their understanding was of certain topics, and hence did not seek help.\n\nWe next tried to force students into a better realisation of the gaps in their understanding, by setting challenging problems each week as prompts. Once again, the students would use AI (or any other resources they preferred) to better learn the content, and would then submit \"evidence of learning\", marked on an effort basis. This seemed to work well during the course, but final exam results suggest that the students had not acquired a high level of proficiency from it. We suspect that the students get the AI to provide the answer too early, before they have really struggled with solving the problems themselves.\n\nA third approach is to give students extremely challenging problems to solve - problems that are too hard for the students to solve themselves, and which are too hard for current AIs to solve without careful prompting. Finding suitable problems is extremely hard and constantly changing! This can work well, but only in very specific contexts.",
+       "u": "https://indico.global/event/16926/contributions/164871/"
+      },
+      {
+       "id": "c187803",
+       "t": "Understanding the First-Year Tutor Experience: A Qualitative Review of Student Feedback in Physics",
+       "s": "16:45",
+       "e": "17:00",
+       "sp": [
+        {
+         "n": "Smrithi Gireesh",
+         "a": "University of Sydney"
+        }
+       ],
+       "d": "Student evaluations provide valuable insights into the teaching and learning experience that extend well beyond quantitative metrics. With approximately 800 students enrolled each semester in first-year physics units at the School of Physics, University of Sydney, maintaining a high-quality learning experience at scale is an ongoing priority. Within this context, tutors play a pivotal role. For many first-year students, tutors represent their primary point of contact with academic staff, interacting with students more frequently than lecturers through laboratories and tutorials. Their ability to foster an engaging, supportive, and academically effective learning environment can have a significant impact on students' transition to university.\nTo better understand the student experience and support the continuous improvement of teaching practice, a Tutor Experience Survey was developed and administered across the first-year physics units. The survey was designed to gather broad, constructive feedback on key aspects of tutoring, including communication, punctuality, preparedness, and subject knowledge. Rather than evaluating individual tutors in isolation, the survey aims to identify cohort-wide trends that can inform evidence-based improvements to tutor training and professional development.\nThe surveys were conducted during scheduled teaching sessions, with dedicated class time allocated to maximise participation and encourage considered responses. Students completed the surveys confidentially, enabling them to provide honest and constructive feedback on their experiences.\nWe present a qualitative review of the survey responses, identifying the characteristics and teaching practices that students consistently associate with positive learning experiences. We examine which aspects of tutoring are most highly valued across the cohort and explore relationships between responses to different survey questions. By identifying common themes and patterns in student feedback, this work demonstrates how qualitative analysis can complement traditional quantitative survey metrics.",
+       "u": "https://indico.global/event/16926/contributions/164886/"
+      },
+      {
+       "id": "c187804",
+       "t": "PhysEdLLM: Building Interactive Physics Simulation for Education using Large Language Models",
+       "s": "17:00",
+       "e": "17:15",
+       "sp": [
+        {
+         "n": "Aman Desai",
+         "a": "University of Adelaide (AU)"
+        }
+       ],
+       "d": "We present PhysEduLLM, an LLM agent pipeline that generates interactive web-based physics simulations for educational use. Agents in this package turn a plain-text user request into parameters, and render it using a shared HTML and JavaScript template, and check the result against a given topic's checklist, ensuring physics consistencies before adding quiz-style questions. The package consists of agent roles which run in sequence: a designer agent that resolves physics parameters, a builder renders them into a standalone HTML and JavaScript simulation from one of two shared templates, a validator re-derives each topic's closed-form predictions to check the result against a shared physical-law contract (conservation, sign and magnitude consistency, physical boundedness), and a tutor adds quiz-style questions and lesson notes. A separate synthesizer role authors an entirely new topic file when a user's request does not match an existing one. The pipeline currently covers topics such as classical mechanics, electromagnetism, circuits, optics, waves, nuclear and particle physics, fluids, and thermodynamics, each subject to a shared physical-law agent. The output of this package is a standalone HTML webpage combining a simulation with interactive questions.",
+       "u": "https://indico.global/event/16926/contributions/164893/"
+      }
+     ]
+    },
+    {
      "id": "s188425",
      "title": "AIP Focus Session: Optical Frequency Combs - Generation of frequency combs",
      "cat": "focus",
@@ -8406,92 +8455,6 @@
      ]
     },
     {
-     "id": "s187799",
-     "title": "AIP PEG: AI in Physics Education",
-     "cat": "edu",
-     "grp": "PEG",
-     "start": "16:00",
-     "end": "17:30",
-     "room": "Belinda Hutchinson Building",
-     "desc": "",
-     "conv": [
-      "Anastasia Lonshakova"
-     ],
-     "url": "https://indico.global/event/16926/sessions/24784/",
-     "talks": [
-      {
-       "id": "c187800",
-       "t": "Towards evidence-based generative AI use in physics education",
-       "s": "16:00",
-       "e": "16:30",
-       "sp": [
-        {
-         "n": "Anna Phillips",
-         "a": "Monash University School of Physics and Astronomy"
-        }
-       ],
-       "d": "As generative AI tools disrupt education at all levels, physics educators must adapt to a new and rapidly changing landscape. I present a review of current educational practices and literature on the benefits and risks of generative AI use in student learning in physics, mathematics, and coding.\n\nI focus on the impacts of cognitive offloading, the process by which people can reduce the cognitive effort required for a task by using tools, which can range from simple (pen and paper notes or basic calculators) to complex (such as generative AI) [1].\n\nCognitive offloading can provide significant benefits by allowing a person to focus their thinking on the portion of a task that matters most. However, cognitive offloading also poses risks: inappropriate cognitive offloading can reduce learning and the quality of student work [2].\n\nFor generative AI tools in particular, there is research suggesting this cognitive offloading is beneficial for experts completing familiar tasks [3] while another emerging body of work highlights potential harm to novices learning new skills and content [4-7].\n\nDrawing on this literature as well as data from surveys of students at Monash University, I share strategies for scaffolded adoption of AI tools in physics classrooms, suggestions for where AI-free learning may support physics students’ learning, and approaches to collecting internal data from your students to better understand their evolving AI use.\n\nReferences\n\n[1] E. F. Risko and S. J. Gilbert, Trends in cognitive sciences 20, 9 (2016).\n[2] Y. Z. Fan et al, British Journal of Educational Technology 56, 2 (2024).\n[3] K. Z. Cui et al. Management Science (2026).\n[4] K. H. Fredly, et al. arXiv preprint arXiv:2603.06342 (2026).\n[5] J. H. Shen and A. Tamkin. arXiv preprint arXiv:2601.20245 (2026).\n[6] C. Liu, et al. arXiv preprint arXiv:2604.04721 (2026).\n[7] S. Sankaranarayanan, arXiv preprint arXiv:2602.20206 (2026).",
-       "u": "https://indico.global/event/16926/contributions/164298/"
-      },
-      {
-       "id": "c187801",
-       "t": "Teaching students to use AI well",
-       "s": "16:30",
-       "e": "16:45",
-       "sp": [
-        {
-         "n": "Paul Francis",
-         "a": "The Australian National University"
-        }
-       ],
-       "d": "AI can be a fantastic aid to learning physics, but it is alas altogether too easy for students to use it to replace their learning, rather than assisting it. We present a series of experiments in trying to train and encourage students to use AI to enhance their learning, spread across several 1st and 2nd year physics and astrophysics classes.\n\nStudents are trained in prompting techniques and in the pedagogy of effective and ineffective learning.\n\nIn our first experiment, students used AI to help them understand any aspect of the course they were struggling with, and they submitted their chat logs for us to mark and provide feedback on. The major issue here is that students often did realise how poor their understanding was of certain topics, and hence did not seek help.\n\nWe next tried to force students into a better realisation of the gaps in their understanding, by setting challenging problems each week as prompts. Once again, the students would use AI (or any other resources they preferred) to better learn the content, and would then submit \"evidence of learning\", marked on an effort basis. This seemed to work well during the course, but final exam results suggest that the students had not acquired a high level of proficiency from it. We suspect that the students get the AI to provide the answer too early, before they have really struggled with solving the problems themselves.\n\nA third approach is to give students extremely challenging problems to solve - problems that are too hard for the students to solve themselves, and which are too hard for current AIs to solve without careful prompting. Finding suitable problems is extremely hard and constantly changing! This can work well, but only in very specific contexts.",
-       "u": "https://indico.global/event/16926/contributions/164871/"
-      },
-      {
-       "id": "c187802",
-       "t": "Systems and Subjectivity: The Role of Physics Education in Distinguishing Artificial Intelligence from Subjective Experience",
-       "s": "16:45",
-       "e": "17:00",
-       "sp": [
-        {
-         "n": "Janudi Samarawickrama",
-         "a": ""
-        }
-       ],
-       "d": "Physics education is, at its core, an education in systems. It trains students to model the world as structures governed by definite rules, and this systemic mindset is among the most powerful and transferable habits that physics instils. Artificial intelligence, by the OECD definition and in its computational foundations, is precisely such a system, built, trained, and operated through data and algorithms. This research argues that physics education therefore carries a distinctive responsibility as AI becomes embedded in learning and society. It must help students draw a clear and principled line between what can be captured through system design and what belongs to subjective experience. The concern is practical as well as philosophical. If educators or students come to believe that artificial intelligence fully replicates the human mind, this distorts how they understand knowledge, observation, and their own role as inquirers, and it quietly erodes the human-centred foundation on which education rests. Drawing on the philosophy of mind, cognitive science, and the foundations of computation, this research positions first-person subjective experience, including perception, attention, and cognition, as an irreducible dimension of human understanding that systematic computation can emulate but not replicate. It contends that fundamental physics, with its long engagement with observation, measurement, and the place of the observer, is uniquely suited to teach this distinction with rigour rather than sentiment. The research proposes how educators can foreground systems thinking and the limits of systems together, cultivating epistemological awareness, critical reflection, and intellectual humility. It concludes that by clearly distinguishing system design from subjective experience, physics education can establish a vital foundation for a genuinely human-centred education system, one that prepares students to use artificial intelligence wisely without mistaking it for the mind.",
-       "u": "https://indico.global/event/16926/contributions/164867/"
-      },
-      {
-       "id": "c187803",
-       "t": "Understanding the First-Year Tutor Experience: A Qualitative Review of Student Feedback in Physics",
-       "s": "17:00",
-       "e": "17:15",
-       "sp": [
-        {
-         "n": "Smrithi Gireesh",
-         "a": "University of Sydney"
-        }
-       ],
-       "d": "Student evaluations provide valuable insights into the teaching and learning experience that extend well beyond quantitative metrics. With approximately 800 students enrolled each semester in first-year physics units at the School of Physics, University of Sydney, maintaining a high-quality learning experience at scale is an ongoing priority. Within this context, tutors play a pivotal role. For many first-year students, tutors represent their primary point of contact with academic staff, interacting with students more frequently than lecturers through laboratories and tutorials. Their ability to foster an engaging, supportive, and academically effective learning environment can have a significant impact on students' transition to university.\nTo better understand the student experience and support the continuous improvement of teaching practice, a Tutor Experience Survey was developed and administered across the first-year physics units. The survey was designed to gather broad, constructive feedback on key aspects of tutoring, including communication, punctuality, preparedness, and subject knowledge. Rather than evaluating individual tutors in isolation, the survey aims to identify cohort-wide trends that can inform evidence-based improvements to tutor training and professional development.\nThe surveys were conducted during scheduled teaching sessions, with dedicated class time allocated to maximise participation and encourage considered responses. Students completed the surveys confidentially, enabling them to provide honest and constructive feedback on their experiences.\nWe present a qualitative review of the survey responses, identifying the characteristics and teaching practices that students consistently associate with positive learning experiences. We examine which aspects of tutoring are most highly valued across the cohort and explore relationships between responses to different survey questions. By identifying common themes and patterns in student feedback, this work demonstrates how qualitative analysis can complement traditional quantitative survey metrics.",
-       "u": "https://indico.global/event/16926/contributions/164886/"
-      },
-      {
-       "id": "c187804",
-       "t": "PhysEdLLM: Building Interactive Physics Simulation for Education using Large Language Models",
-       "s": "17:15",
-       "e": "17:30",
-       "sp": [
-        {
-         "n": "Aman Desai",
-         "a": "University of Adelaide (AU)"
-        }
-       ],
-       "d": "We present PhysEduLLM, an LLM agent pipeline that generates interactive web-based physics simulations for educational use. Agents in this package turn a plain-text user request into parameters, and render it using a shared HTML and JavaScript template, and check the result against a given topic's checklist, ensuring physics consistencies before adding quiz-style questions. The package consists of agent roles which run in sequence: a designer agent that resolves physics parameters, a builder renders them into a standalone HTML and JavaScript simulation from one of two shared templates, a validator re-derives each topic's closed-form predictions to check the result against a shared physical-law contract (conservation, sign and magnitude consistency, physical boundedness), and a tutor adds quiz-style questions and lesson notes. A separate synthesizer role authors an entirely new topic file when a user's request does not match an existing one. The pipeline currently covers topics such as classical mechanics, electromagnetism, circuits, optics, waves, nuclear and particle physics, fluids, and thermodynamics, each subject to a shared physical-law agent. The output of this package is a standalone HTML webpage combining a simulation with interactive questions.",
-       "u": "https://indico.global/event/16926/contributions/164893/"
-      }
-     ]
-    },
-    {
      "id": "s187784",
      "title": "AIP QST: Quantum foundations, non-locality & time",
      "cat": "aip",
@@ -8500,7 +8463,9 @@
      "end": "17:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Christina Giarmatzi"
+     ],
      "url": "https://indico.global/event/16926/sessions/24773/",
      "talks": [
       {
@@ -8696,7 +8661,9 @@
      "end": "17:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "David Pontin"
+     ],
      "url": "https://indico.global/event/16926/sessions/24921/",
      "talks": [
       {
@@ -8886,18 +8853,18 @@
      "url": "https://indico.global/event/16926/sessions/24765/",
      "talks": [
       {
-       "id": "c187892",
-       "t": "Photonic Integrated Lasers and Photonics for Atomic Quantum Sciences and Precision Applications",
+       "id": "c190118",
+       "t": "Nano Structures for Mega Lasers",
        "s": "16:00",
        "e": "16:30",
        "sp": [
         {
-         "n": "Prof. Daniel Blumenthal",
-         "a": "Department of Electrical and Computer Engineering, University of California Santa Barbara, Santa Barbara, CA, USA"
+         "n": "Turan Erdogan",
+         "a": "Optica President Elect, Plymouth Grating Laboratory, Inc."
         }
        ],
-       "d": "Advances in atomic quantum sciences have enabled new fundamental measurements, communications and computation that existed only in theory just decades ago. Yet the underlying lasers and optical infrastructure still occupies laboratory tables and racks, are power consuming and not reliable. Photonic integration has the potential to move the laser systems and other photonics on chip. In this talk we cover moving high performance quantum and atom visible to SWIR light infrastructure and precision optics to the chip-scale and early neutral atom and trapped-ion experiments, including ultra-narrow linewidth and frequency stabilized lasers, ultra-low loss waveguides and reference cavities, frequency agile lasers, modulators, and other photonics to deliver precision laser light to atomic transitions for precision timing and and control of quantum states. Also discussed will be how these technologies can translate to other applications including ultra-low phase noise microwaves and energy efficient coherent fiber communications.",
-       "u": "https://indico.global/event/16926/contributions/167909/"
+       "d": "Ultrahigh-power lasers (a.k.a., “big lasers”) are changing our understanding of the frontiers of science in ways that range from probing the extreme limits of light-matter interactions to creating conditions in the laboratory like those in the center of our sun. And now these big lasers are poised to have an equally significant impact on some astounding practical applications, such as: extremely compact particle accelerators for medical therapy; directed energy for defense against drone swarms; secondary sources for very high-resolution imaging of thick, dense objects for security; power beaming of solar energy from space to earth locations in night-time conditions; and the ultimate clean energy source—laser inertial confinement fusion. These lasers include continuous-wave lasers with MegaWatt powers to pulsed lasers with PetaWatt peak powers.\n\nRealization of lasers like these has not only stretched our imaginations and capabilities when it comes to sophisticated optical designs and systems, but also it has pushed the limits of the optical components from which the lasers are made. In most cases the laser performance, and therefore the resulting science or applications, are fundamentally limited by either the ability of these components to withstand high optical powers or the size to which the components can be scaled in order to reduce the fluence or intensity within the laser. One component which has proven critical to enabling big lasers might surprise many people, since it is most well-known for its ability to separate colors of light in spectroscopy, whereas lasers are generally considered to be monochromatic. That component is the diffraction grating.\n\nIn this talk we will explore how and why diffraction gratings are at the heart of ultrahigh-power lasers. We will look at the most important types of laser gratings, including the unique multilayer-dielectric (MLD) reflection grating which is used almost exclusively for ultrahigh-power lasers. Laser gratings make possible techniques like laser beam steering and focusing, spectral beam combining (SBC), and chirped pulse amplification (CPA). In some cases gratings are the most economical or efficient component choice, whereas in other cases the techniques required to produce ultrahigh powers could not be realized without diffraction gratings.",
+       "u": "https://indico.global/event/16926/contributions/173084/"
       },
       {
        "id": "c187888",
@@ -9320,7 +9287,7 @@
      "title": "AIP PEG Lightning Talks: How have you used AI in your practice?",
      "cat": "edu",
      "grp": "PEG",
-     "start": "17:30",
+     "start": "17:15",
      "end": "18:00",
      "room": "Belinda Hutchinson Building",
      "desc": "",
@@ -10066,8 +10033,8 @@
        "e": "11:45",
        "sp": [
         {
-         "n": "Yiqing Xu",
-         "a": "University of Auckland"
+         "n": "Shengbo Xu",
+         "a": ""
         }
        ],
        "d": "The generation of coherent frequency combs via the excitation of temporal cavity solitons in passive Kerr resonators is a well-established phenomenon. While temporal cavity solitons offer broadband spectra, they can suffer from temporal jitter and require stringent control of parameters for stable operation. Alternatively, pulsed-driven Kerr resonators operating in the normal dispersion regime can generate a more stable frequency comb by generating a switching wave. On the other hand, recent developments have been utilising soliton linear-wave interaction via secondary field injection for spectral expansion of Kerr combs.\nBuilding on these two concepts, i.e., switching wave generation and soliton linear-wave interaction, we investigate the nonlinear interaction between a switching wave and a linear-wave within a fibre based passive Kerr resonator. Similar to soliton linear-wave interaction in passive resonators, we derive the phase-matching condition for the newly generated idler wave under pulsed pumping. Particularly, by incorporating the temporal desynchronisation of the pulsed pump, we derive and numerically verify the tunable phase-matched frequency of the idler wave.\nTo further validate this nonlinear phenomenon, we experimentally demonstrate this switching wave linear-wave interaction by driving an erbium-doped fiber Fabry–Pérot resonator with a pulsed pump in the telecommunications band. The pulsed pump is generated via electro-optic modulation and nonlinear compression. The pulsed pump spectroscopically excites a lasing component, and this lasing component acts as the linear-wave and interacts with the switching wave excited simultaneously by the pulsed pump. We observe both the dispersive wave emitted by the switching wave and the idler wave resulting from the interaction, further validating our phase-matching condition.\nThe switching wave linear-wave interaction offers a compelling alternative for stable Kerr frequency comb generation and provides an extra degree of freedom on the phase-matched idler wave frequency via pump desynchronisation.",
@@ -10298,7 +10265,9 @@
      "end": "12:45",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Tyler Neely"
+     ],
      "url": "https://indico.global/event/16926/sessions/24839/",
      "talks": [
       {
@@ -10467,7 +10436,68 @@
       "Ben Fulcher"
      ],
      "url": "https://indico.global/event/16926/sessions/24913/",
-     "talks": []
+     "talks": [
+      {
+       "id": "c194282",
+       "t": "Spreading processes on networks - why triangles matter and mean field is not enough",
+       "s": "13:30",
+       "e": "13:50",
+       "sp": [
+        {
+         "n": "Michael Small",
+         "a": ""
+        }
+       ],
+       "d": "Spreading processes on networks, from epidemics to information and behaviour, are often modelled with mean-field or pairwise approximations that describe each node by its degree and immediate neighbourhood. While tractable these models do not include global structure, degree-degree correlation and higher-order interactions such as triangles. We examine continuous-state spreading models based on degree alone and find that the results a flawed when correlations extend beyond a node's neighbourhood. A model based on network correlation dimension, gives more accurate early-stage predictions than homogeneous and heterogeneous mean field across synthetic and empirical networks, and its basic reproduction number informs the final state. Higher-order contagion can be replicated by pairwise interactions, but only with rescaled parameters for the steady state and time-varying parameters for transients, and this weakens when hypergraph topology is heterogeneous. Finally, we show that the most important cycles (and triangles) - those that influence the dynamics can be identified through the Fiedler value, a measure of synchronisability. Our results show that predicting and inferring spreading both require local and global structural information that is not contained in the mean-field approach. Finally, we briefly introduce an approach to identify network structure from binary nodal states.",
+       "u": "https://indico.global/event/16926/contributions/175646/"
+      },
+      {
+       "id": "c194283",
+       "t": "Statistical laws in complex systems: from Sociophysics to Data Science",
+       "s": "13:50",
+       "e": "14:10",
+       "sp": [
+        {
+         "n": "Eduardo. Altmann",
+         "a": ""
+        }
+       ],
+       "d": "For many centuries, Physics has been the scientific paradigm for the integration of data and theory. As this place is being taken by machine-learning and artificial intelligence, it is important to reflect on the contributions, limitations, and potentials of the Physics approach. My aim in this talk is to trigger this reflection focusing on \"Statistical Laws\" and the role they play in the study of complex systems. Statistical laws, which are often written as power-laws, scaling laws, or other simple parametric functions, summarize regularities in data and have inspired the proposal of mechanistic models in a variety of fields. At the same time, questions on the validity of such laws led to heated and controversial debates, from the critical brain hypothesis to the ubiquity of scale-free networks. I will present and advocate for a unified approach which, together with improved methodology, can lead to a more consistent interpretation and use of Statistical Laws.\n\nReferences:\n\n-J. M. Moore and E. G. Altmann, \"Constrained surrogates for arbitrary families of continuous probability distributions\", Phys. Rev. E 114, 044327 (2026)\n\n- E.G. Altmann, \"Statistical Laws in Complex Systems: Combining Mechanistic Models and Data Analysis\", book in Springer series \"Understanding Complex Systems\" (2024)\n\n- J. M. Moore, G. Yan, E. G Altmann \"Nonparametric Power-Law Surrogates\" , Phys. Rev. X 12, 021056 (2022)\n\n- M. Gerlach and E. G. Altmann, \"Testing statistical laws in complex systems\", Phys. Rev. Lett. 122, 168301 (2019)",
+       "u": "https://indico.global/event/16926/contributions/175647/"
+      },
+      {
+       "id": "c194226",
+       "t": "Neuromorphic nanowire networks as complex physical learning systems",
+       "s": "14:10",
+       "e": "14:30",
+       "sp": [
+        {
+         "n": "Zdenka Kuncic",
+         "a": "University of Sydney, Australia"
+        }
+       ],
+       "d": "Self-organising memristive networks are physical networks consisting of typically millions of resistive memory electrical nano-junctions with a heterogenous recurrent connectivity. Their electrical circuitry continuously reconfigures itself in response to changing input signals, as a result of nanoscale transport processes and complex network topology. The highly nonlinear interactions result in emergent brain-like dynamics, including dynamical phase transitions. This talk will focus on the intrinsic and emergent dynamics of memristive nanowire networks in particular and how they can be used as physical learning systems.",
+       "u": "https://indico.global/event/16926/contributions/175615/"
+      },
+      {
+       "id": "c194284",
+       "t": "Panel discussion: Complex Physical Systems",
+       "s": "15:10",
+       "e": "15:30",
+       "sp": [
+        {
+         "n": "Ben Fulcher",
+         "a": ""
+        },
+        {
+         "n": "Svetlana Postnova",
+         "a": "The University of Sydney"
+        }
+       ],
+       "d": "",
+       "u": "https://indico.global/event/16926/contributions/175648/"
+      }
+     ]
     },
     {
      "id": "s188429",
@@ -10477,9 +10507,14 @@
      "start": "13:30",
      "end": "15:30",
      "room": "Belinda Hutchinson Building",
-     "desc": "",
+     "desc": "This session welcomes members of the Australian fundamental physics community to explore the development of a community-led white paper articulating the scientific priorities, opportunities and future directions of the field in Australia.\n\nThe aim is to establish a framework and roadmap for the development of a plan, rather than a plan itself, informed by broad community consultation.\n\nBreakout discussions groups:\n•\tScientific scope and topic areas\n•\tStructure and governance of the white paper process\n•\tMechanisms for community participation and contribution\n•\tObjectives, intended audience and potential impact\n•\tAlignment with existing strategic planning initiatives Each breakout group will report back to the wider session, with the outcomes informing a proposal to be circulated to the community following the Congress.\n\nParticipation is encouraged from across the Australian fundamental physics community, including researchers at all career stages.",
      "conv": [
-      "Ben McAllister"
+      "Ben McAllister",
+      "Jacinda Ginges",
+      "Jeremy Bourhill",
+      "Ciaran O'Hare",
+      "Xanthe Croot",
+      "Theresa Fruth"
      ],
      "url": "https://indico.global/event/16926/sessions/24914/",
      "talks": []
@@ -10699,18 +10734,18 @@
      "url": "https://indico.global/event/16926/sessions/24849/",
      "talks": [
       {
-       "id": "c188565",
-       "t": "Redesigning physics problem-solving through cognitive taxonomies: from high school to first-year university",
+       "id": "c188564",
+       "t": "Corridors of Curiosity: Physics-Inspired Jewellery and Metalwork As Pathways to Engagement",
        "s": "14:00",
        "e": "14:30",
        "sp": [
         {
-         "n": "Chris Bormann",
-         "a": "NSW Department of Education"
+         "n": "Margaret Wegener",
+         "a": ""
         }
        ],
-       "d": "Physics problem solving is central to teaching and assessment, yet many students learn to succeed by recognising familiar question types and manipulating equations, without developing the conceptual understanding, strategic thinking and transferrable reasoning expected of expert physicists. Research in physics education highlights that expert problem-solving requires more than ‘plug-and-chug’: students need to approach unfamiliar problems, organise relevant knowledge, select strategies, manage cognitive load and reflect on the reasonableness of their solutions.\nThis presentation will introduce an evidence-informed framework for redesigning physics problem-solving. Drawing on the Taxonomy of Introductory Physics Problems (TIPP) and research on expert problem solving, the framework shifts attention from whether a question is ‘easy’ or ’hard’ to the cognitive demands it places on learners.\nThe presentation proposes 4 practical levels for analysing and redesigning physics questions:\nLevel 1: Substitute and calculate\nLevel 2: Analyse algebraic relationships Level 3: Predict and explain qualitative behaviour Level 4: Transfer, apply and justify Using examples from the NSW Physics 11–12 Syllabus (2025), the presentation demonstrates how common textbook-style questions can be redesigned to make conceptual analysis, strategy selection and reasoning more explicit. This framework also supports the transition to first-year university physics, where students are often expected to move beyond routine procedures by identifying relevant physical principles, justifying their application, and applying them in less familiar contexts.\nParticipants will leave with a practical tool for reviewing existing problems and designing more purposeful question sequences. By shifting the focus from answer production to thinking process, this presentation offers physics educators an evidence-informed approach for strengthening conceptual understanding, improving transfer of learning and supporting students’ progression from novice to expert problem-solvers across secondary and tertiary education.",
-       "u": "https://indico.global/event/16926/contributions/164878/"
+       "d": "Informal learning and outreach has been approached via an exhibition of 30 pieces of physics-inspired jewellery, tableware and decorative objects. Displayed in a public university physics setting, these unexpected objects attract attention. They invite curiosity and conversation in ways that conventional communications from physicists often don’t. Each piece starts with a spark - a relic of an experiment, the appeal of a research image, the elegance of a theoretical idea, or the story of a scientist. The works combine techniques of traditional metalsmithing and fine jewellery-making with scientific experimentation, analysis and problem-solving. Each piece is accompanied by a short explanation (aimed at a general-public level of awareness) of how it relates to physics.\nResponses from exhibition interactions indicate these aesthetic encounters can foster meaningful engagement with physics. They encourage question-asking and peer discussion, characteristic of active learning. By creating positive physics encounters, affective barriers of both adults and children who “didn’t think physics was for me” are lowered. The display broadens the public image of the discipline. There is likely educational benefit of wider participation in physics, by addressing who feels invited into physics. The works harness an ongoing theme in contemporary art – the intersection of art and science. Ways that such artworks have been, and could be, used in physics education/outreach will be discussed. By reimagining how physics is encountered, this strategy can open new pathways for learning, communication, and inclusion in physics education.",
+       "u": "https://indico.global/event/16926/contributions/164876/"
       },
       {
        "id": "c188563",
@@ -10727,24 +10762,10 @@
        "u": "https://indico.global/event/16926/contributions/164868/"
       },
       {
-       "id": "c188564",
-       "t": "Corridors of Curiosity: Physics-Inspired Jewellery and Metalwork As Pathways to Engagement",
-       "s": "14:45",
-       "e": "15:00",
-       "sp": [
-        {
-         "n": "Margaret Wegener",
-         "a": ""
-        }
-       ],
-       "d": "Informal learning and outreach has been approached via an exhibition of 30 pieces of physics-inspired jewellery, tableware and decorative objects. Displayed in a public university physics setting, these unexpected objects attract attention. They invite curiosity and conversation in ways that conventional communications from physicists often don’t. Each piece starts with a spark - a relic of an experiment, the appeal of a research image, the elegance of a theoretical idea, or the story of a scientist. The works combine techniques of traditional metalsmithing and fine jewellery-making with scientific experimentation, analysis and problem-solving. Each piece is accompanied by a short explanation (aimed at a general-public level of awareness) of how it relates to physics.\nResponses from exhibition interactions indicate these aesthetic encounters can foster meaningful engagement with physics. They encourage question-asking and peer discussion, characteristic of active learning. By creating positive physics encounters, affective barriers of both adults and children who “didn’t think physics was for me” are lowered. The display broadens the public image of the discipline. There is likely educational benefit of wider participation in physics, by addressing who feels invited into physics. The works harness an ongoing theme in contemporary art – the intersection of art and science. Ways that such artworks have been, and could be, used in physics education/outreach will be discussed. By reimagining how physics is encountered, this strategy can open new pathways for learning, communication, and inclusion in physics education.",
-       "u": "https://indico.global/event/16926/contributions/164876/"
-      },
-      {
        "id": "c188566",
        "t": "Learning through Play: Designing and Simulating Space Missions Using Kerbal Space Program",
-       "s": "15:00",
-       "e": "15:15",
+       "s": "14:45",
+       "e": "15:00",
        "sp": [
         {
          "n": "Sam Tuttle",
@@ -10757,8 +10778,8 @@
       {
        "id": "c188562",
        "t": "The dog that didn't bark: the case of invisible physics curriculum",
-       "s": "15:15",
-       "e": "15:30",
+       "s": "15:00",
+       "e": "15:15",
        "sp": [
         {
          "n": "Daniel Schumayer",
@@ -10767,6 +10788,20 @@
        ],
        "d": "What happens when the curriculum is quietly written by the examiner? This presentation was born from a pilot study involving high school physics teachers in New Zealand, and found a disquieting pattern: that national assessment structures can shape —and constrain— what teachers choose to teach, sometimes at the direct expense of foundational understanding.\n\nIn interviews conducted as part of a mixed-methods investigation into teachers' pedagogical content knowledge, one participating teacher openly acknowledged spending little time on acceleration —a concept central to Newtonian mechanics— because it had rarely featured in NCEA external examinations over the previous decade. His reasoning was pragmatic, even logical. But the consequences were measurable. Results from the Force Concept Inventory (FCI), administered to 63 students at the school, revealed that the vast majority held a 'pre-Newtonian' understanding of motion and forces. The pattern is consistent with international research, yet one that had gone largely unnoticed in the classroom.\n\nFor secondary educators, this raises a pointed question about professional autonomy: when curriculum documents are sparse and assessments fill the vacuum, who is really deciding what students learn? For tertiary educators, the stakes are equally concrete: students arrive in first-year physics carrying conceptual gaps that no amount of mathematical fluency can substitute.\n\nThis presentation invites educators across both sectors to consider what concept inventories like the FCI can reveal, how assessment design shapes pedagogy in ways that often go unexamined, and what a more research-informed approach to curriculum and professional development might look like in practice.",
        "u": "https://indico.global/event/16926/contributions/164863/"
+      },
+      {
+       "id": "c193970",
+       "t": "Newton lost. Aristotle never left.",
+       "s": "15:15",
+       "e": "15:30",
+       "sp": [
+        {
+         "n": "Daniel Schumayer",
+         "a": "The University of Sydney"
+        }
+       ],
+       "d": "Every physics teacher knows the frustration: students sit through careful instruction on Newton's laws, yet persistently return to the same intuitive errors. A ball thrown upward \"still has the throwing force inside it.\" A heavier truck \"pushes harder\" on a smaller car in a collision. For decades, these mistakes were treated as noise, unhelpful distractions on the path to correct Newtonian thinking. But what if we have been misreading them entirely?\n\nThis talk presents research that challenges how we think about student misconceptions in mechanics. Using data from over two thousand students completing the Force Concept Inventory, one of the most widely used diagnostic tools in physics education, we shift attention away from what students get right and toward the hidden structure in what they get wrong. Applying exploratory factor analysis to incorrect responses reveals something striking: students' errors are not random. They are almost coherent. They cluster into recognisable, internally consistent worldviews, most prominently a pre-Newtonian 'impetus' conception of force, in which motion is caused by a property carried inside moving objects.\n\nThis finding has implications for the classroom. If students are not simply lacking knowledge but are instead operating from an alternative framework, one that is (quasi)logically self-consistent from their perspective, then instruction designed merely to add Newtonian ideas on top of existing knowledge is likely to fail. The impetus worldview does not quietly step aside; it actively competes with Newtonian thinking.\n\nThis talk walks educators through what thi hidden worldview looks like, why they are so resilient, and what they suggest about how we sequence and design instruction in mechanics. Understanding why students are wrong, it turns out, may be the most important step toward helping them become right.",
+       "u": "https://indico.global/event/16926/contributions/164862/"
       }
      ]
     },
@@ -11046,7 +11081,7 @@
      "room": "Belinda Hutchinson Building",
      "desc": "",
      "conv": [
-      "Yu-Cheng Chen"
+      "Irina Kabakova"
      ],
      "url": "https://indico.global/event/16926/sessions/24823/",
      "talks": [
@@ -12011,20 +12046,6 @@
        "u": "https://indico.global/event/16926/contributions/163402/"
       },
       {
-       "id": "c190698",
-       "t": "LED-Enhanced Field Emission from Circular Nanoscale Vacuum Channel Arrays for Low-Power Planar Electron Sources",
-       "s": "15:30",
-       "e": "16:30",
-       "sp": [
-        {
-         "n": "Deepak Sharma",
-         "a": "RMIT University, Melbourne"
-        }
-       ],
-       "d": "Vacuum electronic devices offer unique advantages, including ballistic electron transport, high-frequency operation, and robustness under extreme environments. However, their practical implementation in miniaturized systems is often limited by high operating voltages and the need for complex strategies to control electron emission. Recently, light-assisted field emission has emerged as a promising route to enhance electron extraction efficiency, yet most approaches rely on high-power laser sources, restricting their scalability and integration.\nIn this work, we demonstrate a novel planar electron emission platform based on circular arrays of nanoscale vacuum channel devices (NVCDs), combined with LED-assisted field emission for low-power optical enhancement. The circular electrode architecture enables lithographically defined nanoscale vacuum gaps, where a symmetric radial electric-field distribution supports controlled and spatially uniform electron emission. The gate-modulated planar geometry further allows precise tuning of the local field.\nTo further enhance emission efficiency, light-emitting diodes (LEDs) are employed as an energy-efficient optical excitation source. The LED illumination provides an additional optical contribution to the emission process, enabling light-assisted enhancement under low-power conditions and offering a scalable alternative to laser-driven schemes.\nThese results indicate strong potential for circular NVCD-based planar electron sources, combined with LED illumination, as a scalable and low-power platform for compact electron-beam systems and future integrated vacuum electronic devices.",
-       "u": "https://indico.global/event/16926/contributions/164304/"
-      },
-      {
        "id": "c190715",
        "t": "Locally Purified Tensor Networks for Quantum Optics",
        "s": "15:30",
@@ -12704,7 +12725,9 @@
      "end": "18:00",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Benjamin Pope"
+     ],
      "url": "https://indico.global/event/16926/sessions/24925/",
      "talks": [
       {
@@ -12894,6 +12917,92 @@
      ]
     },
     {
+     "id": "s188037",
+     "title": "AIP PEG: Astronomy and HS-Level Curriculum",
+     "cat": "edu",
+     "grp": "PEG",
+     "start": "16:30",
+     "end": "18:00",
+     "room": "Belinda Hutchinson Building",
+     "desc": "",
+     "conv": [
+      "Amy Geddes"
+     ],
+     "url": "https://indico.global/event/16926/sessions/24848/",
+     "talks": [
+      {
+       "id": "c188558",
+       "t": "Astronomy in undergraduate programs: Stand-alone or part of a Physics degree",
+       "s": "16:30",
+       "e": "17:00",
+       "sp": [
+        {
+         "n": "Helen Johnston",
+         "a": "University of Sydney"
+        }
+       ],
+       "d": "Historically, most professional astronomers started with an undergraduate degree in physics, followed by a PhD on research in astronomy. However, gradually, due to student demand for a specialist astronomy degree, standalone astronomy degrees have sprung up. So the question arises: as a department, should we in Physics be teaching a stand-alone astronomy major? What should such degrees look like, and how do we strike a balance between physics and astronomy so students have knowledge and skills for non-astronomy careers? I discuss the pros and cons of this decision, what students would prefer, and how we can best serve our student population. I draw on lessons learnt from a transition at the University of Sydney from a physics degree with astronomy as a thread to an astronomy major.",
+       "u": "https://indico.global/event/16926/contributions/164883/"
+      },
+      {
+       "id": "c188561",
+       "t": "Next‑Generation Digital Resources for Inquiry‑Based Astronomy Education: Reimagining HR Diagram and Hubble–Redshift Laboratory Activities Through Custom Digital Tools",
+       "s": "17:00",
+       "e": "17:15",
+       "sp": [
+        {
+         "n": "Clare Kenyon",
+         "a": "Monash University"
+        }
+       ],
+       "d": "Digital simulations are central to modern astronomy education, yet many tools used in undergraduate laboratories no longer meet contemporary pedagogical or technical standards. We present two newly developed, bespoke simulation environments designed to support foundational astronomy practicals: the Hertzsprung–Russell (HR) diagram activity and the Hubble–Redshift distance relation investigation.\n\nThe simulations have been engineered as lightweight, browser‑based HTML applications, ensuring high accessibility across operating systems, seamless deployment in teaching laboratories, and ease of use for students working on personal devices. Their modern interfaces allow learners to manipulate real astronomical data, visualise relationships in real time, and engage more deeply with the logic of observational inference. Built‑in scaffolding supports both structured learning and open‑ended exploration, strengthening conceptual understanding of stellar evolution and cosmological expansion.\n\nPilot deployment with teaching staff demonstrated substantial improvements in usability, reliability, and student engagement. Early evaluation indicates that the redesigned tools enhance students’ ability to interpret observational data and connect empirical evidence to astrophysical models.\n\nTo support broader adoption and community‑driven improvement, the simulations are being released as openly available resources for use by other educational providers. This talk will outline the design principles, implementation pathway, and evaluation outcomes of the new tools, and will discuss how accessible, discipline‑specific digital resources can strengthen inquiry‑based learning in astronomy at scale.",
+       "u": "https://indico.global/event/16926/contributions/164890/"
+      },
+      {
+       "id": "c188560",
+       "t": "What first‑year students really think about cosmic scale: Diagnosing novice conceptions of cosmic scale in a first‑year astronomy breadth cohort",
+       "s": "17:15",
+       "e": "17:30",
+       "sp": [
+        {
+         "n": "Clare Kenyon",
+         "a": "Monash University"
+        }
+       ],
+       "d": "Understanding how non major undergraduates conceptualise astronomical sizes and distances is critical for effective introductory teaching. We report a pre instruction diagnostic survey (n = 220) from a first year, first semester breadth astronomy unit. The instrument used a scale model framing (1 cm “blueberry” Earth) to elicit numeric estimates for Moon, Sun, Proxima Centauri, Milky Way, Andromeda, and the observable Universe, together with a relational ordering task, conceptual multiple choice items, confidence ratings, affective prompts, and open ended explanations. Preliminary inspection shows widespread order of magnitude errors and four dominant misconception clusters: scale compression, hierarchy/containment confusion, scale inversion, and unit confusion. Confidence ratings and affective items indicate many students hold these misconceptions with at least moderate certainty, suggesting stable but inaccurate mental models. Open responses emphasise three recurring themes: incomprehensible magnitude, human smallness, and questions about expansion and measurement. The survey functions as the primary diagnostic instrument: it both reveals common error patterns and provides the raw material for subsequent coding and intervention evaluation. We present a provisional taxonomy of misconception clusters, illustrative student reasoning, and recommendations for short diagnostic checks instructors can deploy immediately to detect the most frequent errors in reasoning about cosmic scale. These diagnostics are intended to guide targeted instruction and to improve alignment between teaching strategies and the conceptual bottlenecks they aim to resolve.",
+       "u": "https://indico.global/event/16926/contributions/164888/"
+      },
+      {
+       "id": "c188559",
+       "t": "Lessons from SCALE K-12: Building a workforce for emerging industries",
+       "s": "17:30",
+       "e": "17:45",
+       "sp": [
+        {
+         "n": "Dr Kyla Adams",
+         "a": "RMIT"
+        }
+       ],
+       "d": "Long-term declines in school physics participation, flatlining enrolments in university physics degrees and significant gender gaps all signal that we need new solutions if we’re going to meet Australia’s projected need for 150,000 engineers by 2036.\n\nBut Australia is not the only country facing this problem.\n\nIn the US, the need for a future workforce is also urgent. For example, the semiconductor industry is projected to need nearly 115,000 additional workers by 2030, with estimates suggesting that around 67,000 of these roles could go unfilled without further action.\n\nHow is the US preparing to build this workforce for this re-emerging industry?\nThey’re investing in education programs.\n\nThe Semiconductor Connections, Alignment, Learning & Engagement Program (SCALE K-12) is a key program building this workforce capability. Aligned with the broad goals of the $280 billion US CHIPS and Science Act (2022), SCALE K-12 aims to strengthen domestic semiconductor research, manufacturing and workforce capability.\n\nAt the Australian Research Council Centre of Excellence in Optical Microcombs for Breakthrough Science (COMBS), there is a strong parallel. Our Centre also needs to build a future workforce for an emerging technology: microchip-based optical frequency combs, also known as microcombs.\n\nEarlier this year, we invited the SCALE K-12 Program Lead Professor Tamara Moore to share insights into building educational pathways for an emerging technology sector. As the first COMBS Fellow, Professor Moore provided a unique perspective on how we can plan our Education and Outreach program.\n\nBeginning with well-designed education programs in the early years, grounding student learning in local contexts and creating repeated touch points across a student’s pathway are some of the learnings we present as a case study.\n\nWe present insights for research groups planning education programs, and tangible takeaways for individual physicists hoping to contribute to Australia’s workforce underpinned by physics.",
+       "u": "https://indico.global/event/16926/contributions/164887/"
+      },
+      {
+       "id": "c188706",
+       "t": "Real-Life Science Practices: Astronomy and Physics Labs with Interactive Jupyter Notebooks",
+       "s": "17:45",
+       "e": "18:00",
+       "sp": [
+        {
+         "n": "Dr Roslyn Forecast",
+         "a": "The University of Melbourne"
+        }
+       ],
+       "d": "For decades, students have been asking, “What is the purpose of this experiment?”[1] Lab classes have traditionally been used to reinforce lecture content, but recent studies show that labs with the goal of teaching experimental practices and scientific thinking are more effective.[2]\n\nTo this end, we describe a project at The University of Melbourne to modernise astronomy and physics lab classes and implement the practices of real-life scientists, while introducing students to basic computer programming for data analysis in an interactive Jupyter Notebook environment.[3] This work is inspired by the efforts of Micol Alemani and Eugenio Tufino at the University of Potsdam.[4]\n\nJupyter Notebooks support coding in Python, a free, open-source programming language which is the preferred coding language of astrophysicists and scientists in the modern day. The modular structure of Jupyter Notebooks supports an interactive worksheet based on text, images and other media from the instructor, in which students are able to write, compile and comment their code in real-time, so that they receive instantaneous feedback, thereby driving in-class engagement and empowering students. A discussion of the development and initial roll-out of these materials will be presented.\n\n[1] Hart, C.; Mulhall, P.; Berry, A.; Loughran, J.; Gunstone, R. *Journal of Research in Science Teaching* 2000, 37, 655–675.\n[2] Holmes, N. G.; Wieman, C. E. *Physics Today* 2018, 71, 38–45.\n[3] Project Jupyter, https://www.jupyter.org.\n[4] Tufino, E.; Oss, S.; Alemani, M. *Journal of Physics: Conference Series* 2025, 2950, 012022.",
+       "u": "https://indico.global/event/16926/contributions/165926/"
+      }
+     ]
+    },
+    {
      "id": "s188020",
      "title": "ANZCOP: Fibre, Distributed & Remote Sensing",
      "cat": "anzcop",
@@ -12962,20 +13071,6 @@
        ],
        "d": "Many industrial environments remain challenging for optical humidity sensing due to prolonged exposure to high humidity, corrosive gases, high temperatures, or contamination. We present a field validation of optical fibre Bragg grating (FBG) temperature and humidity sensors deployed for continuous psychrometric monitoring within an operational activated-carbon wastewater odour control unit (OCU), a particularly harsh environment characterised by chemically aggressive and moisture-laden conditions. The sensors were fabricated using a laser-writing technique that involves directly inscribing an FBG through the commercial polyimide fibre coating, eliminating post-processing or recoating steps while retaining the mechanical robustness of the original fibre.\n\nOptical fibre sensors were installed at representative process locations within the odour control unit ductwork and adjacent plant room environment. The passive all-fibre sensing approach requires no local power or electronic components at the measurement locations while providing simultaneous measurements of temperature and relative humidity, enabling calculation of dew-point margin (DPM), a key parameter governing condensation risk in wastewater infrastructure.\n\nThe sensor network captured pronounced diurnal and weather-driven psychrometric variations over seven months of continuous operation. Median DPM in the untreated foul air was only 1.7 °C, indicating operation close to condensation, while following activated-carbon treatment the DPM increased to 10.2 °C, demonstrating markedly lower condensation potential. Optical measurements further revealed that ambient weather strongly influenced internal psychrometric conditions.\n\nThe results demonstrate the capability of passive laser-written FBG temperature and humidity sensors to provide stable, maintenance-free, long-term monitoring in an exceptionally aggressive industrial environment. Beyond wastewater applications, the work highlights the potential of passive fibre-optic psychrometric sensing for environmental monitoring and process control wherever reliable measurements are required in humid, corrosive, or otherwise hostile environments.",
        "u": "https://indico.global/event/16926/contributions/165797/"
-      },
-      {
-       "id": "c188502",
-       "t": "Broadband Nanocavity Imaging for Rapid Screening of Genetic Biomarkers",
-       "s": "17:45",
-       "e": "18:00",
-       "sp": [
-        {
-         "n": "Yu-Cheng Chen",
-         "a": "Nanyang Technological University"
-        }
-       ],
-       "d": "MicroRNAs (miRNAs) are extremely short noncoding RNA molecules which plays an important roles in many biological processes. Changes in miRNA expression are closely related to cancer and other diseases, making them useful biomarkers for molecular diagnosis. However, sensitive miRNA detection is still challenging because of their low abundance, short sequence length, and high similarity among related miRNA family members. Current detection methods including Polymerase chain reaction (PCR) usually requires complicated laboratory procedure for RNA extraction, duplication, and detection, resulting in long turnaround time and low throughput analysis. To overcome the currently limitations, our group aims to develop a novel sensing mechanism which promises both sensitivity and speed. Inspired by laser cavity, herein we created a super-nanomirror cavity formed by using dielectric Bragg reflectors coupled to plasmonic nanocubes to significantly enhance fluorescence signals, achieving detection limits as low as 10⁻¹⁷ M. Genetic biomarkers will be captured and confined within the nanocavity, allowing fluorescence signals to be amplified under excitation. By using quantum dots with different emission wavelengths, cancer-related miRNAs were detected through smartphone color-encoded readout in one shot. To facilitate the quantification process and accuracy, machine learning-enhanced image analysis (Mask-CNN) was introduced to automatically quantify the outcome of nanocavity emissions. The detected density showed a clear concentration-dependent response over a wide range, with detectable signals down to quasi-single molecule level. These results suggest that the proposed nanocavity sensing strategy provides a practical route toward high-throughput and quantitative nucleic acid analysis. In this presentation, we will discuss and demonstrate how such nanocavity imaging platforms can be extended to a wide range of genetic biomarkers, including DNA, RNA, and miRNA to detect diseases faster on chip in the future. (REF: doi.org/10.1002/adma.202522938)",
-       "u": "https://indico.global/event/16926/contributions/165786/"
       }
      ]
     },
@@ -13364,106 +13459,6 @@
        ],
        "d": "We present open-source agentic AI frameworks, RooAgent and FCCAgents, that apply large language models (LLMs) to automate HEP analysis workflows through natural-language interaction, while keeping all physics computation within established, validated software.\nRooAgent exposes ROOT-based analysis operations — histogram inspection, event selection, kinematic-distribution visualisation, fitting, and significance estimation — as discrete tools that an LLM agent invokes in response to plain-language prompts. The analysis logic is implemented in PyROOT, and the agent is responsible only for selecting tools and supplying their arguments, so that the results remain traceable. Two interchangeable backends are supported: a LangGraph-based agent and a Model Context Protocol (MCP) server. We validate the system on Monte Carlo samples of pp → ZH (Z → ℓ⁺ℓ⁻, H → b̅b), multi-task signal–background workflows, a toy statistical analysis, and ATLAS open data for H → ZZ* → 4ℓ.\nFCCeeAnalysisAgents are implemented using Claude Code. It extends the approach to FCC-ee analyses within the FCCAnalyses framework. It provides sub-agents spanning process selection, FCCAnalyses script generation, BDT training, analysis review, and analysis note drafting. A planner agent selects signal and background processes, encodes constraints, and provides a machine-readable JSON plan that drives all downstream stages. We demonstrate the full workflow for a physics analysis at FCCee.",
        "u": "https://indico.global/event/16926/contributions/163378/"
-      }
-     ]
-    },
-    {
-     "id": "s188037",
-     "title": "AIP PEG: Astronomy and HS-Level Curriculum",
-     "cat": "edu",
-     "grp": "PEG",
-     "start": "16:30",
-     "end": "18:15",
-     "room": "Belinda Hutchinson Building",
-     "desc": "",
-     "conv": [
-      "Amy Geddes"
-     ],
-     "url": "https://indico.global/event/16926/sessions/24848/",
-     "talks": [
-      {
-       "id": "c188558",
-       "t": "Astronomy in undergraduate programs: Stand-alone or part of a Physics degree",
-       "s": "16:30",
-       "e": "17:00",
-       "sp": [
-        {
-         "n": "Helen Johnston",
-         "a": "University of Sydney"
-        }
-       ],
-       "d": "Historically, most professional astronomers started with an undergraduate degree in physics, followed by a PhD on research in astronomy. However, gradually, due to student demand for a specialist astronomy degree, standalone astronomy degrees have sprung up. So the question arises: as a department, should we in Physics be teaching a stand-alone astronomy major? What should such degrees look like, and how do we strike a balance between physics and astronomy so students have knowledge and skills for non-astronomy careers? I discuss the pros and cons of this decision, what students would prefer, and how we can best serve our student population. I draw on lessons learnt from a transition at the University of Sydney from a physics degree with astronomy as a thread to an astronomy major.",
-       "u": "https://indico.global/event/16926/contributions/164883/"
-      },
-      {
-       "id": "c188561",
-       "t": "Next‑Generation Digital Resources for Inquiry‑Based Astronomy Education: Reimagining HR Diagram and Hubble–Redshift Laboratory Activities Through Custom Digital Tools",
-       "s": "17:00",
-       "e": "17:15",
-       "sp": [
-        {
-         "n": "Clare Kenyon",
-         "a": "Monash University"
-        }
-       ],
-       "d": "Digital simulations are central to modern astronomy education, yet many tools used in undergraduate laboratories no longer meet contemporary pedagogical or technical standards. We present two newly developed, bespoke simulation environments designed to support foundational astronomy practicals: the Hertzsprung–Russell (HR) diagram activity and the Hubble–Redshift distance relation investigation.\n\nThe simulations have been engineered as lightweight, browser‑based HTML applications, ensuring high accessibility across operating systems, seamless deployment in teaching laboratories, and ease of use for students working on personal devices. Their modern interfaces allow learners to manipulate real astronomical data, visualise relationships in real time, and engage more deeply with the logic of observational inference. Built‑in scaffolding supports both structured learning and open‑ended exploration, strengthening conceptual understanding of stellar evolution and cosmological expansion.\n\nPilot deployment with teaching staff demonstrated substantial improvements in usability, reliability, and student engagement. Early evaluation indicates that the redesigned tools enhance students’ ability to interpret observational data and connect empirical evidence to astrophysical models.\n\nTo support broader adoption and community‑driven improvement, the simulations are being released as openly available resources for use by other educational providers. This talk will outline the design principles, implementation pathway, and evaluation outcomes of the new tools, and will discuss how accessible, discipline‑specific digital resources can strengthen inquiry‑based learning in astronomy at scale.",
-       "u": "https://indico.global/event/16926/contributions/164890/"
-      },
-      {
-       "id": "c188560",
-       "t": "What first‑year students really think about cosmic scale: Diagnosing novice conceptions of cosmic scale in a first‑year astronomy breadth cohort",
-       "s": "17:15",
-       "e": "17:30",
-       "sp": [
-        {
-         "n": "Clare Kenyon",
-         "a": "Monash University"
-        }
-       ],
-       "d": "Understanding how non major undergraduates conceptualise astronomical sizes and distances is critical for effective introductory teaching. We report a pre instruction diagnostic survey (n = 220) from a first year, first semester breadth astronomy unit. The instrument used a scale model framing (1 cm “blueberry” Earth) to elicit numeric estimates for Moon, Sun, Proxima Centauri, Milky Way, Andromeda, and the observable Universe, together with a relational ordering task, conceptual multiple choice items, confidence ratings, affective prompts, and open ended explanations. Preliminary inspection shows widespread order of magnitude errors and four dominant misconception clusters: scale compression, hierarchy/containment confusion, scale inversion, and unit confusion. Confidence ratings and affective items indicate many students hold these misconceptions with at least moderate certainty, suggesting stable but inaccurate mental models. Open responses emphasise three recurring themes: incomprehensible magnitude, human smallness, and questions about expansion and measurement. The survey functions as the primary diagnostic instrument: it both reveals common error patterns and provides the raw material for subsequent coding and intervention evaluation. We present a provisional taxonomy of misconception clusters, illustrative student reasoning, and recommendations for short diagnostic checks instructors can deploy immediately to detect the most frequent errors in reasoning about cosmic scale. These diagnostics are intended to guide targeted instruction and to improve alignment between teaching strategies and the conceptual bottlenecks they aim to resolve.",
-       "u": "https://indico.global/event/16926/contributions/164888/"
-      },
-      {
-       "id": "c188559",
-       "t": "Lessons from SCALE K-12: Building a workforce for emerging industries",
-       "s": "17:30",
-       "e": "17:45",
-       "sp": [
-        {
-         "n": "Dr Kyla Adams",
-         "a": "RMIT"
-        }
-       ],
-       "d": "Long-term declines in school physics participation, flatlining enrolments in university physics degrees and significant gender gaps all signal that we need new solutions if we’re going to meet Australia’s projected need for 150,000 engineers by 2036.\n\nBut Australia is not the only country facing this problem.\n\nIn the US, the need for a future workforce is also urgent. For example, the semiconductor industry is projected to need nearly 115,000 additional workers by 2030, with estimates suggesting that around 67,000 of these roles could go unfilled without further action.\n\nHow is the US preparing to build this workforce for this re-emerging industry?\nThey’re investing in education programs.\n\nThe Semiconductor Connections, Alignment, Learning & Engagement Program (SCALE K-12) is a key program building this workforce capability. Aligned with the broad goals of the $280 billion US CHIPS and Science Act (2022), SCALE K-12 aims to strengthen domestic semiconductor research, manufacturing and workforce capability.\n\nAt the Australian Research Council Centre of Excellence in Optical Microcombs for Breakthrough Science (COMBS), there is a strong parallel. Our Centre also needs to build a future workforce for an emerging technology: microchip-based optical frequency combs, also known as microcombs.\n\nEarlier this year, we invited the SCALE K-12 Program Lead Professor Tamara Moore to share insights into building educational pathways for an emerging technology sector. As the first COMBS Fellow, Professor Moore provided a unique perspective on how we can plan our Education and Outreach program.\n\nBeginning with well-designed education programs in the early years, grounding student learning in local contexts and creating repeated touch points across a student’s pathway are some of the learnings we present as a case study.\n\nWe present insights for research groups planning education programs, and tangible takeaways for individual physicists hoping to contribute to Australia’s workforce underpinned by physics.",
-       "u": "https://indico.global/event/16926/contributions/164887/"
-      },
-      {
-       "id": "c188706",
-       "t": "Real-Life Science Practices: Astronomy and Physics Labs with Interactive Jupyter Notebooks",
-       "s": "17:45",
-       "e": "18:00",
-       "sp": [
-        {
-         "n": "Dr Roslyn Forecast",
-         "a": "The University of Melbourne"
-        }
-       ],
-       "d": "For decades, students have been asking, “What is the purpose of this experiment?”[1] Lab classes have traditionally been used to reinforce lecture content, but recent studies show that labs with the goal of teaching experimental practices and scientific thinking are more effective.[2]\n\nTo this end, we describe a project at The University of Melbourne to modernise astronomy and physics lab classes and implement the practices of real-life scientists, while introducing students to basic computer programming for data analysis in an interactive Jupyter Notebook environment.[3] This work is inspired by the efforts of Micol Alemani and Eugenio Tufino at the University of Potsdam.[4]\n\nJupyter Notebooks support coding in Python, a free, open-source programming language which is the preferred coding language of astrophysicists and scientists in the modern day. The modular structure of Jupyter Notebooks supports an interactive worksheet based on text, images and other media from the instructor, in which students are able to write, compile and comment their code in real-time, so that they receive instantaneous feedback, thereby driving in-class engagement and empowering students. A discussion of the development and initial roll-out of these materials will be presented.\n\n[1] Hart, C.; Mulhall, P.; Berry, A.; Loughran, J.; Gunstone, R. *Journal of Research in Science Teaching* 2000, 37, 655–675.\n[2] Holmes, N. G.; Wieman, C. E. *Physics Today* 2018, 71, 38–45.\n[3] Project Jupyter, https://www.jupyter.org.\n[4] Tufino, E.; Oss, S.; Alemani, M. *Journal of Physics: Conference Series* 2025, 2950, 012022.",
-       "u": "https://indico.global/event/16926/contributions/165926/"
-      },
-      {
-       "id": "c188557",
-       "t": "Newton lost. Aristotle never left.",
-       "s": "18:00",
-       "e": "18:15",
-       "sp": [
-        {
-         "n": "Daniel Schumayer",
-         "a": "The University of Sydney"
-        }
-       ],
-       "d": "Every physics teacher knows the frustration: students sit through careful instruction on Newton's laws, yet persistently return to the same intuitive errors. A ball thrown upward \"still has the throwing force inside it.\" A heavier truck \"pushes harder\" on a smaller car in a collision. For decades, these mistakes were treated as noise, unhelpful distractions on the path to correct Newtonian thinking. But what if we have been misreading them entirely?\n\nThis talk presents research that challenges how we think about student misconceptions in mechanics. Using data from over two thousand students completing the Force Concept Inventory, one of the most widely used diagnostic tools in physics education, we shift attention away from what students get right and toward the hidden structure in what they get wrong. Applying exploratory factor analysis to incorrect responses reveals something striking: students' errors are not random. They are almost coherent. They cluster into recognisable, internally consistent worldviews, most prominently a pre-Newtonian 'impetus' conception of force, in which motion is caused by a property carried inside moving objects.\n\nThis finding has implications for the classroom. If students are not simply lacking knowledge but are instead operating from an alternative framework, one that is (quasi)logically self-consistent from their perspective, then instruction designed merely to add Newtonian ideas on top of existing knowledge is likely to fail. The impetus worldview does not quietly step aside; it actively competes with Newtonian thinking.\n\nThis talk walks educators through what thi hidden worldview looks like, why they are so resilient, and what they suggest about how we sequence and design instruction in mechanics. Understanding why students are wrong, it turns out, may be the most important step toward helping them become right.",
-       "u": "https://indico.global/event/16926/contributions/164862/"
       }
      ]
     },
@@ -14290,7 +14285,9 @@
      "end": "12:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Prof. Nicole Bell"
+     ],
      "url": "https://indico.global/event/16926/sessions/23102/",
      "talks": [
       {

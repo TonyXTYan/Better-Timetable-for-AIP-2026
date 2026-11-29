@@ -18,21 +18,21 @@ import datetime
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from normalize import affiliation_table, normalize_payload  # noqa: E402
 
-RETRIEVED = "24 November 2026"
+RETRIEVED = "29 November 2026"
 
 # The footer's acknowledgement of the tool that built the page: an estimate of the tokens its
-# sessions used, set by hand. (The latest session's own records gave about 2.5 billion
-# tokens processed, nearly all of it cached context read again at each step, and about 10.6
-# million written; it made about seven in ten of the commits, so the whole is scaled up.)
-TOKENS_PROCESSED = "about 3.5 billion"
-TOKENS_WRITTEN = "about 15 million"
-TOKENS_ASOF = "26 November 2026"
+# sessions used in all, set by hand. (The latest session's own records gave about 2.95 billion
+# tokens processed, nearly all of it cached context read again at each step, and about 12 million
+# written; it made about 73% of the commits (213 of 290), so the whole comes to about 4 billion.)
+TOKENS_TOTAL = "about 4 billion"
+TOKENS_ASOF = "29 November 2026"
 
 # Talks Indico re-created under a new id (same contribution, new timetable entry). The page
 # maps the old id to the new one wherever saved ids come back in (stars on the device,
 # shared agenda links and codes, agenda files, #t= links), so nothing saved is lost.
 ID_ALIASES = {
     'c190543': 'c193722',  # Transcranial ultrasound (contribution 164898): Fri 09:45 -> Thu 18:00, 24 Nov
+    'c188557': 'c193970',  # Newton lost. Aristotle never left.: Thu 18:00 -> Thu 15:15, 29 Nov
 }
 
 # ---------------------------------------------------------------- classify
@@ -470,8 +470,7 @@ def main():
             .replace('@@ISSUE_BUG_HREF@@', issue_href('Problem: ', ISSUE_BUG_BODY.format(retrieved=retrieved)))
             .replace('@@RETRIEVED_ISO@@', retrieved_iso).replace('@@RETRIEVED_SHORT@@', retrieved_short)
             .replace('@@RETRIEVED@@', retrieved)
-            .replace('@@TOKENS_PROCESSED@@', TOKENS_PROCESSED).replace('@@TOKENS_WRITTEN@@', TOKENS_WRITTEN)
-            .replace('@@TOKENS_ASOF@@', TOKENS_ASOF))
+            .replace('@@TOKENS_TOTAL@@', TOKENS_TOTAL).replace('@@TOKENS_ASOF@@', TOKENS_ASOF))
     html = page.replace('@@FONTS@@', font_faces(root)).replace('@@DARK_TOKENS@@', DARK_TOKENS).replace('@@DARK_HC_TOKENS@@', DARK_HC_TOKENS).replace('@@VIVID_DARK_TOKENS@@', VIVID_DARK_TOKENS).replace('@@DATA@@', embedded)
     for name in ('index.html', 'aip-2026-program.html'):
         (root / name).write_text(html, encoding='utf-8')
