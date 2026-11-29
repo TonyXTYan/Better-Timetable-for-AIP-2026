@@ -33,5 +33,41 @@ const R = repoOf(process.argv[2]);
     ok(name+' no page errors',errs.length===0,errs.join('|'));
     await ctx.close();
   }
+  // the change is animated: by default the named dialog (bdlg) is carried from its old box to its new
+  // one (a group animation); with reduced motion only the whole page fades (no group animation),
+  // and the name is gone once it is over
+  for (const rm of ['no-preference', 'reduce']){
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: rm });
+    const p = await ctx.newPage();
+    const errs = [];
+    p.on('pageerror', e => errs.push(e.message));
+    await p.goto(pageUrl(R) + '?now=2026-11-26T15:00');
+    await p.waitForTimeout(600);
+    await p.evaluate(() => openBuild());
+    await p.waitForTimeout(700);
+    const seen = async () => p.evaluate(() => new Promise(res => {
+      const out = { kind: null, anims: [] };
+      document.getElementById('bdFull').click();
+      let n = 0;
+      const tick = () => {
+        n++;
+        if (document.documentElement.dataset.viewTx) out.kind = document.documentElement.dataset.viewTx;
+        for (const a of document.getAnimations()) if (a.effect && a.effect.pseudoElement && !out.anims.includes(a.effect.pseudoElement)) out.anims.push(a.effect.pseudoElement);
+        if (n < 40) requestAnimationFrame(tick); else res(out);
+      };
+      requestAnimationFrame(tick);
+    }));
+    const a = await seen();
+    await p.waitForTimeout(700);
+    const c = await seen();
+    await p.waitForTimeout(700);
+    const left = await p.evaluate(() => ({ name: buildDialog.style.viewTransitionName, kind: document.documentElement.dataset.viewTx || '' }));
+    const group = x => x.anims.some(n => n.includes('(bdlg)') && n.startsWith('::view-transition-group'));
+    if (rm === 'reduce') ok('reduced motion: expand and collapse only fade the page', a.kind === 'bdfade' && c.kind === 'bdfade' && !group(a) && !group(c) && a.anims.some(n => n.includes('(root)')), JSON.stringify([a, c]));
+    else ok('expand and collapse morph the dialog (group bdlg animates)', a.kind === 'bdfull' && c.kind === 'bdfull' && group(a) && group(c), JSON.stringify([a, c]));
+    ok(rm + ': the name and the kind are cleared afterwards', !left.name && !left.kind, JSON.stringify(left));
+    ok(rm + ': no page errors from the change', errs.length === 0, errs.join('|'));
+    await ctx.close();
+  }
   console.log(out.join('\n'));await b.close();console.log('FAILS',fails);process.exit(fails?1:0);
 })();

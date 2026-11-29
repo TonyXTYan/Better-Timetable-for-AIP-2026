@@ -898,16 +898,39 @@ function bdRelayout(){
 }
 window.addEventListener('resize', bdRelayout);
 // Fill the screen: the pop-up takes the whole window (its sessions run to more columns) and
-// the same button returns it to its usual size. The page fades to the new size, as it does for
-// a new text size. It stays so for the rest of the visit (reopening keeps it), and a new visit
-// opens the usual pop-up.
-bdEl('bdFull').addEventListener('click', () => {
-  const on = !buildDialog.classList.contains('bd-full'), b = bdEl('bdFull'), t = on ? 'Back to the pop-up size' : 'Fill the screen';
-  displayFade(() => {
-    buildDialog.classList.toggle('bd-full', on);
+// the same button returns it to its usual size. It stays so for the rest of the visit
+// (reopening keeps it), and a new visit opens the usual pop-up. The dialog is named for the
+// change and the browser carries it from its old box to its new one, its old and new looks
+// cross-fading at their own size and clipped to the moving box (the shared-element rules,
+// class mx), the page behind staying as it is; with reduced motion the whole page only
+// fades, nothing moves.
+function bdFullSwitch(on){
+  const d = buildDialog, b = bdEl('bdFull'), t = on ? 'Back to the pop-up size' : 'Fill the screen';
+  let ran = false;
+  const go = () => {
+    if (ran) return;
+    ran = true;
+    d.classList.toggle('bd-full', on);
     b.setAttribute('aria-label', t);
     b.title = t;
     bdRelayout();
-  }, true);
-});
+  };
+  settleTransition();
+  if (!d.open || !document.startViewTransition){ go(); return; }
+  const root = document.documentElement, still = motionReduced();
+  root.dataset.viewTx = still ? 'bdfade' : 'bdfull';
+  if (!still){ d.style.viewTransitionName = 'bdlg'; d.style.viewTransitionClass = 'mx'; }
+  const clear = () => { delete root.dataset.viewTx; d.style.viewTransitionName = ''; d.style.viewTransitionClass = ''; };
+  let vt;
+  try { vt = document.startViewTransition(go); }
+  catch (e){ clear(); go(); return; }
+  const tx = viewTx = { vt, run: go };
+  vt.ready.catch(() => {});   // (skipped: a newer change took over)
+  vt.updateCallbackDone.catch(e => console.error(e));
+  vt.finished.catch(() => {}).then(() => {
+    if (viewTx === tx) viewTx = null;
+    if (!viewTx) clear();
+  });
+}
+bdEl('bdFull').addEventListener('click', () => bdFullSwitch(!buildDialog.classList.contains('bd-full')));
 
