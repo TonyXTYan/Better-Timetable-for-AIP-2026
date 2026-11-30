@@ -82,13 +82,15 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log((c ? 'ok   ' 
     // a tap (from the body): pressed about a tap's length
     await p.evaluate(() => { bdGo(6); document.activeElement.blur(); }); await p.waitForTimeout(500 * K);
     await p.keyboard.down('ArrowLeft');
+    // read the glide at the press: in Fast mode it lasts only 200ms, which a loaded runner can outlast before the later checks
+    const gTap = await glide();
     const t0 = await p.evaluate(() => [bd.i, bdEl('bdBack').classList.contains('bd-press'), getComputedStyle(bdEl('bdBack')).filter]);
     await p.keyboard.up('ArrowLeft');
     const t1 = await p.evaluate(() => bdEl('bdBack').classList.contains('bd-press'));
     await p.waitForTimeout(140);
     const t2 = await p.evaluate(() => bdEl('bdBack').classList.contains('bd-press'));
     ok(t0[0] === 5 && t0[1] && t0[2] !== 'none' && t1 && !t2, tag + ' Left tap: Back pressed (tint) for a tap ' + JSON.stringify([t0, t1, t2]));
-    g = await glide(); if (motion === 'full') ok(g.length === 1, tag + ' Left on body glides');
+    if (motion === 'full') ok(gTap.length === 1, tag + ' Left on body glides ' + JSON.stringify(gTap));
     // nothing at the ends
     await p.evaluate(() => { bdGo(0); document.activeElement.blur(); }); await p.waitForTimeout(500 * K);
     await p.keyboard.down('ArrowLeft');
