@@ -1,6 +1,6 @@
 // The view's cards, frame by frame, during a switch (r47 stage 1: "the event cards jitter").
 // node tools/perf/cardjit.js [--dev d1280|p390] [--cpu 1|4] [--view h|v|list] [--engine flip|vt]
-//   [--vx morph|fade] [--sw day|lay|orient|level|scope] [--reps 4] [--n 12] [--v 1] [--stars N] [--day YYYY-MM-DD]
+//   [--vx morph|fade] [--sw day|lay|orient|level|scope|people] [--reps 4] [--n 12] [--v 1] [--stars N] [--day YYYY-MM-DD]
 // Each rAF from the press: the rects of the first --n items on the screen (by key), #main's
 // translate and opacity, the running animations (target, properties), the scroll. Per press
 // and item: its path's reversals (a step against the way it is going, >0.25px), its largest
@@ -39,6 +39,7 @@ const DAY = arg('day', '2026-12-08');
     : SW === 'orient' ? (VIEW === 'v' ? ['h', 'v'] : ['v', 'h']).map(o => `#programOrient [data-orient=${o}]`)
     : SW === 'level' ? ['talks', 'sessions'].map(l => `#programLevel [data-level=${l}]`)
     : SW === 'scope' ? [2, 1].map(n => `#scheduleScope > button:nth-of-type(${n})`)
+    : SW === 'people' ? [3, 2, 3, 1].map(n => `#scheduleScope > button:nth-of-type(${n})`)
     : VIEW === 'list' ? ['#scheduleLayout [data-layout=calendar]', '#scheduleLayout [data-layout=list]'] : ['#scheduleLayout [data-layout=list]', '#scheduleLayout [data-layout=calendar]'];
   const out = [];
   for (let i = 0; i < REPS; i++){
@@ -61,7 +62,7 @@ const DAY = arg('day', '2026-12-08');
         for (const a of document.getAnimations()){
           const t = a.effect && a.effect.target; if (!t) continue;
           const ks = a.effect.getKeyframes(), props = [...new Set(ks.flatMap(k => Object.keys(k).filter(x => !['offset', 'easing', 'composite', 'computedOffset'].includes(x))))];
-          fr.an.push((t.id || t.className.toString().split(' ')[0] || t.tagName) + ':' + props.join('+') + (a.effect.pseudoElement || ''));
+          fr.an.push(Math.round(a.currentTime) + '@' + (t.id || t.className.toString().split(' ')[0] || t.tagName) + ':' + props.join('+') + (a.effect.pseudoElement || ''));
         }
         window.__cj.push(fr);
         if (performance.now() - t0 < 1000 * cpu) requestAnimationFrame(tick);
