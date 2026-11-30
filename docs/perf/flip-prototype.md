@@ -761,6 +761,62 @@ Not done, recorded:
   derived from the viewport and scroll.
 - **Main-thread clip work in Firefox and Safari** (clip only the ghost, or clip the nearest ~20
   pairs). Size-changing pairs still clip on the main thread there. Measure on real Safari first.
+## 10. How to measure on your Mac
+
+Everything here so far was measured in headless Chromium, which composites in software. These
+steps measure the engine on a real machine: Chrome with its GPU, and Safari's engine through
+Playwright's WebKit. Each run opens a window. Leave the window alone, plug the Mac into power, and
+close other heavy apps.
+
+**Once, in a clone of the repository:**
+```
+git fetch origin && git checkout proto/flip-engine-r47
+npm ci                                # Playwright, as package.json pins it
+npx playwright install webkit         # Safari's engine (WebKit), for the Safari runs
+python3 build_program.py              # builds index.html
+```
+Chrome runs use your installed Google Chrome (`--channel chrome`); nothing to install for them.
+
+**Chrome: the engine against Fade and Morph** (about 10 minutes):
+```
+for e in "flip morph" "vt fade" "vt morph"; do set -- $e
+  node tools/perf/measure.js --headed 1 --channel chrome --dpr 2 --dev d1280 --saved 50 --reps 4 \
+    --engine $1 --vx $2 --bench 1 --serve 1 \
+    --only layout-day,layout-week,scope-list,scope-cal,day-h,orient,level,week-cal,week-list \
+    --out out-mac/chrome-$1-$2
+done
+```
+- The table has, per switch, `first` (press to the first visible change, from a screencast),
+  `gap` (the longest time nothing moved), and frame p50/p95.
+- The target: flip's `first` within about a frame of Fade's, and its p95 at your display's
+  refresh interval (8.3ms at 120Hz).
+
+**Safari's engine (WebKit):**
+```
+for e in "flip morph" "vt fade" "vt morph"; do set -- $e
+  node tools/perf/measure.js --headed 1 --browser webkit --dpr 2 --dev d1280 --saved 50 --reps 4 \
+    --engine $1 --vx $2 --bench 1 \
+    --only layout-day,layout-week,scope-list,scope-cal,day-h,orient,level,week-cal,week-list \
+    --out out-mac/webkit-$1-$2
+done
+```
+- WebKit has no screencast, so the numbers come from the page's own frames. `first` is the first
+  frame after the redraw; `gap` and `p95` are frame intervals from the press to 1.5s; `frames` is
+  how many there were.
+- Compare flip with Fade and Morph against each other here, not with the Chrome numbers.
+
+**The random walk, headed** (2 minutes each):
+```
+node tools/perf/chaos.js --headed 1 --channel chrome --engine flip --seed 11
+node tools/perf/chaos.js --headed 1 --browser webkit --engine flip --seed 11
+```
+
+**The phone layout:** add `--dev p390` to any of the commands above; it uses a 390px-wide
+viewport, touch, and DPR 3.
+
+**Send back** the `out-mac/` folder (JSON files plus the printed tables) and the chaos summaries
+printed at the end (`tools/perf/out/chaos/*.txt`).
+
 ## Decisions
 
 Each entry gives what was decided, why, the numbers, and how to reverse it.

@@ -24,12 +24,36 @@
 //               engine's own count, flipN, or the view transition's named elements). Adds
 //               &txmo=0 (txprof's per-frame animation watch off: it costs 30-50ms a frame)
 //   [--dpr N]   device pixel ratio (default 1 desktop, 3 phone)
+//   [--headed 1] a visible browser window (a real GPU, the display's own refresh: for a
+//               measurement on a real machine, e.g. the owner's Mac)
+//   [--browser chromium|webkit|firefox] (default chromium) [--channel chromium|chrome|msedge]
+//               (Chromium only: chrome = the installed Google Chrome). WebKit (Playwright's,
+//               the engine of Safari) and Firefox have no CDP: no screencast (--bench, --cast),
+//               no CPU throttle, no trace; --bench then reads the frames in the page instead
+//               (rAF, from the press): rFirst (the first frame after the redraw, txprof's raf1),
+//               rGap (the longest frame interval, press to 1.5s), rP95, rN
+//   [--serve 1] the page over http://127.0.0.1 (a tiny static server) rather than file://
+//               (default on for webkit and firefox: WebKit refuses some fetches from file://)
 // Writes <out>/<dev>-<cpu>x-<saved>[-h<N>].json (all samples + medians/p90) and prints a table.
 const path = require('path'), fs = require('fs');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const W = path.resolve(arg('repo', path.resolve(__dirname, '..', '..')));
-const { chromium } = require(W + '/tests/lib/pw');
-const { pageUrl } = require(W + '/tests/lib/paths');
+const pw = require(W + '/tests/lib/pw');
+const paths = require(W + '/tests/lib/paths');
+const HEADED = +arg('headed', 0), BROWSER = arg('browser', 'chromium'), CHANNEL = arg('channel', 'chromium'), IS_CR = BROWSER === 'chromium' && !+arg('nocdp', 0);   // (--nocdp 1: Chromium measured as WebKit is, to check that path here)
+const SERVE = +arg('serve', IS_CR ? 0 : 1);
+let BASE = '';
+const pageUrl = w => SERVE ? BASE + '/index.html' : paths.pageUrl(w);
+function serve(){
+  const http = require('http'), TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+  const srv = http.createServer((q, r) => {
+    const u = decodeURIComponent(new URL(q.url, 'http://x').pathname), f = path.join(W, path.normalize(u).replace(/^([/\\])+/, ''));
+    if (!f.startsWith(W) || !fs.existsSync(f) || fs.statSync(f).isDirectory()){ r.writeHead(404); r.end(); return; }
+    r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' });
+    fs.createReadStream(f).pipe(r);
+  });
+  return new Promise(ok => srv.listen(0, '127.0.0.1', () => { BASE = `http://127.0.0.1:${srv.address().port}`; ok(srv); }));
+}
 const DEV = arg('dev', 'd1280'), CPU = +arg('cpu', 1), SAVED = +arg('saved', 0), REPS = +arg('reps', 5), WARM = +arg('warm', 1);
 const OUT = arg('out', path.join(__dirname, 'out')), ONLY = arg('only', ''), TRACE = arg('trace', '');
 const ENGINE = arg('engine', ''), BENCH = +arg('bench', 0), VX = arg('vx', ''), HOLD = +arg('hold', 0), CAST = +arg('cast', 0), CPUPRE = +arg('cpupre', 0), R_CPUK = [];
@@ -109,9 +133,11 @@ async function press(p, sel, b){
   } else await l.click({ timeout: 10000 });
 }
 (async () => {
-  const b = await chromium.launch({ channel: 'chromium' });
+  if (!IS_CR && (CPU > 1 || CAST || TRACE)){ console.error(`--cpu > 1, --cast and --trace need Chromium (CDP); ${BROWSER} has none`); process.exit(2); }
+  const srv = SERVE ? await serve() : null;
+  const b = await pw[BROWSER].launch({ headless: !HEADED, ...(BROWSER === 'chromium' ? { channel: CHANNEL } : {}) });
   const ids = await seedIds(b, SAVED);
-  const res = { engine: ENGINE, bench: BENCH, vx: VX, cpupre: CPUPRE, dev: DEV, cpu: CPU, saved: SAVED, hold: HOLD, cast: CAST, reps: REPS, ua: b.version(), switches: {} };
+  const res = { browser: BROWSER, channel: IS_CR ? CHANNEL : undefined, headed: HEADED, engine: ENGINE, bench: BENCH, vx: VX, cpupre: CPUPRE, dev: DEV, cpu: CPU, saved: SAVED, hold: HOLD, cast: CAST, reps: REPS, ua: b.version(), switches: {} };
   const names = ONLY ? ONLY.split(',') : Object.keys(SWITCHES);
   for (const name of names){
     const S = SWITCHES[name];
@@ -126,7 +152,7 @@ async function press(p, sel, b){
     // --cpupre 1: the CPU throttle from before the page loads (as on a device that slow
     // throughout: what the page measures at load, such as segCpu, sees it too); else it
     // starts after load, as the baseline harness did
-    const cdp = await ctx.newCDPSession(p);
+    const cdp = IS_CR ? await ctx.newCDPSession(p) : null;
     if (CPUPRE && CPU > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
     await p.goto(`${pageUrl(W)}?now=${NOW}&txprof=1${ENGINE ? '&engine=' + ENGINE : ''}${BENCH ? '&txmo=0' : ''}${S.hash ? '#' + S.hash : ''}`);
     await p.waitForTimeout(1200 * (CPUPRE ? CPU : 1));
@@ -142,7 +168,9 @@ async function press(p, sel, b){
         const n0 = await p.evaluate(() => window.__txprof.length), e0 = await p.evaluate(() => window.__evt.length);
         const tr = TRACE === `${name}:${di}` && i === rounds - 1;
         if (tr) await startTrace(cdp);
-        const cast = (CAST || BENCH) && name !== 'fold' ? await castStart(p, cdp, sel, path.join(OUT, `cast-${DEV}-${CPU}x-${SAVED}-h${HOLD}-${name}-${di}-${i}`)) : null;
+        // (no CDP (WebKit, Firefox): --bench reads the frames in the page, rAF from the press)
+        if (BENCH && !IS_CR) await p.evaluate(() => { window.__rf = []; const t0 = performance.now(); const tick = t => { window.__rf.push(t); if (performance.now() - t0 < 4000) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+        const cast = (CAST || BENCH) && IS_CR && name !== 'fold' ? await castStart(p, cdp, sel, path.join(OUT, `cast-${DEV}-${CPU}x-${SAVED}-h${HOLD}-${name}-${di}-${i}`)) : null;
         await press(p, sel, b);
         // wait for the switch's record to end (and, for a fold, its own)
         const t = Date.now();
@@ -154,6 +182,7 @@ async function press(p, sel, b){
           await sleep(100);
         }
         if (cast){ await sleep(BENCH ? 900 + 300 * CPU : 300); await castStop(cdp, cast); }
+        if (BENCH && !IS_CR) await sleep(1600);   // (the page's frame reading runs 1.5s from the press)
         if (tr){ await sleep(300); await stopTrace(cdp, path.join(OUT, `trace-${DEV}-${CPU}x-${SAVED}-${name}-${di}.json`)); }
         const evs = await p.evaluate(e0 => window.__evt.slice(e0), e0);
         const main = recs.filter(r => name === 'fold' ? r.sw === 'fold' : r.sw !== 'fold');
@@ -163,6 +192,10 @@ async function press(p, sel, b){
             const r = main[0], ev = evs.find(e => e.name === 'click') || evs.find(e => e.name === 'pointerup');
             const g = gaps(r, ev); if (main.length > 1) g.extra = main.length - 1;
             if (cast){ cast.t0e = cast.origin + g._t0; cast.sample = g; casts.push(cast); }
+            if (BENCH && !IS_CR){
+              const rf = (await p.evaluate(() => window.__rf || [])).filter(t => t >= g._t0 && t <= g._t0 + 1500), iv = rf.slice(1).map((t, k) => t - rf[k]).sort((x, y) => x - y);
+              if (iv.length){ g.rFirst = g.raf1; g.rGap = +iv[iv.length - 1].toFixed(1); g.rP95 = +iv[Math.floor(iv.length * .95)].toFixed(1); g.rN = rf.length; }
+            }
             delete g._t0;
             out.dirs[dn].samples.push(g);
           }
@@ -207,6 +240,7 @@ async function press(p, sel, b){
     if ((CAST || BENCH) && !process.env.KEEPCAST) for (const e of fs.readdirSync(OUT)) if (e.startsWith(`cast-${DEV}-${CPU}x-${SAVED}-h${HOLD}-${name}-`) && fs.statSync(path.join(OUT, e)).isDirectory()) fs.rmSync(path.join(OUT, e), { recursive: true, force: true });
   }
   await b.close();
+  if (srv) srv.close();
   const f = path.join(OUT, `${DEV}-${CPU}x-${SAVED}${HOLD ? '-h' + HOLD : ''}${VX ? '-' + VX : ''}${ENGINE ? '-' + ENGINE : ''}.json`);
   res.cpuk = R_CPUK;
   fs.writeFileSync(f, JSON.stringify(res, null, 1));
@@ -255,10 +289,12 @@ async function stopTrace(cdp, file){
 const BCOLS = [['first', 'fFirst'], ['gap', 'fGap'], ['p90gap', 'p90:fGap'], ['p50', 'fP50'], ['p95', 'fP95'], ['fmax', 'fFmax'], ['rest', 'fLast'], ['items', 'items'], ['redraw', 'render']];
 const COLS = [['pill', 'pill'], ['wt', 'wt'], ['go', 'go'], ['cb', 'cb'], ['built', 'render1'], ['scans', 'scans'], ['ready', 'ready'], ['motion', 'anim0'], ['p90mot', 'p90:anim0'], ['evt', 'evtPaint']].concat(CAST ? [['pMove', 'pMove'], ['pArr', 'pArr'], ['pGap', 'pGap'], ['p90gap', 'p90:pGap'], ['pFi', 'pFi'], ['pFrz%', 'pFrz100'], ['minFrz%', 'min:pFrz100']] : []);
 const PARTS = [['input', 'input'], ['anchor', 'anchor'], ['old', 'old'], ['oSnap', 'oldSnap'], ['rend', 'render'], ['lay', 'layout'], ['place', 'place'], ['nScan', 'newScan'], ['plan', 'plan'], ['nSnap', 'newSnap'], ['pause', 'pause'], ['start', 'startWait'], ['n0', 'nodes0'], ['n1', 'nodes1'], ['named', 'named'], ['pairs', 'pairs']];
+// (--bench without CDP: the page's own frame reading)
+const RCOLS = [['first', 'rFirst'], ['gap', 'rGap'], ['p95', 'rP95'], ['frames', 'rN'], ['redraw', 'render']];
 function table(rs){
   const L = [];
   const f = x => x === null || x === undefined ? '-' : String(Math.round(x));
-  const cols = BENCH ? BCOLS : COLS, parts = BENCH ? [] : PARTS;
+  const cols = BENCH ? (IS_CR ? BCOLS : RCOLS) : COLS, parts = BENCH ? [] : PARTS;
   L.push(['config', 'switch', 'dir', ...cols.map(c => c[0]), '|', ...parts.map(c => c[0]), 'kinds'].join('\t'));
   for (const r of rs) for (const [sn, s] of Object.entries(r.switches)) for (const [dn, d] of Object.entries(s.dirs)){
     const v = k => { const pc = k.endsWith('100'), kk = pc ? k.slice(0, -3) : k; const x = kk.startsWith('p90:') ? d.p90[kk.slice(4)] : kk.startsWith('min:') ? (d.min || {})[kk.slice(4)] : d.med[kk]; return pc && x != null ? x * 100 : x; };

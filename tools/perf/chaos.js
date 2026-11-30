@@ -1,7 +1,7 @@
 // A seeded random walk over the page's controls ("chaos tester"), with the motion measured throughout.
 // node tools/perf/chaos.js [--engine flip|vt] [--vx morph|fade|instant] [--dev d1280|p390] [--cpu 1|4]
 //   [--steps 150] [--seed 1] [--browser chromium|firefox|webkit] [--out dir] [--strict 1] [--frames 1]
-//   [--stars 30] [--thr fps=45,p95=34,...] [--repo dir]
+//   [--stars 30] [--thr fps=45,p95=34,...] [--repo dir] [--headed 1] [--channel chromium|chrome]
 // Each step presses one random visible, enabled control (view switches and day tabs weighted up;
 // stars, chips, Display, Build my agenda, search, "open a card", Now, and whatever is in an open dialog
 // too), as a mouse press with a 60-120ms hold (desktop), a tap (phone) or the keyboard (focus, sometimes
@@ -289,7 +289,7 @@ function cardStats(frs){
   fs.mkdirSync(OUT, { recursive: true });
   const tag = `${DEV}-${ENGINE}-${VX}-${CPU}x-s${SEED}${BROWSER === 'chromium' ? '' : '-' + BROWSER}`;
   const srv = await serve(), BASE = `http://127.0.0.1:${srv.address().port}`;
-  const b = await pw[BROWSER].launch();
+  const b = await pw[BROWSER].launch({ headless: !+arg('headed', 0), ...(BROWSER === 'chromium' ? { channel: arg('channel', 'chromium') } : {}) });
   // stars: saved items, as tests/crash-scope.js seeds them
   const sctx = await b.newContext(); const sp = await sctx.newPage();
   await sp.goto(`${BASE}/index.html?now=${NOW}`);

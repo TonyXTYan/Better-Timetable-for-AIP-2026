@@ -9,6 +9,7 @@ key press while a dialog opens, a day tab right after a layout change.
 node tools/perf/chaos.js [--engine flip|vt] [--vx morph|fade|instant] [--dev d1280|p390] [--cpu 1|4]
   [--steps 150] [--seed 1] [--browser chromium|firefox|webkit] [--out dir]
   [--strict 1] [--frames 1] [--stars 30] [--thr fps=45,p95=34,...] [--selftest 1] [--repo dir]
+  [--headed 1] [--channel chromium|chrome]   (a visible window, the installed Chrome: real hardware)
 ```
 
 Defaults: engine `flip`, vx `morph`, `d1280`, cpu 1, 150 steps, seed 1, chromium, output
