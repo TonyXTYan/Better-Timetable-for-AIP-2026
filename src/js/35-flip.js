@@ -33,6 +33,10 @@ function flipFor(kind, o){
   // calendar, the bars splitting into their talks and joining back)
   if (kind === 'lay' || o.pair === 'scope' || o.pair === 'orient') return true;
   if (o.pair === 'level') return state.layout === 'calendar' && state.day !== 'all';
+  // (stage 3: All week <-> a day (calendar: dayin/dayout; list: zoom/zoomout), a change of the
+  // streams shown or the search (filt), and the morphs of one item or a few ('mx': Show full
+  // sessions, My agenda's removals and Undo). The details dialog keeps its own grow)
+  if (kind === 'dayin' || kind === 'dayout' || kind === 'zoom' || kind === 'zoomout' || kind === 'filt' || kind === 'mx') return true;
   return (kind === 'fwd' || kind === 'back') && !!o.to && o.to.day !== undefined && o.to.day !== 'all' && state.day !== 'all';
 }
 // (most ghosts at once: the old items on the screen, nearest first)
@@ -224,7 +228,7 @@ const flipRatio = (a, b) => Math.max(a.width / (b.width || 1), b.width / (a.widt
 function flipStart(kind, fn, opts, R, tb){
   const k = motionK(), main = document.getElementById('main'), root = document.documentElement;
   const t0 = performance.now(), slide = kind === 'fwd' || kind === 'back';
-  const marks = kind === 'lay' ? true : opts.marks ? 'dated' : false;
+  const marks = kind === 'lay' ? true : opts.marks === true || opts.marks === 'dated' ? 'dated' : false;
   // ---- reads: the old view (where its items show now, mid-move included)
   const old = slide ? null : flipScan(null, marks);
   // ---- an earlier one still moving ends here, its ghosts gone
