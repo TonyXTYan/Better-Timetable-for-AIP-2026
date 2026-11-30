@@ -8260,7 +8260,9 @@ function flipUnion(rs, vw, vh){
   }
   return out;
 }
-const flipClip = (holes, dy) => !holes.length ? '' : `path(evenodd, "M-4000 -4000H9000V9000H-4000Z${holes.map(([l, t, r, b]) => `M${l.toFixed(1)} ${(t + dy).toFixed(1)}H${r.toFixed(1)}V${(b + dy).toFixed(1)}H${l.toFixed(1)}Z`).join('')}")`;
+// (the outer rect: the viewport, a screen beyond it each way, and the page's scroll since)
+const flipClip = (holes, dy) => { if (!holes.length) return ''; const m = Math.max(innerWidth, innerHeight), x0 = -m, y0 = -m - Math.abs(dy), x1 = innerWidth + m, y1 = innerHeight + m + Math.abs(dy);
+  return `path(evenodd, "M${x0} ${y0}H${x1}V${y1}H${x0}Z${holes.map(([l, t, r, b]) => `M${l.toFixed(1)} ${(t + dy).toFixed(1)}H${r.toFixed(1)}V${(b + dy).toFixed(1)}H${l.toFixed(1)}Z`).join('')}")`; };
 // (how much an item's shape changes: the larger ratio of its widths or of its heights, as
 // Morph's wild test)
 const flipRatio = (a, b) => Math.max(a.width / (b.width || 1), b.width / (a.width || 1), a.height / (b.height || 1), b.height / (a.height || 1));

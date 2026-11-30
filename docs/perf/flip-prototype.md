@@ -817,6 +817,63 @@ viewport, touch, and DPR 3.
 **Send back** the `out-mac/` folder (JSON files plus the printed tables) and the chaos summaries
 printed at the end (`tools/perf/out/chaos/*.txt`).
 
+## 11. Stage 4 readiness work (behind the flag; vt is still the default)
+
+1. **Measuring on real hardware.** `measure.js` takes `--headed`, `--channel chrome`,
+   `--browser webkit|firefox` (no CDP there, so `--bench` reads the page's own frames) and
+   `--serve`. `chaos.js` takes `--headed` and `--channel`. Section 10 gives the commands for the
+   owner's Mac.
+2. **Tests under the engine.**
+   - `tests/run.js --engine flip` runs every test against a copy of the page with the engine
+     forced on (`index.engine-flip.html`, git-ignored; it sets `window.__AIP_ENGINE` first).
+   - viewtiers counts the engine's changes where it counts view transitions, holds the engine's
+     own work for the step-down checks, and waits for a change to end. press skips its
+     snapshot-only check.
+   - press, viewtiers, anim-leftovers, crash-listcal and crash-scope pass with the flag on and
+     off. Running them caught one real bug: the `?txdebug=1` log line referred to variables out
+     of scope, so every change threw a page error with txdebug on.
+   - CI (tests.yml) gains three jobs:
+     - shard `flip`: those five tests with `--engine flip`;
+     - job `pill, engine flip`, in parallel with the pill job;
+     - job `Engine chaos + foldcheck`: foldcheck, then chaos with seeds 11 and 12 on d1280 and
+       p390, 150 steps each. It is non-strict: page errors and broken invariants fail it.
+3. **The engine's own step-down** (`flipJudgeTier`).
+   - It measures what the engine adds to the screen's stand-still over Fade: its scans, ghosts
+     and plan, plus the wait for its first frame beyond two refresh intervals.
+   - That goes to the existing `vxPause` with Morph's thresholds: over 180ms twice in three
+     changes, or over 300ms once (never the visit's first), steps down to Fade.
+   - A change whose frames ran long with 32 or more layers counts as over 180ms.
+   - Only a change that ran to its end is judged.
+   - Measured: List <-> Calendar adds 8-14ms at 1x. With the engine's scans held 200ms each it
+     steps down to Fade on the next change.
+   - The flip path never used the snapshot guards, `segFreeze`/`segThaw` or `txSeenAt`: txFreezes
+     answers false, and txStart returns before them.
+4. **Day tabs under a search or a streams filter** are now a full morph instead of the 24px slide.
+   An empty day shows other days' matches, and the next day shows them elsewhere, so the slide
+   carried those items sideways and back. Chaos p390 seed 12: 134 reversals (86 in uninterrupted
+   presses) went down to 22 (2).
+5. **`flipClip`'s outer rectangle** now comes from the viewport plus the scroll, not a fixed
+   ±4000/9000px.
+
+**Chaos on this build** (150 steps, Chromium, no page errors):
+
+| run | frames > 50ms | card reversals (clean presses) | invariant failures |
+|---|---|---|---|
+| d1280 seed 11 | 57 | 86 (28) | 0 |
+| d1280 seed 12 | 39 | 46 (4) | 0 |
+| p390 seed 11 | 74 | 95 (2) | 0 |
+| p390 seed 12 | — | 22 (2) | 1 |
+
+- The p390 seed 12 invariant failure (day tab at step 126 not shown as pressed) also happens with
+  vt.
+- On d1280 seed 11, 28 of the clean reversals are new since day tabs under a search became morphs
+  (that walk searches early). The worst is step 82, a day tab under a search in the list: the cards
+  move up ~20px, then jump 21.7px when the held blocks are released at the end. That is a
+  release shift the page's anchoring does not absorb there. Open.
+
+**Not done:** the one-frame scroll-follow lag (Decision 16). A ghost layer in page coordinates
+would add to the page's scrollable height during a change, which risks the place keeping.
+
 ## Decisions
 
 Each entry gives what was decided, why, the numbers, and how to reverse it.
@@ -887,3 +944,11 @@ Each entry gives what was decided, why, the numbers, and how to reverse it.
 16. **The ghost layer stays fixed and follows the scroll by rAF** (not a page-coordinate layer).
     The cost is a one-frame lag during a reader's scroll mid-change; rewriting it is left until it
     is seen on a device.
+17. **The engine's step-down reuses Morph's thresholds and storage** (`vxPause`, 180/300ms),
+    with the engine's own added stand-still in place of Morph's picture pause.
+    - Why: one rule and one stored state for the page, so Display options read the same.
+    - Reverse: drop `flipJudgeTier`'s call; the engine then never steps down.
+18. **A day tab under a search or a streams filter is a full morph**, not the slide (see
+    section 11, item 4).
+19. **Engine tests run against a generated copy of the page** (`AIP_ENGINE`), not through test
+    hooks in the page beyond one global read (`window.__AIP_ENGINE`).
