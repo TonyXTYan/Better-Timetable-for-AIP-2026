@@ -78,7 +78,7 @@ async function run(b, name, dev, c, engine){
     Object.defineProperty(Element.prototype, 'scrollTop', { configurable: true, get(){ return d.get.call(this); }, set(v){ const y = scrollY; d.set.call(this, v); if (this === document.scrollingElement || this === document.documentElement) log('scrollTop=', Math.round(v), 'y' + Math.round(y) + '->' + Math.round(scrollY), who()); } });
     addEventListener('scroll', e => { if (e.target === document) log('scroll y' + Math.round(scrollY)); }, { capture: true, passive: true });
     addEventListener('load', () => {
-      for (const n of ['flipStart', 'flipAnchorKeep', 'layPrep', 'layLand', 'showView', 'scopeGo', 'dayScroll', 'scrollToProgramTop', 'tbShiftGo', 'tbShiftEnd']){
+      for (const n of ['flipStart', 'flipScan', 'flipLayer', 'flipAnchorKeep', 'layPrep', 'layLand', 'showView', 'scopeGo', 'dayScroll', 'scrollToProgramTop', 'tbShiftGo', 'tbShiftEnd']){
         const f = window[n]; if (typeof f !== 'function') continue;
         window[n] = function(...a){
           if (n === 'flipAnchorKeep' && a[0]) log('anchor', (a[0].el.dataset.sid || a[0].el.dataset.tid || a[0].el.className), 'was@' + Math.round(a[0].top), 'now@' + Math.round(a[0].el.getBoundingClientRect().top));

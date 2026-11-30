@@ -195,7 +195,7 @@ function flipGhost(it, chain){
 // and above them the old covers' and time labels' ghosts, cross-fading with the new ones.
 function flipLayer(){
   const mk = (cls, css) => { const d = document.createElement('div'); d.className = cls; d.style.cssText = css; return d; };
-  const root = mk('flip-layer ' + document.body.className, 'position:fixed!important;inset:0;z-index:49;pointer-events:none;overflow:hidden;contain:strict;translate:0 0');
+  const root = mk('flip-layer ' + document.body.className, 'position:fixed!important;inset:0;z-index:49;pointer-events:none;overflow:hidden;contain:strict;translate:0 0;overflow-anchor:none');
   root.setAttribute('aria-hidden', 'true');
   root.inert = true;
   const its = mk('flip-items', 'position:absolute;inset:0;pointer-events:none'), cvs = mk('flip-covers', 'position:absolute;inset:0;pointer-events:none');
@@ -274,6 +274,13 @@ function flipStart(kind, fn, opts, R, tb){
   }
   const finish = () => {
     const tn = performance.now();
+    // (no scroll anchoring from here to the end: the place is set (fn), and the page's own
+    // layout work waits (flipBusy). WebKit picked its anchor among the ghosts (absolute in a
+    // fixed layer) or moving items, their translate included, and scrolled the page as they
+    // moved: 798 -> 1493px on List -> Calendar, with the engine off 798. Back on before the
+    // blocks are let go at the end, so that is anchored as with the engine off. The layer is
+    // out of anchor selection itself too)
+    root.style.overflowAnchor = 'none';
     // ---- reads: the new view
     const now = slide ? null : flipScan(new Set(old.all.keys()), marks);
     const vw = innerWidth, vh = innerHeight;
@@ -409,12 +416,6 @@ function flipStart(kind, fn, opts, R, tb){
     const clip = flipClip(holes, 0);
     if (clip) L.its.style.clipPath = clip;
     if (ghosts.size || L.cvs.firstChild) document.body.append(L.root);
-    // (no scroll anchoring while things move: the place is set, and the page's own layout
-    // work waits (flipBusy). WebKit anchors on where items show, their running translate
-    // included (Chromium and Firefox leave transforms out): an item's move made it scroll
-    // the page by as much, 798 -> 1493px on List -> Calendar. Back on before the blocks are
-    // let go at the end, so that is anchored as with the engine off)
-    root.style.overflowAnchor = 'none';
     for (const f of plan) f();
     // (the page under it all: the old one's ghosts over the new one coming in)
     live.push(slide ? main.animate([{ opacity: .25, translate: `${kind === 'fwd' ? 24 : -24}px 0px` }, { opacity: 1, translate: '0px 0px' }], { duration: FLIP_SLIDE_MS * k, easing: EASE })
