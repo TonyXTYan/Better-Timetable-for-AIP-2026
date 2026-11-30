@@ -45,6 +45,10 @@ const motionK = () => ({ fast: 1, xslow: 4 })[document.documentElement.dataset.s
 //   oldNamed, seen (mxBegin), pairs, folds, fades, adds, anims (mx.after), named (at ready).
 //   The toolbar's fold is a record of its own (sw 'fold': input, wt, built, raf1).
 // Off, each place that records is a check of TXP, a const (set with `state`).
+// (&txmo=0 as well: no watch for the switch's animations (anim0, moving), whose
+// document.getAnimations() in each frame costs 30-50ms a frame on the All week list in a
+// view transition, slowing the very frames it times; tools/perf/measure.js --bench)
+const TXP_MO = !/[?&]txmo=0(&|$)/.test(location.search);
 let txpCur = null, txpN = 0, txpDepth = 0, txpNodes = -1;
 const txpIn = { pd: -1e9, click: -1e9, key: -1e9 };
 if (TXP){
@@ -97,7 +101,7 @@ function txpFrame(R, phase, end){
     if (!txpLive(R)) return;
     txpAt(phase, R);
     R[phase + 'Ts'] = ts;
-    if (phase === 'raf1') txpMotion(R, end, 0);
+    if (phase === 'raf1' && TXP_MO) txpMotion(R, end, 0);
     else if (end) txpEnd(R);
   });
 }
