@@ -249,7 +249,8 @@ const flipClip = (holes, dy) => { if (!holes.length) return ''; const m = Math.m
 //   the 3px line keeps its width as it travels; old colour, new fading in over it;
 // - the text: the old look's (its ghost, bare: no fill or border) and the new look's (a
 //   bare clone of the new item) at their own sizes, never scaled, each moved (translate)
-//   from the old top left to the new; the old fading out by 35%, the new in from 50 to 90%.
+//   from the old top left to the new; the old fading out over 0-55%, the new in over 30-80%
+//   (overlapping: there is always text on the card).
 // The item itself is hidden till the end, when it shows as all this has become. Looks are
 // read for every pair first (cached per class and inline style), then everything is built
 // in the layer before it is on the page, then animated with the rest (plan).
@@ -286,8 +287,14 @@ function flipSurface(c, g, L, live, MS){
     live.push(g.animate([{ translate: '0px 0px' }, { translate: `${px(dx)} ${px(dy)}` }], opt));
     live.push(ng.animate([{ translate: `${px(-dx)} ${px(-dy)}` }, { translate: '0px 0px' }], opt));
     const fadeIn = (x, a, b) => live.push(x.animate([{ opacity: 0 }, { opacity: 0, offset: a }, { opacity: 1, offset: b }, { opacity: 1 }], lin));
-    fadeIn(f1, .25, .65); fadeIn(e1, .25, .65); fadeIn(ng, .5, .9);
-    live.push(g.animate([{ opacity: 1 }, { opacity: 0, offset: .35 }, { opacity: 0 }], lin));
+    // (the two texts overlap: the old 1 -> 0 over 0-55%, the new 0 -> 1 over 30-80%; their
+    // sum never under 0.45 (at 30%), so every card reads all the way)
+    // (a card shrinking a lot (a list's card into a calendar's block): its old text, which
+    // the shrinking fill no longer holds, goes sooner, 0-40%, and the new comes over 20-65%;
+    // the sum still never under 0.5)
+    const shrink = n.height < o.height * .6 || n.width < o.width * .6;
+    fadeIn(f1, .25, .65); fadeIn(e1, .25, .65); fadeIn(ng, shrink ? .2 : .3, shrink ? .65 : .8);
+    live.push(g.animate([{ opacity: 1 }, { opacity: 0, offset: shrink ? .4 : .55 }, { opacity: 0 }], lin));
     live.push(c.n.el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: MS, fill: 'none' }));
   };
 }
@@ -489,8 +496,12 @@ function flipStart(kind, fn, opts, R, tb){
         plan.push(() => {
           // (a clip only when the size changes: Firefox and Safari run clip-path animations on
           // the main thread, translate on the compositor)
-          const sz = Math.abs(cw) >= 1 || Math.abs(ch) >= 1;
+          // (and in a change of surfaces, one with no ghost (it came from off the screen): no
+          // clip, which showed a sliver of its new look in its old shape (a word, a name), but
+          // its new look moving in, fading in over the first half)
+          const sz = (Math.abs(cw) >= 1 || Math.abs(ch) >= 1) && !(surfOk && !ghosts.has(c.key));
           live.push(n.el.animate(sz ? [{ translate: `${px(dx)} ${px(dy)}`, clipPath: ins(cw, ch) }, { translate: '0px 0px', clipPath: NO }] : [{ translate: `${px(dx)} ${px(dy)}` }, { translate: '0px 0px' }], { duration: MS, easing: FLIP_EASE }));
+          if (surfOk && !ghosts.has(c.key)) live.push(n.el.animate([{ opacity: 0 }, { opacity: 1, offset: .5 }, { opacity: 1 }], { duration: MS, easing: 'linear' }));
           if (out) live.push(n.el.animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: MS, easing: 'linear' }));
         });
         pairs++;

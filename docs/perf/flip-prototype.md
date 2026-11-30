@@ -887,8 +887,15 @@ three browsers, and **no clip is animated**:
   keeps its width as it travels from the card's left edge to the bar's. Old colour, new fading in
   over it.
 - **The text.** Each look's text stays at its own size and is never scaled; each moves by
-  translate. The old text (its ghost, bare: no fill or border) fades out by 35%; the new (a bare
-  clone of the new item) fades in from 50% to 90%. Mid-way only the shape shows.
+  translate. The old text (its ghost, bare: no fill or border) fades out over 0-55% and the new (a
+  bare clone of the new item) fades in over 30-80%. The two overlap, so their combined opacity
+  never drops below 0.45 and every card has readable text in every frame.
+  - A card that shrinks a lot (a list card into a calendar block) uses 0-40% and 20-65% instead:
+    its old text, which the shrinking fill no longer holds, leaves sooner.
+  - The first version left a gap from 35% to 50% (~70ms) with no text on any card.
+- **A paired item with no ghost** (it came from off the screen) moves in at its new look, fading
+  in over the first half. Before, a clip showed a sliver of it in its old shape: a stray word or
+  name, with its edge.
 - **The item itself** is hidden until the end.
 - **Cheap to build:**
   - Looks are read once per class and inline style (cached for each scan).
@@ -897,7 +904,7 @@ three browsers, and **no clip is animated**:
   - The first version clipped each surface (`clip-path inset(... round r)`). That is main-thread
     work in Firefox and Safari, and it was capped at 12. Scaling a fill instead costs nothing there.
 
-List -> Calendar (Vertical) at 25, 50 and 75%, every animation paused there:
+List -> Calendar (Vertical) at 25, 40, 50, 60 and 75%, every animation paused there:
 
 ![List to Calendar](img/surface-layv.jpg)
 
@@ -1029,6 +1036,9 @@ Each entry gives what was decided, why, the numbers, and how to reverse it.
 20. **Surfaces for every visible paired card, by transform and opacity only** (a scaled fill, an
     edge scaled in height, text translated). The cap and the per-surface clip of the first version
     are gone. Slow devices are left to the layer budget and the step-down.
+    - The texts cross-fade with overlap (old 0-55%, new 30-80%; 0-40% and 20-65% for a card that
+      shrinks a lot), so text shows on every card in every frame (checked at 25/40/50/60/75%).
+    - The edge strip moves and scales with its fill on the same timing.
     - Reverse: `FLIP_SURF` returns the cap (0 turns surfaces off).
 21. **Text is never scaled.** Each look's text cross-fades at its own size on the morphing box,
     with a short gap mid-way (35% to 50%) where only the shape shows.
