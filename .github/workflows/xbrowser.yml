@@ -47,7 +47,7 @@ jobs:
         env:
           BROWSERS: ${{ inputs.browsers || 'chromium,firefox,webkit' }}
           DEVS: ${{ inputs.devs || 'd1280,p390' }}
-        run: node tools/perf/xbrowser.js --browsers "$BROWSERS" --devs "$DEVS" --out tools/perf/out/xbrowser.json
+        run: node tools/perf/xbrowser.js --browsers "$BROWSERS" --devs "$DEVS" --out tools/perf/out/xbrowser.json --trace-place
 
       - name: Upload the report
         if: always()

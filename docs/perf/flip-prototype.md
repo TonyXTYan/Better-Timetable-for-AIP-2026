@@ -408,3 +408,254 @@ Scope of the full build, as steps (each with its own Verify/Stop, as plan.md):
   Vue #6108 issue); if one comes, measure with offsets.
 - Headless numbers: the GPU case needs a run on real hardware (the owner's Mac; measure.js
   would need a `--headed` option and a browser other than the bundled Chromium for Safari).
+
+## 7. Stage 1 (and 2)
+
+Commits on `proto/flip-engine-r47`, in order:
+- 692d2d4: the card jitter (first fix)
+- d5073fc: press fade, later reverted; xbrowser over http
+- 4c2c02e: no press fade; timing; list binary search
+- fd51212: hardened core; Horizontal <-> Vertical and Sessions <-> Talks
+- 414e3ac: clips only on size change; covers held
+- 4e3bb78: place kept the same in every browser
+- ebc09d0: merge of chaos.js
+- d56a47b: no slide of #main after the toolbar edge
+- 5ada91d: nested items; idle list layout waits
+- ee92772: cardjit options
+
+Everything below is with the flag on (`?engine=flip`). With it off, the page behaves as before; the
+only shared-code changes are two idle-work guards that read `flipBusy()`, which is always false
+when the flag is off.
+
+### What changed
+
+**Owner reports from real hardware (M5 Max), fixed first**
+- *Event cards jitter on a day tab.*
+  - Root cause: the prototype set `overflow-anchor: none` on the root around the redraw. That
+    turned off the browser's scroll anchoring, which the page relies on to keep its place.
+    - A day tab's redraw left the page at 1925px instead of 164.
+    - `dayScroll` then smooth-scrolled it back over ~600ms, and every card travelled with the page
+      under the motion.
+    - The same thing put Sessions -> Talks (Horizontal) at 2825px.
+  - Fix: anchoring stays on. The engine's redraw also sets `inVT`, as a view transition's does, so
+    a scroll-to-top inside it is instant.
+  - Tool: `tools/perf/cardjit.js` records each card's rect per frame and counts reversals. Day tabs
+    in Horizontal and the list: card scroll motion went from 1925 -> 164 over ~35 frames to none.
+    Reversals are 0.
+- *Delay before the cards morph, then jitter in the day highlight (preview v2).*
+  - Cause: d5073fc's `flipPress`, which faded #main from the press's own frame. It put the whole
+    view on a new layer under the toolbar's backdrop blur while the highlight slid.
+  - jitter.js, desktop 1x calendar, 4 presses: 1-3 stall-and-catch-up jumps per press, against
+    0-1 before.
+  - Removed. Day tabs behave as at 9d03821 again, plus the scroll fix.
+- *Morph too quick to be useful.*
+  - Moves are now 300ms, List <-> Calendar and Horizontal <-> Vertical 450ms (1.5x MX_MS and
+    TX_DAY_MS), on `cubic-bezier(.42,0,.2,1)`.
+  - Old looks fade over the first 40%; the new page fades in over the first half. A day tab's
+    slide is 280ms.
+  - All of these scale with motionK (Fast, Normal, Slow). Reduced motion stays Instant.
+- *Delay between List and Calendar.* The main-thread phases were profiled. Per-phase medians,
+  ms from the press, desktop 4x, layout-week cal -> list:
+
+  | | old scan | ghosts | new scan | plan | first frame |
+  |---|---|---|---|---|---|
+  | before | 21 | 9 | 81 | 2 | 545 |
+  | after | 24 | 12 | 108* | 2 | — |
+
+  \* The new list's scan is mostly the list's first layout, which the frame would pay anyway. The
+  list scan now uses a binary search of the blocks' rects instead of a search of the whole list
+  (21,000 nodes): 2.5x to 4x faster on a settled page (2-7ms against 5-16ms at 1x).
+
+  At 1x, the engine's own work is 3-9ms old scan, about 2ms ghosts and 0-3ms plan. What remains
+  behind Fade is the first frame's extra layers: ghosts plus moving items (see the numbers below).
+
+**Engine core (stage 1)**
+- **Ghost layer.**
+  - Fixed over the viewport, under the toolbar (z-index 49 < 50), in two parts.
+  - The items' ghosts are clipped out (an evenodd `path()` of disjoint rects) wherever the old and
+    new views' heads and covers are: stuck heads, lane names, the time axis, the minimap. They
+    pass under them, as the page's own items do.
+  - Above that sits the old covers' and time labels' ghosts.
+- **Covers.** The old ones stay whole while the new page fades in under them (85% of its fade),
+  then go. A head that doesn't change shows no dip, and the minimap holds still through
+  Sessions <-> Talks.
+- **The reader's scroll during a change.**
+  - A page scroll is followed: the items' ghosts and their holes move with it.
+  - A scroll inside a scroller within the view, after the reader's own wheel, touch, key or press,
+    ends the change.
+  - A resize ends it too.
+- **Budget per device, from measured cost.**
+  - Layers (ghosts + moved + rising + nested) are capped at 200 (phone 90), nearest the middle of
+    the screen first. Ghosts get at most 60% of that, and about 8ms of cloning at the measured cost
+    per ghost.
+  - Each change's frames are watched by rAF. Long frames (p90 over 2.2 refresh intervals, or one
+    over 6) with at least 32 layers, twice in a row, cut the cap to 3/4 of what was used (floor 48,
+    phone 32).
+  - A smooth change that was held back by the cap raises it by 16.
+  - Kept in localStorage (`aip2026-flipcap`). This is also the bound on layers for weak GPUs.
+- **Wild shape changes.** When most items' width or height changes by 2.5x or more in a change not
+  meant to reshape, there are no moves: old items fade and new ones rise, as in Morph. An item over
+  1.5 screens away, or one changing 4x on its own, is handled the same way. List <-> Calendar,
+  scope and orient are reshaping changes, as in Morph.
+- **Ghost styling.**
+  - The item's own box carries its computed looks: display and flex/grid, colours, borders, radii,
+    padding, font, shadow, outline.
+  - So sibling, child, `:has()`, `:nth-*` and body-class rules that reached the item no longer
+    matter. Its insides keep their own rules, since all of them are inside the clone.
+  - Ancestor copies carry no ids. This also fixes chaos's `hzPaintNow` error, where
+    `#agenda .hz-day` matched a copy.
+- **Scrollers.**
+  - An item moving into a scroller (a Horizontal canvas) from outside its visible part shows at the
+    end. Until then its ghost carries its look, not clipped by the scroller.
+  - Clip animations are used only when the size changes. Translate alone stays on the compositor
+    in Firefox and Safari, where clip-path animations run on the main thread.
+- **Exact starts.** List time blocks drawn whole during a move (to drop paint containment) keep
+  their current height, so nothing moves under the reader. Before this, a 19.6px start jump showed
+  on Calendar -> List: cardjit reversals went from 11-23 per press to 0.
+- **Place, the same in every browser.**
+  - The engine itself changes no layout. Scroll anchoring stays on for the page's own changes, as
+    with the engine off.
+  - As a guard, `flipAnchorKeep` holds the first item under the toolbar at its top after the
+    engine's own layout steps.
+- **Never left running.** A change ends when its animations finish, when one is cancelled
+  elsewhere, or at the latest 2x its length + 1s.
+- **Nested items.** A talk inside a moving card or bar that both views have gets its own correcting
+  move, so its path runs straight. H -> V in Talks: from a 118px jump then back, to 0 reversals.
+- **Toolbar change** (Full program <-> My agenda). The bar glides as before, but #main isn't slid
+  after its edge as well: two motions on every card, down ~25px then back. cardjit scope:
+  125-135 reversals per press -> 0.
+- **Idle list layout** (`blockHeightsSoon`, `mxBlockIdxSoon`) waits while the engine moves, as it
+  does for a view transition.
+
+**Changes the engine now takes**
+- Horizontal <-> Vertical (`pair: 'orient'`, 450ms).
+- Sessions <-> Talks in a day's calendar (`pair: 'level'`), which is stage 2. Bars grow or shrink
+  by their clip, revealing or folding their talks. Talks both views have move straight (nested
+  moves). The minimap stays put under its held cover.
+- Not yet: talks folding into a bar as separate ghosts (Morph's `fold`). In Sessions view the bars
+  hold no talk elements, so the split is the bar's reveal, not a talk-by-talk move.
+
+### Numbers
+
+Headless Chromium 157, software compositing, desktop 1280 CPU 1x, saved 50, medians of 4.
+Measured back to back on ee92772. "first" is ms from the press to the first visible change below
+the toolbar; "gap" is the longest stand-still.
+
+| switch | dir | first flip / Fade / Morph | gap flip / Fade / Morph | frame p95 flip / Fade / Morph |
+|---|---|---|---|---|
+| layout-day | list→cal | 143 / 119 / 220 | 52 / 67 / 73 | 38 / 47 / 53 |
+| layout-day | cal→list | 140 / 124 / 190 | 61 / 45 / 156 | 41 / 35 / 34 |
+| layout-week | list→cal | 169 / 147 / 268 | 49 / 68 / 136 | 44 / 53 / 71 |
+| layout-week | cal→list | 189 / 131 / 351 | 70 / 44 / 171 | 51 / 28 / 98 |
+| scope-list | prog→agenda | 135 / 116 / 180 | 53 / 51 / 96 | 33 / 22 / 60 |
+| scope-list | agenda→prog | 125 / 117 / 198 | 51 / 43 / 119 | 27 / 21 / 45 |
+| scope-cal | prog→agenda | 114 / 111 / 159 | 39 / 53 / 85 | 35 / 30 / 52 |
+| scope-cal | agenda→prog | 108 / 108 / 167 | 42 / 45 / 58 | 39 / 32 / 32 |
+| day-h | next | 95 / 94 / 166 | 54 / 74 / 56 | 37 / 49 / 26 |
+| day-h | prev | 90 / 94 / 183 | 42 / 63 / 56 | 33 / 40 / 32 |
+| orient | h→v | 119 / 85 / 165 | 49 / 40 / 108 | 36 / 30 / 31 |
+| orient | v→h | 107 / 92 / 166 | 43 / 47 / 80 | 36 / 36 / 43 |
+| level | sess→talks | 133 / 129 / 241 | 46 / 46 / 121 | 36 / 34 / 62 |
+| level | talks→sess | 120 / 102 / 212 | 58 / 48 / 118 | 39 / 34 / 73 |
+
+Reading it:
+- **First motion.** Flip is level with Fade on day tabs, scope-cal and Sessions -> Talks. It is
+  8-58ms behind elsewhere; the worst is All week Calendar -> List at +58. That's the first frame's
+  extra layers and the new list's first layout, not the engine's script, which is under 15ms in
+  total.
+- **Against Morph** (view transitions), flip is 43-162ms earlier on every switch.
+- **Stand-still.** Flip's longest stand-still is at or below Fade's on 8 of 14 and within 26ms on
+  the rest. Morph's is 1.3-3.5x flip's on the List <-> Calendar and scope switches.
+- **The 1x goal, "no later than Fade", is met on 5 of 14 and missed by up to 58ms on the rest.**
+  Morph is now 1.5x longer, so the cost of the motion lies in the frames, not the start.
+
+Desktop 4x, same build (flip / Fade, ms):
+
+FOUR_X_TABLE
+
+Real-device behaviour (GPU compositing, Safari) is not measured here. The owner's M5 Max reports
+are the only real-hardware data so far.
+
+**Chaos** (`tools/perf/chaos.js`, seed 11, 150 steps, Chromium, cpu 1):
+
+| | d1280 before (d5073fc) | d1280 now | p390 before | p390 now |
+|---|---|---|---|---|
+| card reversals (clean presses) | 509 (222) | 430 (92) | 165 (111) | 64 (3) |
+| worst frame | 267ms | 250ms | 683ms | 667ms |
+| frames > 50ms | 52 | 33 | — | 65 |
+| pill jumps | 1 | 0 | 0 | 0 |
+| page errors | hzPaintNow + el.click | el.click (dev's dc274d9) | — | 0 |
+
+- Remaining clean reversals on the desktop:
+  - Step 57, Participants -> My agenda: not an engine change. It's the page's Fade path, with
+    tbShift sliding #main; vt shows the same 36.
+  - Step 93, H -> V after a long walk: 36, not reproduced in isolation.
+- Phone long tasks on the empty day and Full program steps: flip 318-555ms against vt 139-467ms
+  in the walk. They are equal in isolation (LoAF 156 against 160; render 111-126ms, mostly the
+  list's HTML). Open.
+
+**Cross-browser** (xbrowser.yml, the lead's runs):
+- d5073fc: Chromium 14/14, Firefox 14/14. WebKit 0/14, all from file:// CORS noise; fixed by
+  serving over http.
+- fd51212 and tests.yml (flag off): 6/6 jobs green. Chromium 20/20, flip gapMax below off in every
+  case. Firefox: place and "did not settle" failures, from the layout the engine changed under
+  anchoring and a change left running when an animation was cancelled; both fixed in 4e3bb78.
+  WebKit: place failures.
+- ee92772: XBROWSER_EE92772
+
+### Remaining risks
+- First motion is up to ~60ms behind Fade at 1x headless on All week List <-> Calendar: the cost of
+  the first frame's layers in software compositing. It needs a GPU measurement before deciding
+  more work (measure.js `--headed`, the owner's Mac).
+- WebKit place results after 4e3bb78 are pending (see above). WebKit in CI renders in software at
+  0.6-2s gaps, so only its correctness checks mean much there.
+- Ghost styling copies the item's own box. A rule that styles the item's insides through a
+  sibling or `:has()` on an ancestor could still differ, for 40% of a move.
+- The layer budget only learns from frames on this device. A first change on a weak GPU still
+  uses the default cap (200, phone 90).
+- Sessions <-> Talks folds by the bar's clip, not talk by talk.
+- Phone long tasks in chaos walks are larger with flip than vt on some steps (above). Open.
+
+## Decisions
+
+Each entry gives what was decided, why, the numbers, and how to reverse it.
+
+1. **No fade of the view at the press** (flipPress removed, 4c2c02e).
+   - Why: it made the switch's highlight stall under the toolbar's backdrop blur: 1-3 jumps per
+     press against 0-1. The owner saw jitter and a delay before the cards moved.
+   - Cost: the view's first change waits for the redraw, as in Fade.
+   - Reverse: restore flipPress from d5073fc (one call in withTransition). Only consider that with
+     #main kept on a layer of its own permanently.
+2. **Morph timing 1.5x, ease-in-out** (FLIP_MS 300, FLIP_LAY_MS 450, FLIP_SLIDE_MS 280,
+   FLIP_EASE `cubic-bezier(.42,0,.2,1)`).
+   - Why: the owner found it too quick to read.
+   - The highlight (200ms) and the toolbar glide (MX_MS) are deliberately decoupled: the control
+     answers first, then the view.
+   - Reverse: the constants at the top of 35-flip.js.
+3. **Scroll anchoring on, and the engine changes no layout** (4e3bb78).
+   - Why: the lead recommended `overflow-anchor: none` plus an explicit scroll each time. Tried
+     (with the anchor on the first item under the toolbar), it failed Chromium itself: the page's
+     idle block measurement moved the list mid-change, off by 20-213px against off. Locking the
+     heights of the blocks the engine draws whole removes the engine's own shifts in every browser.
+   - `flipAnchorKeep` remains as a guard.
+   - Reverse: set `overflow-anchor: none` again in finish and rely on flipAnchorKeep alone.
+4. **#main is not slid after the toolbar's edge under the engine** (d56a47b).
+   - Why: the items' moves already include the edge change; two motions caused 125-135 reversals
+     per press.
+   - Cost: non-item content (headings) under the bar changes place at once, while fading in.
+5. **Covers held whole for 85% of the new page's fade-in, then gone.**
+   - Why: no dip on an unchanged head, and a still minimap through Sessions <-> Talks.
+   - Cost: a head that does change switches late (in the last ~20ms at Normal speed).
+6. **Wild-shape rule as in Morph.** Only for changes not meant to reshape, measured on the ratio of
+   width or height. List <-> Calendar, scope and orient always move. An aspect-ratio rule tried
+   first made a day's list -> Horizontal "wild" and lost its pairs.
+7. **Layer budget by AIMD on measured frames**, cutting only after two bad changes in a row with at
+   least 32 layers.
+   - Why: one slow moment, or a slow redraw with few layers, isn't the GPU. A single cut took the
+     cap from 200 to 32 in headless.
+   - Reverse: `flipCapSet` and `flipWatch`; or clear `aip2026-flipcap`.
+8. **Clip-path animated only when an item's size changes** (Firefox and Safari: translate stays on
+   the compositor).
+9. **Sessions <-> Talks folded by the bar's clip** (stage 2, partial). A talk-by-talk fold
+   (Morph's `fold`) is left for stage 3, because in Sessions view the bars hold no talk elements to
+   pair.
