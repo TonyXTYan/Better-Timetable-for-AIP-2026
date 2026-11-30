@@ -1,6 +1,6 @@
 // The view's cards, frame by frame, during a switch (r47 stage 1: "the event cards jitter").
 // node tools/perf/cardjit.js [--dev d1280|p390] [--cpu 1|4] [--view h|v|list] [--engine flip|vt]
-//   [--vx morph|fade] [--sw day|lay|orient|level] [--reps 4] [--n 12] [--v 1]
+//   [--vx morph|fade] [--sw day|lay|orient|level|scope] [--reps 4] [--n 12] [--v 1] [--stars N] [--day YYYY-MM-DD]
 // Each rAF from the press: the rects of the first --n items on the screen (by key), #main's
 // translate and opacity, the running animations (target, properties), the scroll. Per press
 // and item: its path's reversals (a step against the way it is going, >0.25px), its largest
@@ -12,15 +12,19 @@ const W = path.resolve(arg('repo', path.resolve(__dirname, '..', '..')));
 const { chromium } = require(W + '/tests/lib/pw');
 const { pageUrl } = require(W + '/tests/lib/paths');
 const DEV = arg('dev', 'd1280'), CPU = +arg('cpu', 1), VIEW = arg('view', 'h'), ENGINE = arg('engine', 'flip'), VX = arg('vx', 'morph');
-const SW = arg('sw', 'day'), REPS = +arg('reps', 4), N = +arg('n', 12), VERB = +arg('v', 0);
+const SW = arg('sw', 'day'), REPS = +arg('reps', 4), N = +arg('n', 12), VERB = +arg('v', 0), STARS = +arg('stars', 0), DAYARG = arg('day', '');
 const phone = DEV.startsWith('p');
 const ctxOpts = phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 } : { viewport: { width: 1280, height: 800 } };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const DAY = '2026-12-08';
+
+const DAY = arg('day', '2026-12-08');
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext(ctxOpts);
-  await ctx.addInitScript(vx => { if (!sessionStorage.getItem('__c')){ sessionStorage.setItem('__c', '1'); localStorage.setItem('aip2026-display', JSON.stringify({ vx })); } }, VX);
+  // (--stars N: N saved items, as chaos.js and tests/crash-scope.js seed them)
+  let ids = [];
+  if (STARS){ const sp = await ctx.newPage(); await sp.goto(`${pageUrl(W)}?now=2026-11-26T15:00`); ids = await sp.evaluate(n => { const o = [], days = DATA.days.filter(d => d.slots.length > 2); for (let i = 0; i < n; i++){ const d = days[i % days.length], k = Math.floor(i / days.length); const slots = d.slots.filter(s => s.talks.length); const s = slots[(k * 7 + 3) % slots.length]; o.push(i % 2 ? s.talks[k % s.talks.length].id : s.id); } return [...new Set(o)]; }, STARS); await sp.close(); }
+  await ctx.addInitScript(([vx, ids]) => { if (!sessionStorage.getItem('__c')){ sessionStorage.setItem('__c', '1'); localStorage.setItem('aip2026-display', JSON.stringify({ vx })); localStorage.setItem('aip2026-stars', JSON.stringify(ids)); } }, [VX, ids]);
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const hash = VIEW === 'list' ? `day=${DAY}` : `layout=calendar&day=${DAY}&orient=${VIEW}`;
@@ -34,6 +38,7 @@ const DAY = '2026-12-08';
   const seq = SW === 'day' ? [3, 2, 4, 2].map(d => `#daytabs .daytab[data-day="${d}"]`)
     : SW === 'orient' ? (VIEW === 'v' ? ['h', 'v'] : ['v', 'h']).map(o => `#programOrient [data-orient=${o}]`)
     : SW === 'level' ? ['talks', 'sessions'].map(l => `#programLevel [data-level=${l}]`)
+    : SW === 'scope' ? [2, 1].map(n => `#scheduleScope > button:nth-of-type(${n})`)
     : VIEW === 'list' ? ['#scheduleLayout [data-layout=calendar]', '#scheduleLayout [data-layout=list]'] : ['#scheduleLayout [data-layout=list]', '#scheduleLayout [data-layout=calendar]'];
   const out = [];
   for (let i = 0; i < REPS; i++){

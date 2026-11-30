@@ -8281,7 +8281,16 @@ function flipStart(kind, fn, opts, R, tb){
   if (R) txpAt('reflow', R);
   const redraw = performance.now() - tr;
   txNote(redraw, opts.to);
-  if (tb) tbShiftStart(tbShiftGo(tb));
+  // (the toolbar's change (Full program <-> My agenda): its bar and parts glide as ever, but
+  // the page under it is not slid after its edge (tbShiftGo's `below`): the items' own moves
+  // take the edge's change in (their new places are measured at rest), and a slide of #main
+  // as well put two motions on every item, down then back up (chaos.js: 125 reversals a
+  // press, My agenda -> Full program in the list))
+  if (tb){
+    const sh = tbShiftGo(tb);
+    if (sh){ for (const el of sh.below) el.style.translate = ''; sh.below = []; }
+    tbShiftStart(sh);
+  }
   const finish = () => {
     const tn = performance.now();
     // ---- reads: the new view
