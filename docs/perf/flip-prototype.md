@@ -728,6 +728,39 @@ For comparison, vt on d1280 seed 11 (9113440's walk) had 84 frames over 50ms, 32
 **Cross-browser.** 6433652: 60/60 in all three browsers, with 3 WebKit notes (Decision 10).
 Stage 2 and stage 3 commits are not yet run in CI.
 
+## 9. Review of 9846311: what was fixed, what was not
+
+Fixed (951d188, 06e7851):
+1. **Folding talks went the wrong way.** The ghost's own -dx was counted twice.
+   `tools/perf/foldcheck.js` pauses Talks -> Sessions at its end and checks each folding talk
+   ends inside its session's new box. Before: 2/11 (Horizontal) and 12/98 (Vertical). Now:
+   11/11 and 96/98.
+2. **The Undo toast and the Participants bubble were inside `<main>`.** Moved out (page.html).
+   Animating #main no longer becomes their containing block or stacking context.
+3. **One owner for the change's state.** flipCur is set before the redraw. A single flipEnd
+   undoes listeners, anchoring, held blocks, the layer and data-flip, including on an exception
+   (try/catch, then end, then rethrow).
+4. **Filtered lists.** Hidden blocks are skipped, and the binary search steps past them.
+5. **Mid-move handoff.** When a change starts while the last one is still moving, the earlier
+   ghosts are kept as they show (commitStyles) and fade out over 120ms instead of vanishing.
+   Still not done: the rescan does not carry an item's running clip; its ghost shows the item's
+   whole box.
+6. **Resize.** A change ends only on a width change or a height change of more than 25%.
+7. **Frame judge.** It uses each change's own refresh estimate (lower quartile of its frame
+   intervals).
+8. **Ghosts reached by page code.** flipCut runs before Expand all abstracts and before a change
+   under an open dialog.
+9. **Dead code.** The dead `show()` calls are removed.
+
+Not done, recorded:
+- **The ghost layer follows a page scroll one frame late.** It moves by rAF after the scroll
+  event and rewrites its clip path. A page-coordinate layer would scroll natively, but it would
+  need the cover holes as a separate fixed mask, which is a restructuring. A scroll during a
+  change is rare and the ghosts fade within 40% of the move.
+- **flipClip's outer rect is fixed at ±4000/9000px.** That's enough for any viewport. It is not
+  derived from the viewport and scroll.
+- **Main-thread clip work in Firefox and Safari** (clip only the ghost, or clip the nearest ~20
+  pairs). Size-changing pairs still clip on the main thread there. Measure on real Safari first.
 ## Decisions
 
 Each entry gives what was decided, why, the numbers, and how to reverse it.
@@ -791,3 +824,10 @@ Each entry gives what was decided, why, the numbers, and how to reverse it.
     no stand-still to remove.
 13. **The minimap is held still through Sessions <-> Talks** (its content is the same both ways).
     Drawing talks in it under Talks is a product question, so it is the owner's decision.
+14. **Fixed overlays live outside `<main>`** (#undoBar, #ppBubble). Any motion of the view may
+    then use transform or opacity on #main.
+15. **One owner, ended by one function** (flipEnd). Every write the engine makes to the page is
+    undone there, whatever ends the change.
+16. **The ghost layer stays fixed and follows the scroll by rAF** (not a page-coordinate layer).
+    The cost is a one-frame lag during a reader's scroll mid-change; rewriting it is left until it
+    is seen on a device.
