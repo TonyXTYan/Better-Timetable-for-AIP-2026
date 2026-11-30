@@ -8286,12 +8286,23 @@ function flipStart(kind, fn, opts, R, tb){
     const tn = performance.now();
     // ---- reads: the new view
     const now = slide ? null : flipScan(new Set(old.all.keys()), marks);
-    const vw = innerWidth, vh = innerHeight, y0 = scrollY;
+    const vw = innerWidth, vh = innerHeight;
+    let y0 = scrollY;
     const holes = slide ? [] : flipUnion([...old.cov, ...now.cov].filter(c => !c.el.matches(LAY_MARK_HEAD) || c.el.closest(MX_HEADS)).map(c => c.r), vw, vh);
     // ---- writes: blocks drawn whole while their items move (a list's time blocks clip
     // what they hold, content-visibility), the ghosts on the page, the animations
     const live = [], shown = [];
-    const show = el => { const b = el.closest('.block, .ag-row'); if (b && !b.style.contentVisibility){ b.style.contentVisibility = 'visible'; shown.push(b); } };
+    let anchor = null;
+    // (a list's time block drawn whole (content-visibility: visible: no paint containment to
+    // clip what moves in it) at the height it has now: one the browser had skipped, at an
+    // estimated height, does not take its real one, so nothing on the page moves; what
+    // overflows it meanwhile is off the screen)
+    const show = el => { const b = el.closest('.block, .ag-row'); if (b && !b.style.contentVisibility && !b._flipH){ b._flipH = 1; shown.push(b); } };
+    const showGo = () => {
+      const hs = [];
+      for (const b of shown) if (b._flipH === 1) hs.push([b, b.getBoundingClientRect().height]);
+      for (const [b, h] of hs){ b._flipH = 2; b.style.boxSizing = 'border-box'; b.style.height = h + 'px'; b.style.contentVisibility = 'visible'; }
+    };
     const MS = (kind === 'lay' || opts.pair === 'orient' ? FLIP_LAY_MS : FLIP_MS) * k, FADE = MS * .4, IN = MS * .5;
     const px = x => x.toFixed(1) + 'px', ins = (r, b) => `inset(0px ${px(Math.max(0, r))} ${px(Math.max(0, b))} 0px)`, NO = 'inset(0px 0px 0px 0px)';
     const plan = [], late = new Set();
@@ -8301,9 +8312,21 @@ function flipStart(kind, fn, opts, R, tb){
       // new view's items measured again: drawn whole, a block can take another height than
       // the browser gave it unseen, and every item below it moves (19.6px seen, List <-
       // Calendar): measured before, the items started their moves that far off)
+      // (the place: fn has set it, with the browser's scroll anchoring on, as in a view
+      // transition's redraw; the page's own later changes (a list's blocks measured in idle
+      // time) are kept by it too, as with the engine off. The engine itself moves nothing:
+      // the blocks it draws whole keep their heights (showGo), so no browser has anything
+      // to anchor for it (with their heights let go, Firefox and WebKit anchored elsewhere
+      // than Chromium). As a guard, the first item under the toolbar is held at its top by
+      // an instant scroll after each of the engine's own layout changes, flipAnchorKeep)
+      anchor = flipAnchorAt(now.all);
       const sh0 = shown.length;
       for (const n of now.top.values()) if (n.d === 0 || old.all.has(n.key)) show(n.el);
-      if (shown.length > sh0) for (const n of now.all.values()){ const r = n.el.getBoundingClientRect(); n.r = r; n.d = Math.max(0, -r.bottom, r.top - vh); }
+      showGo();
+      if (shown.length > sh0){
+        flipAnchorKeep(anchor);
+        for (const n of now.all.values()){ const r = n.el.getBoundingClientRect(); n.r = r; n.d = Math.max(0, -r.bottom, r.top - vh); }
+      }
       // (pairs: an item in both views, seen at either end; most of them changing shape
       // wildly (a day's cards into a week's thin blocks): none moves, the old fade where
       // they were and the new rise, as Morph does; one far off (over a screen and a half
@@ -8394,6 +8417,7 @@ function flipStart(kind, fn, opts, R, tb){
     // ---- the reader's scroll meanwhile: the page's, followed (the items' ghosts move with
     // it, their holes, the stuck heads, staying); a scroller's inside the view, by the
     // reader (a wheel, touch, key or press seen since the change began): it ends here
+    y0 = scrollY;   // (after the engine's own scroll, flipAnchorKeep)
     let done = false, user = false, raf = 0;
     const onUser = () => { user = true; };
     const follow = () => { raf = 0; const dy = scrollY - y0; L.its.style.translate = `0px ${px(-dy)}`; if (clip) L.its.style.clipPath = flipClip(holes, dy); };
@@ -8417,15 +8441,36 @@ function flipStart(kind, fn, opts, R, tb){
         stat.frames = judge(held, stat.items);
         for (const a of live) a.cancel();
         L.root.remove();
-        for (const b of shown) b.style.contentVisibility = '';
+        if (shown.length){
+          const a = anchor && anchor.el.isConnected ? { el: anchor.el, top: anchor.el.getBoundingClientRect().top } : null;
+          for (const b of shown){ b._flipH = 0; b.style.contentVisibility = ''; b.style.height = ''; b.style.boxSizing = ''; }
+          flipAnchorKeep(a);
+        }
         delete root.dataset.flip;
         if (flipCur === cur) flipCur = null;
       },
     };
-    Promise.all(live.map(a => a.finished)).then(() => cur.end(), () => {});
+    // (ended when all have finished, or one was cancelled by something else (a redraw that
+    // cancels #main's animations): never left on, which kept Firefox from settling; and
+    // at the latest a while after they should have finished)
+    Promise.all(live.map(a => a.finished)).then(() => cur.end(), () => cur.end());
+    setTimeout(() => cur.end(), MS * 2 + 1000);
     if (TX_DEBUG) console.log(`[flip] ${kind} redraw ${Math.round(redraw)}ms, ${pairs} move, ${rises} rise, ${ghosts.size} ghosts (${fades} fade), far ${far}${wild ? ' WILD' : ''}, cap ${cap}${held ? ' held' : ''}`);
   };
   if (out && typeof out.then === 'function') out.then(finish, finish); else finish();
+}
+// The place, kept by hand: the first item under the toolbar (of a scan's items) and its
+// top; flipAnchorKeep scrolls (at once) so it is there again.
+function flipAnchorAt(items){
+  const bar = stickyWrap.getBoundingClientRect().bottom, vh = innerHeight;
+  let best = null, bt = 1e9;
+  for (const it of items.values()){ const r = it.r; if (it.kind === 'item' && r.height > 2 && r.top >= bar - 1 && r.top < vh && r.top < bt){ best = it.el; bt = r.top; } }
+  return best && { el: best, top: bt };
+}
+function flipAnchorKeep(a){
+  if (!a || !a.el.isConnected) return;
+  const d = a.el.getBoundingClientRect().top - a.top;
+  if (Math.abs(d) > .5) window.scrollTo({ top: scrollY + d, behavior: 'instant' });
 }
 // (anything else that changes the view ends one still moving)
 function flipCut(){ if (flipCur) flipCur.end(); }

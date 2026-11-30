@@ -2,7 +2,7 @@
 // chromium, firefox, webkit (each skipped when it is not installed: locally only Chromium is;
 // the workflow .github/workflows/xbrowser.yml installs all three).
 // node tools/perf/xbrowser.js [--browsers chromium,firefox,webkit] [--devs d1280,p390]
-//   [--out <file.json>] [--repo <dir>]
+//   [--out <file.json>] [--repo <dir>] [--cases a,b]
 // For each browser, device and case: the page at a scrolled place, a series of switches,
 // each run once with the flag on (engine=flip) and once off (engine=vt: view transitions
 // where the browser has them, else the page's own fallback), and checked:
@@ -39,6 +39,7 @@ function serve(){
   return new Promise(ok => srv.listen(0, '127.0.0.1', () => { BASE = `http://127.0.0.1:${srv.address().port}`; ok(srv); }));
 }
 const KNOWN = /Failed to load resource|Access-Control-Allow-Origin/;
+const ONLY = arg('cases', '');
 const BROWSERS = arg('browsers', 'chromium,firefox,webkit').split(','), DEVS = arg('devs', 'd1280,p390').split(',');
 const OUT = path.resolve(arg('out', path.join(W, 'tools', 'perf', 'out', 'xbrowser.json')));
 const NOW = '2026-11-26T15:00', DAY = '2026-12-08';
@@ -129,7 +130,7 @@ async function run(b, name, dev, c, engine){
     try { b = await pw[name].launch(); }
     catch (e){ report.browsers[name] = { skipped: String(e.message).split('\n')[0] }; console.log(`${name}: skipped (${String(e.message).split('\n')[0].slice(0, 120)})`); continue; }
     const R = report.browsers[name] = { version: b.version(), cases: [] };
-    for (const dev of DEVS) for (const c of CASES){
+    for (const dev of DEVS) for (const c of CASES.filter(c => !ONLY || ONLY.split(',').includes(c.name))){
       const on = await run(b, name, dev, c, 'flip'), off = await run(b, name, dev, c, 'vt');
       const checks = [];
       if (on.errs.length) checks.push('errors(flip): ' + on.errs.slice(0, 3).join(' | '));
