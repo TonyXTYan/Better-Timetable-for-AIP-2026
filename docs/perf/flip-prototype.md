@@ -604,9 +604,9 @@ are the only real-hardware data so far.
   - Step 57, Participants -> My agenda: not an engine change. It's the page's Fade path, with
     tbShift sliding #main; vt shows the same 36.
   - Step 93, H -> V after a long walk: 36, not reproduced in isolation.
-- Phone long tasks on the empty day and Full program steps: flip 318-555ms against vt 139-467ms
-  in the walk. They are equal in isolation (LoAF 156 against 160; render 111-126ms, mostly the
-  list's HTML). Open.
+- Phone long tasks on the empty day and Full program steps: 318-555ms with flip against 139-467ms
+  with vt in that walk. Rerun on 43b0ef8 they are 351-399 with flip and 450-515 with vt, the same
+  work (see Remaining risks).
 
 **Cross-browser** (xbrowser.yml, the lead's runs):
 - d5073fc: Chromium 14/14, Firefox 14/14. WebKit 0/14, all from file:// CORS noise; fixed by
@@ -639,19 +639,14 @@ are the only real-hardware data so far.
 - The layer budget only learns from frames on this device. A first change on a weak GPU still
   uses the default cap (200, phone 90).
 - Sessions <-> Talks folds by the bar's clip, not talk by talk.
-- Phone long tasks in chaos walks are larger with flip than vt on some steps. Open. What a
-  long-animation-frame log showed (p390, seed 11, steps 3, 21, 43, 74):
-  - Flip's long frame is the redraw task (85-195ms) followed by one rAF callback that pays
-    285-548ms of forced layout. That callback is the tester's own per-frame card reader,
-    calling `getBoundingClientRect` on the list's items.
-  - vt pays its layout inside the view transition's update (`run`), and that rAF callback then
-    takes 6-10ms.
-  - Taking the day slide's translate off #main halved it, without removing it.
-  - It looks like the first rendering update after a redraw that jumped the scroll. That update
-    lays out the list's blocks newly in sight, and whoever reads layout first pays for it.
-  - Not seen without the tester's reader: in isolation, LoAF is 156 against 160. Next step: the
-    same walk with chaos's reader moved after the frame (a `requestPostAnimationFrame`-style
-    timeout), to tell a measurement effect from a real one.
+- Phone long frames in chaos walks: closed, not engine-specific. On 43b0ef8 (p390, seed 11):
+  - Long-animation-frame totals on steps 3 and 21 are 399 and 351ms with flip, against 515 and
+    450ms with vt.
+  - In both engines the bulk is one forced layout after a redraw that jumped the scroll
+    (243-302ms). It lands in whichever per-frame reader reads layout first; with vt it also
+    shows inside the transition's own update.
+  - The earlier flip-heavier runs (555 against 265ms) were run-to-run variance in the same
+    work, which is the page's list layout.
 
 ## Decisions
 
