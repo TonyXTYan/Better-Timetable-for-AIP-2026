@@ -2,7 +2,11 @@
 // chromium, firefox, webkit (each skipped when it is not installed: locally only Chromium is;
 // the workflow .github/workflows/xbrowser.yml installs all three).
 // node tools/perf/xbrowser.js [--browsers chromium,firefox,webkit] [--devs d1280,p390]
-//   [--out <file.json>] [--repo <dir>] [--cases a,b]
+//   [--out <file.json>] [--repo <dir>] [--cases a,b] [--trace-place]
+//   --trace-place: for each step, the place's trail (every scroll the page makes, with its
+//   caller; scroll events; the engine's phases and the anchor it keeps; layPrep/layLand/
+//   showView), and for a step that does not settle, what is still busy; printed under a
+//   failing case and kept in the report
 // For each browser, device and case: the page at a scrolled place, a series of switches,
 // each run once with the flag on (engine=flip) and once off (engine=vt: view transitions
 // where the browser has them, else the page's own fallback), and checked:
@@ -39,7 +43,7 @@ function serve(){
   return new Promise(ok => srv.listen(0, '127.0.0.1', () => { BASE = `http://127.0.0.1:${srv.address().port}`; ok(srv); }));
 }
 const KNOWN = /Failed to load resource|Access-Control-Allow-Origin/;
-const ONLY = arg('cases', '');
+const ONLY = arg('cases', ''), TRACE = process.argv.includes('--trace-place');
 const BROWSERS = arg('browsers', 'chromium,firefox,webkit').split(','), DEVS = arg('devs', 'd1280,p390').split(',');
 const OUT = path.resolve(arg('out', path.join(W, 'tools', 'perf', 'out', 'xbrowser.json')));
 const NOW = '2026-11-26T15:00', DAY = '2026-12-08';
@@ -66,6 +70,23 @@ async function run(b, name, dev, c, engine){
   const phone = dev === 'p390';
   const ctx = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: name !== 'firefox', deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 800 } });
   await ctx.addInitScript(st => { if (!sessionStorage.getItem('__x')){ sessionStorage.setItem('__x', '1'); localStorage.setItem('aip2026-stars', JSON.stringify(st)); localStorage.setItem('aip2026-display', JSON.stringify({ vx: 'morph' })); } }, STARS);
+  if (TRACE) await ctx.addInitScript(() => {
+    const T = window.__pt = [], now = () => Math.round(performance.now()), who = () => (new Error().stack || '').split('\n').slice(2, 5).map(l => (l.match(/(?:at |^)([\w$.<>]+)[ @(]/) || [])[1] || '?').join('<');
+    const log = (...a) => { if (T.length < 400) T.push(now() + ' ' + a.join(' ')); };
+    for (const [o, ks] of [[window, ['scrollTo', 'scrollBy']], [Element.prototype, ['scrollIntoView', 'scrollTo', 'scrollBy']]]) for (const k of ks){ const f = o[k]; o[k] = function(...a){ const y = scrollY; const r = f.apply(this, a); log(k, JSON.stringify(a).slice(0, 60), this === window ? 'win' : (this.id || this.className || '').toString().slice(0, 20), 'y' + Math.round(y) + '->' + Math.round(scrollY), who()); return r; }; }
+    const d = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
+    Object.defineProperty(Element.prototype, 'scrollTop', { configurable: true, get(){ return d.get.call(this); }, set(v){ const y = scrollY; d.set.call(this, v); if (this === document.scrollingElement || this === document.documentElement) log('scrollTop=', Math.round(v), 'y' + Math.round(y) + '->' + Math.round(scrollY), who()); } });
+    addEventListener('scroll', e => { if (e.target === document) log('scroll y' + Math.round(scrollY)); }, { capture: true, passive: true });
+    addEventListener('load', () => {
+      for (const n of ['flipStart', 'flipAnchorKeep', 'layPrep', 'layLand', 'showView', 'scopeGo', 'dayScroll', 'scrollToProgramTop', 'tbShiftGo', 'tbShiftEnd']){
+        const f = window[n]; if (typeof f !== 'function') continue;
+        window[n] = function(...a){
+          if (n === 'flipAnchorKeep' && a[0]) log('anchor', (a[0].el.dataset.sid || a[0].el.dataset.tid || a[0].el.className), 'was@' + Math.round(a[0].top), 'now@' + Math.round(a[0].el.getBoundingClientRect().top));
+          log('>' + n, 'y' + Math.round(scrollY)); const r = f.apply(this, a); log('<' + n, 'y' + Math.round(scrollY)); return r;
+        };
+      }
+    });
+  });
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message));
   p.on('console', m => { if (m.type() === 'error' && !KNOWN.test(m.text())) errs.push('console: ' + m.text()); });
@@ -81,7 +102,7 @@ async function run(b, name, dev, c, engine){
       const tick = t => { window.__rf.push(t - t0); if (t - t0 < 1200) requestAnimationFrame(tick); };
       requestAnimationFrame(tick);
     });
-    const r0 = await p.evaluate(() => { window.__flipStat = null; return window.__txprof.length; });
+    const r0 = await p.evaluate(() => { window.__flipStat = null; if (window.__pt) window.__pt.length = 0; return window.__txprof.length; });
     const l = p.locator(sel).first();
     if (phone) await l.tap(); else await l.click();
     await sleep(1600);
@@ -96,7 +117,12 @@ async function run(b, name, dev, c, engine){
       const tick = () => {
         quiet = busy() ? 0 : quiet + 1;
         if (quiet >= 2) ok(Math.round(performance.now() - t0));
-        else if (performance.now() - t0 > lim) ok(-1);
+        else if (performance.now() - t0 > lim){
+          // (what is still busy, for --trace-place)
+          if (window.__pt) window.__pt.push('UNSETTLED viewTx=' + !!(typeof viewTx !== 'undefined' && viewTx) + ' flipCur=' + !!(typeof flipCur !== 'undefined' && flipCur) + ' data-flip=' + document.documentElement.dataset.flip + ' y' + Math.round(scrollY) + ' anims: '
+            + document.getElementById('main').getAnimations({ subtree: true }).filter(a => a.playState === 'running').slice(0, 8).map(a => (a.animationName || a.transitionProperty || 'js') + '@' + ((a.effect.target && (a.effect.target.className || a.effect.target.id)) + '').slice(0, 30) + ' t' + Math.round(a.currentTime) + '/' + JSON.stringify(a.effect.getComputedTiming().endTime)).join(' | '));
+          ok(-1);
+        }
         else requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
@@ -116,6 +142,7 @@ async function run(b, name, dev, c, engine){
         // (the switch went through withTransition: a txprof record of a kind the engine takes)
         tx: window.__txprof.slice(r0).map(r => r.kind || r.sw).join(',') };
     }, r0);
+    if (TRACE) st.trail = await p.evaluate(() => { const t = window.__pt || []; window.__pt = []; return t; });
     steps.push({ sel, settled, ...st });
   }
   await ctx.close();
@@ -149,6 +176,7 @@ async function run(b, name, dev, c, engine){
       R.cases.push(row);
       if (!row.ok) bad++;
       console.log(`${name} ${R.version} ${dev} ${c.name}: ${row.ok ? 'PASS' : 'FAIL'} gapMax ${gap}ms (off ${gapOff}) fps ${row.fps} (off ${row.fpsOff}) items ${row.items.join(',')}${checks.length ? '\n    ' + checks.join('\n    ') : ''}`);
+      if (TRACE && !row.ok) for (const [eng, r] of [['flip', on], ['off', off]]) r.steps.forEach((st, k) => { console.log(`    -- ${eng} #${k} ${st.sel} settled ${st.settled} -> ${st.view} ${st.first}@${st.top} y${st.y}`); for (const l of st.trail || []) console.log('       ' + l); });
     }
     await b.close();
   }
