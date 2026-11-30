@@ -8048,7 +8048,10 @@ queueMicrotask(() => { if (flipOn()) document.documentElement.classList.add('fli
 // (the changes it takes, under Morph only; reduced motion is Instant)
 function flipFor(kind, o){
   if (!flipOn() || vxTier() !== 'morph' || !document.documentElement.animate) return false;
-  if (kind === 'lay' || o.pair === 'scope') return true;
+  // (r47 stage 1: Horizontal <-> Vertical too; stage 2: Sessions <-> Talks in a day's
+  // calendar, the bars splitting into their talks and joining back)
+  if (kind === 'lay' || o.pair === 'scope' || o.pair === 'orient') return true;
+  if (o.pair === 'level') return state.layout === 'calendar' && state.day !== 'all';
   return (kind === 'fwd' || kind === 'back') && !!o.to && o.to.day !== undefined && o.to.day !== 'all' && state.day !== 'all';
 }
 // (most ghosts at once: the old items on the screen, nearest first)
@@ -8101,24 +8104,91 @@ function flipScan(keep, marks){
   let m;
   if (idx){ mxBlockIdx = idx; try { m = mxScan(false, keep, null, false, null, false, marks); } finally { mxBlockIdx = was; } }
   else m = mxScan(false, keep, null, false, null, false, marks);
-  const all = new Map(), top = new Map();
-  for (const [k, it] of m) if (it.kind === 'item' || it.kind === 'mark') all.set(k, it);
+  const all = new Map(), top = new Map(), cov = [];
+  for (const [k, it] of m){
+    if (it.kind === 'item' || it.kind === 'mark') all.set(k, it);
+    else if (it.kind === 'cover' && it.d === 0) cov.push(it);
+  }
   for (const [k, it] of all){
     const p = it.p && all.get(it.p);
     if (p && p !== it && p.el.contains(it.el)) continue;
     top.set(k, it);
   }
-  return { all, top };
+  return { all, top, cov };
 }
-// A ghost: the old item's clone, fixed at its old rect, in a copy of its ancestors (each
-// display: contents, so the page's rules for it match as they did, and none lays it out)
+// ---- the budget: how many moving layers (ghosts, items moved or rising) one change may
+// have, per device, from what the last ones cost here: each change's frames are watched
+// (rAF, while it moves); one with long frames (p90 over 2.2 refresh intervals, or one over
+// 6) with at least 32 layers, twice in a row, cuts it to 3/4 of what it used (not below 48,
+// phone 32); one that ran smoothly while held back by it raises it by 16.
+// Starts at 200 (phone 90), at most 320 (phone 160); kept in localStorage. Ghosts get
+// at most 60% of it, and no more than about 8ms of cloning, by the cost per ghost seen.
+const FLIP_CAP_KEY = 'aip2026-flipcap';
+let flipCapV = null, flipGhostMs = .05;
+function flipCap(){
+  if (flipCapV === null){
+    let v = 0;
+    try { v = +JSON.parse(localStorage.getItem(FLIP_CAP_KEY) || '{}')[PHONE_MQ.matches ? 'p' : 'd'] || 0; } catch (e) {}
+    flipCapV = v > 0 ? v : PHONE_MQ.matches ? 90 : 200;
+  }
+  return flipCapV;
+}
+function flipCapSet(v){
+  const max = PHONE_MQ.matches ? 160 : 320;
+  v = Math.round(Math.max(24, Math.min(max, v)));
+  if (v === flipCapV) return;
+  flipCapV = v;
+  try { const o = JSON.parse(localStorage.getItem(FLIP_CAP_KEY) || '{}'); o[PHONE_MQ.matches ? 'p' : 'd'] = v; localStorage.setItem(FLIP_CAP_KEY, JSON.stringify(o)); } catch (e) {}
+}
+// (the frames while it moves: their intervals, judged at its end against the shortest seen,
+// the refresh interval)
+let flipRefresh = 1e9, flipBad = 0;
+function flipWatch(){
+  const iv = [];
+  let last = 0, on = true;
+  const tick = t => { if (!on) return; if (last) iv.push(t - last); last = t; requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+  return (held, used) => {
+    on = false;
+    if (iv.length < 4) return null;
+    // (the refresh interval: the lowest quarter of the intervals seen, over the changes so
+    // far, within 6.9-34ms (144 to 30 Hz))
+    const s = [...iv].sort((a, b) => a - b), ref = flipRefresh = Math.max(6.9, Math.min(34, flipRefresh, s[Math.floor(s.length / 4)]));
+    const p90 = s[Math.floor(s.length * .9)], max = s[s.length - 1];
+    const bad = p90 > ref * 2.2 || max > ref * 6;
+    // (long frames with few layers are not the layers' doing: no cut below 32 in use)
+    // (twice in a row, as the step-down judges: one slow moment is not the device)
+    flipBad = bad && used >= 32 ? flipBad + 1 : 0;
+    if (flipBad >= 2){ flipBad = 0; flipCapSet(Math.max(PHONE_MQ.matches ? 32 : 48, Math.min(flipCap(), used) * .75)); }
+    else if (!bad && held) flipCapSet(flipCap() + 16);
+    return { p90: Math.round(p90), max: Math.round(max), ref: Math.round(ref), bad };
+  };
+}
+// ---- a ghost's looks: the page's rules for the item's own box, as they matched it, written
+// on its clone (what a rule with a sibling, child, :has() or :nth-* selector, or a class of
+// <body>, gave it may not match the clone in its copied ancestors); its contents keep their
+// own rules (all inside the clone). Read before the change, with the page's style clean.
+const FLIP_LOOK = ['display', 'flex-direction', 'flex-wrap', 'align-items', 'justify-content', 'gap', 'grid-template-columns', 'grid-template-rows',
+  'background-color', 'background-image', 'color', 'font-size', 'font-weight', 'font-stretch', 'line-height', 'text-align', 'white-space', 'overflow',
+  'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'box-shadow', 'outline-style', 'outline-width', 'outline-color', 'outline-offset',
+  ...['top', 'right', 'bottom', 'left'].flatMap(s => ['border-' + s + '-width', 'border-' + s + '-style', 'border-' + s + '-color']),
+  'border-top-left-radius', 'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius'];
+function flipLook(el){
+  const cs = getComputedStyle(el), o = [];
+  for (const p of FLIP_LOOK) o.push(p, cs.getPropertyValue(p));
+  return o;
+}
+// A ghost: the old item's clone at its old rect (absolute in its layer, which covers the
+// viewport), in a copy of its ancestors (each display: contents, so the page's descendant
+// rules still match its insides, and none lays it out); its own box's looks written on it.
 function flipGhost(it, chain){
-  const g = it.el.cloneNode(true);
+  const g = it.el.cloneNode(true), look = flipLook(it.el);
   for (const x of [g, ...g.querySelectorAll('[id]')]) x.removeAttribute('id');
   g.removeAttribute('style');
   const r = it.r, s = g.style;
   s.cssText = it.el.style.cssText;
-  Object.assign(s, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: '0', boxSizing: 'border-box', zIndex: '49', pointerEvents: 'none', transform: 'none', translate: 'none', scale: 'none', contentVisibility: 'visible', viewTransitionName: 'none' });
+  for (let i = 0; i < look.length; i += 2) if (look[i + 1]) s.setProperty(look[i], look[i + 1]);
+  Object.assign(s, { position: 'absolute', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', margin: '0', boxSizing: 'border-box', zIndex: 'auto', pointerEvents: 'none', transform: 'none', translate: 'none', scale: 'none', rotate: 'none', opacity: '1', contentVisibility: 'visible', viewTransitionName: 'none', clipPath: 'none', willChange: 'auto' });
   let host = null;
   const anc = [];
   for (let a = it.el.parentElement; a && a !== document.body; a = a.parentElement) anc.push(a);
@@ -8127,7 +8197,8 @@ function flipGhost(it, chain){
     let c = chain.get(a);
     if (!c){
       c = a.cloneNode(false);
-      c.style.setProperty('display', 'contents', 'important');
+      c.removeAttribute('id');
+      c.style.cssText = 'display:contents!important';
       chain.set(a, c);
       (host || chain.root).append(c);
     }
@@ -8136,6 +8207,39 @@ function flipGhost(it, chain){
   (host || chain.root).append(g);
   return g;
 }
+// The ghosts' layer: fixed over the viewport, under the toolbar (z-index 49 < 50), body's
+// classes on it. Two parts: the items' ghosts, clipped out where the calendar's heads and
+// covers are (stuck heads, lanes' names, the time axis: the old view's and the new one's),
+// so they pass under them as the page's own items do, and followed by the page's scroll;
+// and above them the old covers' and time labels' ghosts, cross-fading with the new ones.
+function flipLayer(){
+  const mk = (cls, css) => { const d = document.createElement('div'); d.className = cls; d.style.cssText = css; return d; };
+  const root = mk('flip-layer ' + document.body.className, 'position:fixed!important;inset:0;z-index:49;pointer-events:none;overflow:hidden;contain:strict;translate:0 0');
+  root.setAttribute('aria-hidden', 'true');
+  root.inert = true;
+  const its = mk('flip-items', 'position:absolute;inset:0;pointer-events:none'), cvs = mk('flip-covers', 'position:absolute;inset:0;pointer-events:none');
+  root.append(its, cvs);
+  const a = new Map(), b = new Map();
+  a.root = its; b.root = cvs;
+  return { root, its, cvs, items: a, covers: b };
+}
+// (rects as disjoint ones covering the same area, in the viewport: bands between their
+// edges, each band's runs merged; for a clip path with holes, evenodd)
+function flipUnion(rs, vw, vh){
+  rs = rs.map(r => ({ l: Math.max(0, r.left), r: Math.min(vw, r.right), t: Math.max(0, r.top), b: Math.min(vh, r.bottom) })).filter(r => r.r - r.l > 1 && r.b - r.t > 1);
+  const ys = [...new Set(rs.flatMap(r => [r.t, r.b]))].sort((p, q) => p - q), out = [];
+  for (let i = 0; i < ys.length - 1; i++){
+    const y0 = ys[i], y1 = ys[i + 1], xs = rs.filter(r => r.t <= y0 && r.b >= y1).map(r => [r.l, r.r]).sort((p, q) => p[0] - q[0]);
+    let c = null;
+    for (const [p, q] of xs){ if (c && p <= c[1]) c[1] = Math.max(c[1], q); else { if (c) out.push([c[0], y0, c[1], y1]); c = [p, q]; } }
+    if (c) out.push([c[0], y0, c[1], y1]);
+  }
+  return out;
+}
+const flipClip = (holes, dy) => !holes.length ? '' : `path(evenodd, "M-4000 -4000H9000V9000H-4000Z${holes.map(([l, t, r, b]) => `M${l.toFixed(1)} ${(t + dy).toFixed(1)}H${r.toFixed(1)}V${(b + dy).toFixed(1)}H${l.toFixed(1)}Z`).join('')}")`;
+// (how much an item's shape changes: the larger ratio of its widths or of its heights, as
+// Morph's wild test)
+const flipRatio = (a, b) => Math.max(a.width / (b.width || 1), b.width / (a.width || 1), a.height / (b.height || 1), b.height / (a.height || 1));
 function flipStart(kind, fn, opts, R, tb){
   const k = motionK(), main = document.getElementById('main'), root = document.documentElement;
   const t0 = performance.now(), slide = kind === 'fwd' || kind === 'back';
@@ -8145,21 +8249,25 @@ function flipStart(kind, fn, opts, R, tb){
   // ---- an earlier one still moving ends here, its ghosts gone
   if (flipCur) flipCur.end();
   const ta = performance.now();
-  // (the ghosts' looks, cloned now: the change may reuse or change the old elements)
-  const chain = new Map();
-  chain.root = document.createElement('div');
-  chain.root.className = 'flip-layer ' + document.body.className;
-  chain.root.setAttribute('aria-hidden', 'true');
-  chain.root.inert = true;
-  chain.root.style.setProperty('display', 'contents', 'important');
-  const ghosts = new Map();
+  // (the ghosts' looks, cloned now: the change may reuse or change the old elements;
+  // nearest the middle of the screen first, as many as the budget has)
+  const L = flipLayer(), ghosts = new Map(), cap = flipCap();
+  let held = false;
   if (old){
-    const vis = [...old.top.values()].filter(it => it.d === 0).sort((a, b) => a.r.top - b.r.top).slice(0, FLIP_GHOSTS());
-    for (const it of vis) ghosts.set(it.key, { it, g: flipGhost(it, chain) });
+    const mid = innerHeight / 2, vis = [...old.top.values()].filter(it => it.d === 0).sort((a, b) => Math.abs(a.r.top + a.r.height / 2 - mid) - Math.abs(b.r.top + b.r.height / 2 - mid));
+    const gmax = Math.min(FLIP_GHOSTS(), Math.floor(cap * .6), Math.max(24, Math.floor(8 / flipGhostMs)));
+    if (vis.length > gmax) held = true;
+    for (const it of vis.slice(0, gmax)) ghosts.set(it.key, { it, g: flipGhost(it, it.kind === 'mark' ? L.covers : L.items) });
+    for (const c of old.cov) flipGhost(c, L.covers).dataset.flipCover = c.key;
   }
-  if (R){ R.d.old = performance.now() - t0; R.d.ghost = performance.now() - ta; }
-  // ---- the change, drawn in place (the reader's place kept by fn)
-  root.style.overflowAnchor = 'none';
+  const tg = performance.now() - ta;
+  if (ghosts.size >= 8) flipGhostMs = flipGhostMs * .7 + tg / ghosts.size * .3;
+  if (R){ R.d.old = performance.now() - t0; R.d.ghost = tg; }
+  // ---- the change, drawn in place (the reader's place kept by fn). (Not with
+  // overflow-anchor: none, as the prototype had it: the browser's scroll anchoring is part of
+  // how the page keeps its place in a redraw; without it Sessions -> Talks in Horizontal
+  // left the page at 2825px instead of 164, and a day tab's redraw at 1925, which
+  // dayScroll then smooth-scrolled back under the motion: the cards' jitter)
   const tr = performance.now();
   if (R){ txpCur = R; txpAt('cb', R); }
   // (inVT: a scroll the redraw makes (back to the program's top, a day tab) is instant, as
@@ -8178,75 +8286,142 @@ function flipStart(kind, fn, opts, R, tb){
     const tn = performance.now();
     // ---- reads: the new view
     const now = slide ? null : flipScan(new Set(old.all.keys()), marks);
-    const vh = innerHeight, o0 = 1;
+    const vw = innerWidth, vh = innerHeight, y0 = scrollY;
+    const holes = slide ? [] : flipUnion([...old.cov, ...now.cov].filter(c => !c.el.matches(LAY_MARK_HEAD) || c.el.closest(MX_HEADS)).map(c => c.r), vw, vh);
     // ---- writes: blocks drawn whole while their items move (a list's time blocks clip
     // what they hold, content-visibility), the ghosts on the page, the animations
-    const live = [], shown = [], moved = [];
+    const live = [], shown = [];
     const show = el => { const b = el.closest('.block, .ag-row'); if (b && !b.style.contentVisibility){ b.style.contentVisibility = 'visible'; shown.push(b); } };
-    const MS = (kind === 'lay' ? FLIP_LAY_MS : FLIP_MS) * k, FADE = MS * .4;
+    const MS = (kind === 'lay' || opts.pair === 'orient' ? FLIP_LAY_MS : FLIP_MS) * k, FADE = MS * .4, IN = MS * .5;
     const px = x => x.toFixed(1) + 'px', ins = (r, b) => `inset(0px ${px(Math.max(0, r))} ${px(Math.max(0, b))} 0px)`, NO = 'inset(0px 0px 0px 0px)';
-    const plan = [];
-    let pairs = 0, rises = 0, fades = 0;
+    const plan = [], late = new Set();
+    let pairs = 0, rises = 0, fades = 0, wild = false, far = 0;
     if (!slide){
-      let ri = 0;
+      // (a list's time blocks holding an item that may move are drawn whole first, and the
+      // new view's items measured again: drawn whole, a block can take another height than
+      // the browser gave it unseen, and every item below it moves (19.6px seen, List <-
+      // Calendar): measured before, the items started their moves that far off)
+      const sh0 = shown.length;
+      for (const n of now.top.values()) if (n.d === 0 || old.all.has(n.key)) show(n.el);
+      if (shown.length > sh0) for (const n of now.all.values()){ const r = n.el.getBoundingClientRect(); n.r = r; n.d = Math.max(0, -r.bottom, r.top - vh); }
+      // (pairs: an item in both views, seen at either end; most of them changing shape
+      // wildly (a day's cards into a week's thin blocks): none moves, the old fade where
+      // they were and the new rise, as Morph does; one far off (over a screen and a half
+      // away) or of a wild shape on its own: the same)
+      const cand = [];
       for (const [key, n] of now.top){
         const o = old.all.get(key);
-        if (o){
-          const dx = o.r.left - n.r.left, dy = o.r.top - n.r.top, cw = n.r.width - o.r.width, ch = n.r.height - o.r.height;
-          // (off the screen at both ends: nothing to see)
-          if ((o.d > 0 && n.d > 0) || (Math.abs(dx) < .5 && Math.abs(dy) < .5 && Math.abs(cw) < .5 && Math.abs(ch) < .5)) continue;
-          plan.push(() => { show(n.el); moved.push(n.el); live.push(n.el.animate([{ translate: `${px(dx)} ${px(dy)}`, clipPath: ins(cw, ch) }, { translate: '0px 0px', clipPath: NO }], { duration: MS, easing: FLIP_EASE })); });
-          pairs++;
-        } else if (n.d === 0 && n.kind === 'item'){
-          const i = ri++, h = Math.min(32, n.r.height * .25 + 12);
-          plan.push(() => { show(n.el); moved.push(n.el); live.push(n.el.animate([{ translate: `0px ${px(h)}` }, { translate: '0px 0px' }], { duration: MS * .7, delay: Math.min(i, 10) * 16 * k, easing: EASE, fill: 'backwards' })); });
-          rises++;
-        }
+        if (!o) continue;
+        if (o.d > 0 && n.d > 0) continue;
+        cand.push({ key, o, n, w: flipRatio(o.r, n.r) });
+      }
+      // (opts.reshape: a change meant to reshape its items (List <-> Calendar, Full program <->
+      // My agenda, Horizontal <-> Vertical) is never wild, as in Morph)
+      const its = cand.filter(c => c.o.kind === 'item');
+      wild = !opts.reshape && its.length > 2 && its.filter(c => c.w > 2.5).length > its.length / 2;
+      const pair = new Map(), drop = new Set();
+      for (const c of cand){
+        const dx = c.o.r.left - c.n.r.left, dy = c.o.r.top - c.n.r.top;
+        if ((wild && c.o.kind === 'item') || (!opts.reshape && c.w > 4) || Math.abs(dy) > vh * 1.5 || Math.abs(dx) > vw * 1.5){ far++; drop.add(c.key); continue; }
+        pair.set(c.key, { ...c, dx, dy });
+      }
+      // (the budget: the ghosts are made; what is left for the moves and the rises, nearest
+      // the middle of the screen first)
+      let left = Math.max(0, cap - ghosts.size);
+      const mid = vh / 2, dist = r => Math.abs(r.top + r.height / 2 - mid);
+      const moves = [...pair.values()].sort((a, b) => (!ghosts.has(a.key)) - (!ghosts.has(b.key)) || dist(a.n.r) - dist(b.n.r));
+      for (const c of moves){
+        if (left <= 0){ held = true; pair.delete(c.key); continue; }
+        left--;
+        const { n, dx, dy } = c, cw = n.r.width - c.o.r.width, ch = n.r.height - c.o.r.height;
+        if (Math.abs(dx) < .5 && Math.abs(dy) < .5 && Math.abs(cw) < .5 && Math.abs(ch) < .5){ pair.delete(c.key); continue; }
+        // (an item in a scroller (a Horizontal day's canvas) coming from outside the part of
+        // it that shows: the scroller would clip it on its way; it shows at the end, its
+        // ghost (in the layer, not clipped by the scroller) carrying its old look there)
+        const box = n.c, out = box && ghosts.has(c.key) && (c.o.r.left < box.left - 1 || c.o.r.right > box.right + 1 || c.o.r.top < box.top - 1 || c.o.r.bottom > box.bottom + 1);
+        if (out) late.add(c.key);
+        plan.push(() => {
+          show(n.el);
+          live.push(n.el.animate([{ translate: `${px(dx)} ${px(dy)}`, clipPath: ins(cw, ch) }, { translate: '0px 0px', clipPath: NO }], { duration: MS, easing: FLIP_EASE }));
+          if (out) live.push(n.el.animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: MS, easing: 'linear' }));
+        });
+        pairs++;
+      }
+      let ri = 0;
+      for (const [key, n] of now.top){
+        if (pair.has(key) || n.d > 0 || n.kind !== 'item') continue;
+        if (old.all.has(key) && !drop.has(key)) continue;   // (still, or held back: in place)
+        if (left <= 0){ held = true; continue; }
+        left--;
+        const i = ri++, h = Math.min(32, n.r.height * .25 + 12);
+        plan.push(() => { show(n.el); live.push(n.el.animate([{ translate: `0px ${px(h)}` }, { translate: '0px 0px' }], { duration: MS * .7, delay: Math.min(i, 10) * 16 * k, easing: FLIP_EASE, fill: 'backwards' })); });
+        rises++;
       }
       for (const [key, { it, g }] of ghosts){
-        const n = now.all.get(key);
-        if (n && !(n.d > 0 && it.d > 0)){
-          const dx = n.r.left - it.r.left, dy = n.r.top - it.r.top;
-          live.push(g.animate([{ translate: '0px 0px', clipPath: NO }, { translate: `${px(dx)} ${px(dy)}`, clipPath: ins(it.r.width - n.r.width, it.r.height - n.r.height) }], { duration: MS, easing: FLIP_EASE, fill: 'forwards' }));
-          live.push(g.animate([{ opacity: o0 }, { opacity: 0 }], { duration: FADE, easing: 'linear', fill: 'forwards' }));
+        const c = pair.get(key);
+        if (c){
+          const n = c.n;
+          live.push(g.animate([{ translate: '0px 0px', clipPath: NO }, { translate: `${px(-c.dx)} ${px(-c.dy)}`, clipPath: ins(it.r.width - n.r.width, it.r.height - n.r.height) }], { duration: MS, easing: FLIP_EASE, fill: 'forwards' }));
+          live.push(g.animate(late.has(key) ? [{ opacity: 1 }, { opacity: 1, offset: .6 }, { opacity: 0 }] : [{ opacity: 1 }, { opacity: 0 }], late.has(key) ? { duration: MS, easing: 'linear', fill: 'forwards' } : { duration: FADE, easing: 'linear', fill: 'forwards' }));
         } else {
-          live.push(g.animate([{ opacity: o0 }, { opacity: 0 }], { duration: FADE, easing: EASE, fill: 'forwards' }));
+          live.push(g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, easing: EASE, fill: 'forwards' }));
           fades++;
         }
       }
+      // (the old covers: held while the new page comes in under them, then gone)
+      for (const g of L.cvs.querySelectorAll('[data-flip-cover]')) live.push(g.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], { duration: IN, easing: 'linear', fill: 'forwards' }));
     }
     if (R){ R.d.new = performance.now() - tn; }
     const tw = performance.now();
-    if (ghosts.size) document.body.append(chain.root);
+    const clip = flipClip(holes, 0);
+    if (clip) L.its.style.clipPath = clip;
+    if (ghosts.size || L.cvs.firstChild) document.body.append(L.root);
     for (const f of plan) f();
     // (the page under it all: the old one's ghosts over the new one coming in)
-    live.push(slide ? main.animate([{ opacity: Math.min(.25, o0), translate: `${kind === 'fwd' ? 24 : -24}px 0px` }, { opacity: 1, translate: '0px 0px' }], { duration: FLIP_SLIDE_MS * k, easing: EASE })
-      : main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MS * .5, easing: EASE }));
+    live.push(slide ? main.animate([{ opacity: .25, translate: `${kind === 'fwd' ? 24 : -24}px 0px` }, { opacity: 1, translate: '0px 0px' }], { duration: FLIP_SLIDE_MS * k, easing: EASE })
+      : main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: IN, easing: EASE }));
     root.dataset.flip = kind;
-    const stat = { kind, pairs, rises, fades, ghosts: ghosts.size, items: pairs + rises + ghosts.size, redraw: Math.round(redraw), old: R ? Math.round(R.d.old) : undefined };
+    const stat = { kind, pairs, rises, fades, far, wild, held, cap, ghosts: ghosts.size, items: pairs + rises + ghosts.size, redraw: Math.round(redraw), old: R ? Math.round(R.d.old) : undefined };
     window.__flipStat = stat;
     if (R){ R.d.plan = performance.now() - tw; Object.assign(R, { pairs, adds: rises, fades, anims: live.length, flipN: stat.items, ghosts: ghosts.size }); txpAt('after1', R); }
-    let done = false;
+    // ---- the reader's scroll meanwhile: the page's, followed (the items' ghosts move with
+    // it, their holes, the stuck heads, staying); a scroller's inside the view, by the
+    // reader (a wheel, touch, key or press seen since the change began): it ends here
+    let done = false, user = false, raf = 0;
+    const onUser = () => { user = true; };
+    const follow = () => { raf = 0; const dy = scrollY - y0; L.its.style.translate = `0px ${px(-dy)}`; if (clip) L.its.style.clipPath = flipClip(holes, dy); };
+    const onScroll = e => {
+      if (e.target === document || e.target === document.documentElement || e.target === document.scrollingElement){ if (!raf) raf = requestAnimationFrame(follow); }
+      else if (user && main.contains(e.target)) cur.end();
+    };
+    const UEV = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
+    for (const t of UEV) addEventListener(t, onUser, { capture: true, passive: true });
+    addEventListener('scroll', onScroll, { capture: true, passive: true });
+    addEventListener('resize', flipCut);
+    const judge = flipWatch();
     const cur = flipCur = {
       end(){
         if (done) return;
         done = true;
+        for (const t of UEV) removeEventListener(t, onUser, { capture: true });
+        removeEventListener('scroll', onScroll, { capture: true });
+        removeEventListener('resize', flipCut);
+        if (raf) cancelAnimationFrame(raf);
+        stat.frames = judge(held, stat.items);
         for (const a of live) a.cancel();
-        chain.root.remove();
+        L.root.remove();
         for (const b of shown) b.style.contentVisibility = '';
-        root.style.overflowAnchor = '';
         delete root.dataset.flip;
         if (flipCur === cur) flipCur = null;
       },
     };
     Promise.all(live.map(a => a.finished)).then(() => cur.end(), () => {});
-    if (TX_DEBUG) console.log(`[flip] ${kind} redraw ${Math.round(redraw)}ms, ${pairs} move, ${rises} rise, ${ghosts.size} ghosts (${fades} fade)`);
+    if (TX_DEBUG) console.log(`[flip] ${kind} redraw ${Math.round(redraw)}ms, ${pairs} move, ${rises} rise, ${ghosts.size} ghosts (${fades} fade), far ${far}${wild ? ' WILD' : ''}, cap ${cap}${held ? ' held' : ''}`);
   };
   if (out && typeof out.then === 'function') out.then(finish, finish); else finish();
 }
 // (anything else that changes the view ends one still moving)
 function flipCut(){ if (flipCur) flipCur.end(); }
-
 // The pressed control (opts.press) shows its new state in the very next frame: the
 // change itself (redraw, snapshot, measuring) starts once that frame is painted.
 function withTransition(kind, fn, from, opts = {}){

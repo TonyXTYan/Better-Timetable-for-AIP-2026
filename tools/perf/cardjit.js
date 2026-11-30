@@ -1,6 +1,6 @@
 // The view's cards, frame by frame, during a switch (r47 stage 1: "the event cards jitter").
 // node tools/perf/cardjit.js [--dev d1280|p390] [--cpu 1|4] [--view h|v|list] [--engine flip|vt]
-//   [--vx morph|fade] [--sw day|lay] [--reps 4] [--n 12]
+//   [--vx morph|fade] [--sw day|lay|orient|level] [--reps 4] [--n 12] [--v 1]
 // Each rAF from the press: the rects of the first --n items on the screen (by key), #main's
 // translate and opacity, the running animations (target, properties), the scroll. Per press
 // and item: its path's reversals (a step against the way it is going, >0.25px), its largest
@@ -32,6 +32,8 @@ const DAY = '2026-12-08';
   if (CPU > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
   await p.waitForTimeout(400 * CPU);
   const seq = SW === 'day' ? [3, 2, 4, 2].map(d => `#daytabs .daytab[data-day="${d}"]`)
+    : SW === 'orient' ? (VIEW === 'v' ? ['h', 'v'] : ['v', 'h']).map(o => `#programOrient [data-orient=${o}]`)
+    : SW === 'level' ? ['talks', 'sessions'].map(l => `#programLevel [data-level=${l}]`)
     : VIEW === 'list' ? ['#scheduleLayout [data-layout=calendar]', '#scheduleLayout [data-layout=list]'] : ['#scheduleLayout [data-layout=list]', '#scheduleLayout [data-layout=calendar]'];
   const out = [];
   for (let i = 0; i < REPS; i++){
@@ -90,6 +92,7 @@ const DAY = '2026-12-08';
     await sleep(500 * CPU);
   }
   console.log(JSON.stringify({ dev: DEV, cpu: CPU, view: VIEW, engine: ENGINE, sw: SW, errors: errs }));
+  if (ENGINE === 'flip') console.log('flipStat ' + await p.evaluate(() => JSON.stringify(window.__flipStat)));
   for (const r of out) console.log(JSON.stringify(r, null, VERB ? 1 : 0));
   await b.close();
 })();

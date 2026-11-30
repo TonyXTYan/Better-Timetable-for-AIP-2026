@@ -43,6 +43,7 @@ const BROWSERS = arg('browsers', 'chromium,firefox,webkit').split(','), DEVS = a
 const OUT = path.resolve(arg('out', path.join(W, 'tools', 'perf', 'out', 'xbrowser.json')));
 const NOW = '2026-11-26T15:00', DAY = '2026-12-08';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const ORI = o => `#programOrient [data-orient=${o}]`, LEV = l => `#programLevel [data-level=${l}]`;
 const LAY = l => `#scheduleLayout [data-layout=${l}]`, SC = n => `#scheduleScope > button:nth-of-type(${n})`, TAB = d => `#daytabs .daytab[data-day="${d}"]`;
 const STARS = ['s187737', 'c187740', 'c187610', 's187549', 's187506'];
 const CASES = [
@@ -53,10 +54,13 @@ const CASES = [
   { name: 'scope-cal', hash: `layout=calendar&day=${DAY}&orient=h`, at: 0, seq: [SC(2), SC(1)] },
   { name: 'day-tabs', hash: `layout=calendar&day=${DAY}&orient=h`, at: 0, seq: [TAB(3), TAB(4), TAB(2)] },
   { name: 'day-tabs-list', hash: `day=${DAY}`, at: 400, seq: [TAB(3), TAB(2)] },
+  { name: 'orient', hash: `layout=calendar&day=${DAY}&orient=h`, at: 200, seq: [ORI('v'), ORI('h')] },
+  { name: 'level-h', hash: `layout=calendar&day=${DAY}&orient=h`, at: 200, seq: [LEV('talks'), LEV('sessions')] },
+  { name: 'level-v', hash: `layout=calendar&day=${DAY}&orient=v`, at: 200, seq: [LEV('talks'), LEV('sessions')] },
 ];
 // (the cases whose switches the engine takes; one with no withTransition record (a change the
 // page applies at once) is not asked to)
-const FLIP_KINDS = new Set(['layout-day', 'layout-day-v', 'layout-week', 'scope-list', 'scope-cal', 'day-tabs', 'day-tabs-list']);
+const FLIP_KINDS = new Set(['layout-day', 'layout-day-v', 'layout-week', 'scope-list', 'scope-cal', 'day-tabs', 'day-tabs-list', 'orient', 'level-h', 'level-v']);
 async function run(b, name, dev, c, engine){
   const phone = dev === 'p390';
   const ctx = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: name !== 'firefox', deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 800 } });
@@ -80,6 +84,22 @@ async function run(b, name, dev, c, engine){
     const l = p.locator(sel).first();
     if (phone) await l.tap(); else await l.click();
     await sleep(1600);
+    // (then settled: no change pending or moving (viewTx, the engine's flipCur, data-flip),
+    // no finite animation running in #main, and two quiet frames; WebKit, rendering in
+    // software in CI, is given up to 10s, the others 4s. One that never settles is a failure)
+    const settled = await p.evaluate(lim => new Promise(ok => {
+      const t0 = performance.now();
+      const busy = () => (typeof viewTx !== 'undefined' && viewTx) || (typeof flipCur !== 'undefined' && flipCur) || document.documentElement.dataset.flip !== undefined
+        || document.getElementById('main').getAnimations({ subtree: true }).some(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity);
+      let quiet = 0;
+      const tick = () => {
+        quiet = busy() ? 0 : quiet + 1;
+        if (quiet >= 2) ok(Math.round(performance.now() - t0));
+        else if (performance.now() - t0 > lim) ok(-1);
+        else requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }), name === 'webkit' ? 10000 : 4000);
     const st = await p.evaluate(r0 => {
       const bar = stickyWrap.getBoundingClientRect().bottom;
       const els = [...document.querySelectorAll('#main [data-sid], #main [data-tid]')].filter(e => { const r = e.getBoundingClientRect(); return r.height > 2 && r.top >= bar - 1 && r.top < innerHeight; });
@@ -95,7 +115,7 @@ async function run(b, name, dev, c, engine){
         // (the switch went through withTransition: a txprof record of a kind the engine takes)
         tx: window.__txprof.slice(r0).map(r => r.kind || r.sw).join(',') };
     }, r0);
-    steps.push({ sel, ...st });
+    steps.push({ sel, settled, ...st });
   }
   await ctx.close();
   return { steps, errs };
@@ -117,6 +137,7 @@ async function run(b, name, dev, c, engine){
       on.steps.forEach((s, i) => {
         const z = off.steps[i];
         if (FLIP_KINDS.has(c.name) && s.tx && !s.tx.includes('flip')) checks.push(`#${i} flip did not run (${s.tx})`);
+        if (s.settled < 0) checks.push(`#${i} did not settle`);
         if (s.layers || s.running.length) checks.push(`#${i} left behind: ${s.layers} layers, animations ${s.running.join(' ')}`);
         if (z && (s.view !== z.view || s.first !== z.first || Math.abs(s.top - z.top) > 2 || (s.first === null && Math.abs(s.y - z.y) > 2))) checks.push(`#${i} place: flip ${s.view} ${s.first}@${s.top} y${s.y} / off ${z.view} ${z.first}@${z.top} y${z.y}`);
       });
