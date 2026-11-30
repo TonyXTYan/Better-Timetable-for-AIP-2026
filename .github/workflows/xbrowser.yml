@@ -24,16 +24,19 @@ permissions:
 
 jobs:
   xbrowser:
-    # (one job per runner OS and browser, all in parallel, so the whole check takes about as long
-    # as its slowest pair: Linux renders in software; macOS has Apple's WebKit build closest to
-    # Safari; Windows has its own font and compositor paths. Firefox and WebKit jobs also run
-    # Chromium first, as the referee where a browser's own flag-off page is the outlier)
-    name: xbrowser (${{ matrix.browser }}, ${{ matrix.os }})
+    # (three runners in parallel: Linux renders in software; macOS has Apple's WebKit build
+    # closest to Safari; Windows has its own font and compositor paths)
+    name: xbrowser (${{ matrix.browsers }}, ${{ matrix.os }})
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
-        browser: [chromium, firefox, webkit]
+        # (three runners, two browsers each, so each browser runs on two systems and the jobs
+        # stay within GitHub's parallel-runner limits; Linux WebKit, the one with flag-off
+        # outliers, runs beside Chromium, its referee)
+        include:
+          - { os: ubuntu-latest, browsers: 'chromium,webkit' }
+          - { os: macos-latest, browsers: 'webkit,firefox' }
+          - { os: windows-latest, browsers: 'chromium,firefox' }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     defaults:
@@ -56,8 +59,8 @@ jobs:
 
       - name: Install Playwright browsers
         env:
-          PW: ${{ matrix.browser == 'chromium' && 'chromium' || format('chromium {0}', matrix.browser) }}
-        run: npx playwright install --with-deps $PW
+          PW: ${{ matrix.browsers }}
+        run: npx playwright install --with-deps ${PW//,/ }
 
       - name: Build the page
         run: python build_program.py
@@ -68,16 +71,16 @@ jobs:
         env:
           WANT: ${{ inputs.browsers || 'chromium,firefox,webkit' }}
           DEVS: ${{ inputs.devs || 'd1280,p390' }}
-          B: ${{ matrix.browser }}
+          PAIR: ${{ matrix.browsers }}
         run: |
-          case ",$WANT," in *",$B,"*) ;; *) echo "$B not asked for"; exit 0;; esac
-          if [ "$B" = chromium ]; then LIST=chromium; else LIST="chromium,$B"; fi
+          LIST=$(echo "$PAIR" | tr ',' '\n' | while read b; do case ",$WANT," in *",$b,"*) echo "$b";; esac; done | paste -sd, -)
+          if [ -z "$LIST" ]; then echo "none of $PAIR asked for"; exit 0; fi
           node tools/perf/xbrowser.js --browsers "$LIST" --devs "$DEVS" --out tools/perf/out/xbrowser.json --trace-place
 
       - name: Upload the report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: xbrowser-report-${{ matrix.browser }}-${{ matrix.os }}
+          name: xbrowser-report-${{ matrix.os }}
           path: tools/perf/out/xbrowser.json
           retention-days: 14
