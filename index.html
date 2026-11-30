@@ -8342,7 +8342,10 @@ function flipStart(kind, fn, opts, R, tb){
         if (out) late.add(c.key);
         plan.push(() => {
           show(n.el);
-          live.push(n.el.animate([{ translate: `${px(dx)} ${px(dy)}`, clipPath: ins(cw, ch) }, { translate: '0px 0px', clipPath: NO }], { duration: MS, easing: FLIP_EASE }));
+          // (a clip only when the size changes: Firefox and Safari run clip-path animations on
+          // the main thread, translate on the compositor)
+          const sz = Math.abs(cw) >= 1 || Math.abs(ch) >= 1;
+          live.push(n.el.animate(sz ? [{ translate: `${px(dx)} ${px(dy)}`, clipPath: ins(cw, ch) }, { translate: '0px 0px', clipPath: NO }] : [{ translate: `${px(dx)} ${px(dy)}` }, { translate: '0px 0px' }], { duration: MS, easing: FLIP_EASE }));
           if (out) live.push(n.el.animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], { duration: MS, easing: 'linear' }));
         });
         pairs++;
@@ -8361,15 +8364,19 @@ function flipStart(kind, fn, opts, R, tb){
         const c = pair.get(key);
         if (c){
           const n = c.n;
-          live.push(g.animate([{ translate: '0px 0px', clipPath: NO }, { translate: `${px(-c.dx)} ${px(-c.dy)}`, clipPath: ins(it.r.width - n.r.width, it.r.height - n.r.height) }], { duration: MS, easing: FLIP_EASE, fill: 'forwards' }));
+          const gw = it.r.width - n.r.width, gh = it.r.height - n.r.height, sz = Math.abs(gw) >= 1 || Math.abs(gh) >= 1;
+          live.push(g.animate(sz ? [{ translate: '0px 0px', clipPath: NO }, { translate: `${px(-c.dx)} ${px(-c.dy)}`, clipPath: ins(gw, gh) }] : [{ translate: '0px 0px' }, { translate: `${px(-c.dx)} ${px(-c.dy)}` }], { duration: MS, easing: FLIP_EASE, fill: 'forwards' }));
           live.push(g.animate(late.has(key) ? [{ opacity: 1 }, { opacity: 1, offset: .6 }, { opacity: 0 }] : [{ opacity: 1 }, { opacity: 0 }], late.has(key) ? { duration: MS, easing: 'linear', fill: 'forwards' } : { duration: FADE, easing: 'linear', fill: 'forwards' }));
         } else {
           live.push(g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, easing: EASE, fill: 'forwards' }));
           fades++;
         }
       }
-      // (the old covers: held while the new page comes in under them, then gone)
-      for (const g of L.cvs.querySelectorAll('[data-flip-cover]')) live.push(g.animate([{ opacity: 1 }, { opacity: 1, offset: .5 }, { opacity: 0 }], { duration: IN, easing: 'linear', fill: 'forwards' }));
+      // (the old covers (a calendar's heads, its minimap, lane names, time axis): held whole
+      // while the new page comes in under them, then gone over the last 15% of that, the new
+      // page nearly whole by then: a head that does not change shows no dip, and the
+      // minimap stays still through Sessions <-> Talks)
+      for (const g of L.cvs.querySelectorAll('[data-flip-cover]')) live.push(g.animate([{ opacity: 1 }, { opacity: 1, offset: .85 }, { opacity: 0 }], { duration: IN, easing: 'linear', fill: 'forwards' }));
     }
     if (R){ R.d.new = performance.now() - tn; }
     const tw = performance.now();
