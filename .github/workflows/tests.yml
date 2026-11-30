@@ -167,9 +167,18 @@ jobs:
           retention-days: 7
 
   pill-flip:
-    name: Tests (pill, engine flip)
+    # (the same four parts as the pill job, against the page with the morph engine forced on)
+    name: Tests (pill, engine flip, ${{ matrix.part.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - { name: 'replay-day-layout', only: '^(replay|day|layout|orient|hn)-' }
+          - { name: 'scope-desktop', only: '^scope-(desk|fold)-' }
+          - { name: 'scope-phone', only: '^scope-pix' }
+          - { name: 'hover-forced', only: '^(paf|fc)-' }
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
     if: github.event_name != 'workflow_dispatch' || inputs.include_pill
     steps:
       - uses: actions/checkout@v4
@@ -197,7 +206,9 @@ jobs:
             npx playwright install-deps chromium
           fi
 
-      - name: Run shard (pill, engine flip)
+      - name: Run shard (pill, engine flip, ${{ matrix.part.name }})
+        env:
+          ONLY: ${{ matrix.part.only }}
         run: node tests/run.js --only pill --engine flip
 
       - name: Print failure logs
@@ -212,16 +223,21 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: test-logs-pill-flip
+          name: test-logs-pill-flip-${{ matrix.part.name }}
           path: tests/out/run/
           retention-days: 7
 
   # (r47: the morph engine under a seeded random walk (tools/perf/chaos.js: page errors and
   # broken invariants fail it; jitter numbers are reported, not judged) and its fold check)
   flip-chaos:
-    name: Engine chaos + foldcheck
+    # (one job per device: two seeds of 150 steps each, about 4 minutes; foldcheck with the desktop)
+    name: Engine chaos (${{ matrix.dev }})${{ matrix.dev == 'd1280' && ' + foldcheck' || '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        dev: [d1280, p390]
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -252,21 +268,22 @@ jobs:
         run: python3 build_program.py
 
       - name: Fold destinations (Sessions <-> Talks)
+        if: matrix.dev == 'd1280'
         run: node tools/perf/foldcheck.js
 
-      - name: Chaos (seeds 11, 12; desktop, phone; 150 steps)
+      - name: Chaos (seeds 11, 12; 150 steps)
         run: |
           rc=0
-          for dev in d1280 p390; do for seed in 11 12; do
-            node tools/perf/chaos.js --engine flip --dev $dev --seed $seed --steps 150 | tail -n 30 || rc=1
-          done; done
+          for seed in 11 12; do
+            node tools/perf/chaos.js --engine flip --dev ${{ matrix.dev }} --seed $seed --steps 150 | tail -n 30 || rc=1
+          done
           exit $rc
 
       - name: Upload chaos reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: chaos-flip
+          name: chaos-flip-${{ matrix.dev }}
           path: tools/perf/out/chaos/
           retention-days: 7
 
