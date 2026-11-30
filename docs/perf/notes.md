@@ -671,3 +671,155 @@ Ranked findings:
   `--hold 100` pointerdown speculation, lead slack is even smaller). Net change is
   `put-back - slack > 0`, making cold first visits slower rather than faster.
 - Reverted cleanly per the Step 12 Stop rule (`saving < 40ms`).
+
+## r45: the view starts at the release; the highlight pauses, never jumps (branch vt/instant-r45)
+
+Owner request: "there's a delay in animation between tab highlight moving and the rest of the
+page morph? can we make both immediately responsive?" Priorities as recorded: (1) earliest
+visible response, (2) earliest view motion, (3) no mid-slide freeze-and-jump.
+
+What changed (`src/js/38-tx.js`, `94-segments.js`, `32-transitions.js`, `styles.css`):
+- The scheduled lead is gone (`txLead`, `TX_PILL_P`, `txFastSnap`, the pair records' `lead`
+  EMA, `txPending`'s `slideLead`, the `slideWait` txprof field). A press whose change takes
+  snapshots starts its view transition in the task after the pressed frame, at every speed.
+  Its slide always starts at the press (`tx.slide` is always set; `segWait`'s hold is left for
+  changes the switch did not start: Back/Forward, page-made changes). `txSlideFirst` remains
+  only for the no-snapshot two-frame lead.
+- The slide is part of the morph by time, not by a named element: `segFreeze`, called in the
+  transition's update callback (the old picture taken), pauses every running animation of
+  each sliding group (`segSliding`: the indicator or the labels' copy, the copy's labels, the
+  labels' colour transitions, the press's own transitions), held `16 + txCapMs` (svt->cb EMA,
+  capped 80ms) ahead of the clock; `segThaw` (ready, or the skip) resumes them in the next
+  frame by that frame's own timeline time. Measured reasons for each detail: a bare `pause()`
+  resolves at the next frame (the new-picture frame: held as far on as the snapshots took);
+  the timeline time at ready is still that of the last frame before the snapshots (~190ms
+  stale at 4x), so a start time set then jumps; the compositor keeps drawing the slide for
+  14-64ms after the callback starts, so holding at "now" stepped back by up to 11px (flagged
+  BACK); a compositor animation the page has not yet heard start has a null start time (held
+  at 0, it went back to the start). With the margin the pill pauses, then goes on slightly
+  further on, never back.
+- The named-pill design (a `view-transition-name` on the indicator) was not used: the old
+  capture records the indicator where the page's own animation time has it, which lags what
+  the compositor last drew in the same way, so it steps back too, and the screen stands still
+  during the snapshots either way. Holding the existing animations needs no new element, no
+  ink-copy change, and keeps forced colours, reduced motion (`segFreeze` is off) and the
+  `mxUnshow` hand-back untouched.
+- A no-snapshot switch (Participants) draws its slide along one row by the labels' copy's two
+  moving edges with its labels hidden (`segInkBox`, `seg-fill` without `seg-inked`), the
+  options' own labels changing colour above it, instead of the indicator's running clip.
+
+Lost press, the CI flake (`pill.js scope-pixslow-calH-day-20`, "F>A>F 200ms ... LATE ...
+program not chosen after 5s", about 1 in 3 on CI, 1 in 5-15 under local all-core stress). A
+probe logging each pointerdown/click with `viewTx` and `txHitPress` caught it (run p-14):
+the third tap's pointerdown at (57,29) landed on the transition root while the screen still
+showed the old picture (screen frames stop at +321ms, the tap is at +480ms, the next frame at
++541ms shows the toolbar at y=212), `txHitPress` was false (the press is not taken for a
+double-click: `tx.press` "My agenda" was at [93,215,174,255] in the new layout), the change
+settled, and the tap's click was hit-tested by the browser on the new view's layout, where
+y=29 is the page title (`click tgt H1`). The program view had been scrolled with the bar
+stuck; My agenda opened at its top. Fix: `txStart` records the switches' rects before
+`startViewTransition` (`tx.seen`, `txSeenRects`); a press on the root whose own `timeStamp`
+is before the first frame after ready (`tx.shown`; the browser holds such a press until then,
+so arrival time cannot tell) goes to the option the screen showed there (`txSeenAt`): the
+redirect click handler now also takes a click the browser gave to another element, and
+`txHitPress` uses the same rects. Regression check in `tests/press.js` (a 400ms-held update
+callback, the tap sent inside it): base page 0/3, fixed 3/3. The 250ms speculative-pill
+revert timer was not involved (the scenario is touch: no pointerdown slide).
+
+"F>P>A 280ms BACK screen: 2 moves against the way" under stress: a different cause. Under
+all-core stress the 280ms second tap arrived ~500-600ms later, after the first slide ended,
+so it was a fresh P>A slide on the no-snapshot path (Agenda redrawn in place from
+Participants, main thread busy ~540ms). Screen runs show the indicator's right edge 7-17px
+short of where its left edge puts it (e.g. +701ms [143,199], expected right edge 210), then
+catching up (+768ms 177 -> 190): the clip-path animation fell behind the transform. In a
+clean page a composited clip keeps pace with a 500ms main-thread block (checked), so this is
+the clip's per-frame raster starving under stress. Fixed by the transform-only drawing above.
+
+Tests: `scope-pixslow-calH-day-20` under all-core stress 10/10 PASS (before: 1 lost press in
+5, plus one BACK in ~16); `node tests/run.js --full` all passed (18 tests; press 22/0,
+func 76/0, pill 372 presses 0 failing, 18 with KNOWN symptoms, all "stopped mid-way and went
+on").
+
+Measured (interleaved base 709f670 / new per config, same session, `measure.js --reps 5
+--warm 1 --cast 1 --saved 0`, desktop `--hold 100` (mouse down 100ms, the pill starts at
+pointerdown), phone taps; `go`, `motion` (anim0) and `pill` are ms from pointerdown;
+`release->go` is withTransition to the change's start; pill gap is the longest stand-still of
+the pill on screen between its first move and 95% of its travel, frz% its progress there):
+
+| config | switch | dir | pill b/n | go b/n | release->go b/n | motion b/n | pill gap b/n | pill frz% b/n |
+|---|---|---|---|---|---|---|---|---|
+| d1280-1x-0-h100 | layout-day | list→cal | 3/3 | 123/118 | 14/8 | 255/260 | 67/72 | 100/100 |
+| d1280-1x-0-h100 | layout-day | cal→list | 3/3 | 120/120 | 10/10 | 232/240 | 48/45 | 100/100 |
+| d1280-1x-0-h100 | scope-cal | prog→agenda | 2/2 | 115/117 | 7/6 | 203/226 | 39/44 | 100/100 |
+| d1280-1x-0-h100 | scope-cal | agenda→prog | 2/2 | 112/117 | 5/11 | 207/213 | 54/49 | 70/70 |
+| d1280-1x-0-h100 | participants | prog→people | 2/2 | 116/118 | 8/10 | 154/165 | 44/46 | 60/100 |
+| d1280-1x-0-h100 | participants | people→prog | 2/2 | 120/119 | 12/11 | 177/178 | 40/41 | 100/100 |
+| d1280-1x-0-h100 | orient | h→v | 3/3 | 116/127 | 7/16 | 243/240 | 46/46 | 100/100 |
+| d1280-1x-0-h100 | orient | v→h | 2/2 | 111/116 | 3/9 | 226/235 | 50/56 | 100/100 |
+| d1280-1x-0-h100 | level | sess→talks | 3/2 | 118/116 | 9/8 | 273/273 | 76/90 | 80/70 |
+| d1280-1x-0-h100 | level | talks→sess | 4/4 | 124/126 | 14/15 | 268/254 | 61/57 | 80/100 |
+| d1280-1x-0-h100 | week-cal | day→week | 4/4 | 235/118 | 124/8 | 348/256 | 56/62 | 80/70 |
+| d1280-1x-0-h100 | week-cal | week→day | 4/4 | 120/120 | 9/9 | 320/303 | 104/107 | 70/70 |
+| d1280-1x-0-h100 | week-list | day→week | 4/3 | 128/117 | 16/9 | 276/241 | 55/57 | 70/70 |
+| d1280-1x-0-h100 | week-list | week→day | 4/4 | 125/125 | 13/14 | 262/239 | 56/55 | 100/70 |
+| d1280-4x-0-h100 | layout-day | list→cal | 18/15 | 202/161 | 54/15 | 798/620 | 68/210 | 90/90 |
+| d1280-4x-0-h100 | layout-day | cal→list | 21/14 | 218/158 | 74/20 | 771/580 | 55/299 | 100/90 |
+| d1280-4x-0-h100 | scope-cal | prog→agenda | 14/12 | 206/161 | 69/21 | 488/396 | 145/133 | 90/80 |
+| d1280-4x-0-h100 | scope-cal | agenda→prog | 13/10 | 247/144 | 113/12 | 720/404 | 310/206 | 90/80 |
+| d1280-4x-0-h100 | participants | prog→people | 13/19 | 160/170 | 22/23 | 347/398 | 45/45 | 100/100 |
+| d1280-4x-0-h100 | participants | people→prog | 10/12 | 147/156 | 17/17 | 360/427 | 31/41 | 100/100 |
+| d1280-4x-0-h100 | orient | h→v | 16/21 | 220/170 | 77/18 | 500/425 | 47/147 | 100/90 |
+| d1280-4x-0-h100 | orient | v→h | 17/12 | 217/160 | 71/21 | 576/532 | 52/236 | 100/90 |
+| d1280-4x-0-h100 | level | sess→talks | 14/20 | 223/179 | 85/24 | 809/796 | 34/359 | 100/90 |
+| d1280-4x-0-h100 | level | talks→sess | 28/20 | 179/185 | 20/32 | 572/670 | 63/34 | 100/100 |
+| d1280-4x-0-h100 | week-cal | day→week | 20/25 | 223/189 | 75/28 | 590/633 | 200/211 | 80/80 |
+| d1280-4x-0-h100 | week-cal | week→day | 22/31 | 191/181 | 43/17 | 614/736 | 280/405 | 80/80 |
+| d1280-4x-0-h100 | week-list | day→week | 32/22 | 204/175 | 47/22 | 743/666 | 406/361 | 80/80 |
+| d1280-4x-0-h100 | week-list | week→day | 26/31 | 195/200 | 43/34 | 623/683 | 270/251 | 80/80 |
+| p390-1x-0 | layout-day | list→cal | 106/18 | 30/30 | 14/14 | 112/144 | 21/19 | 100/100 |
+| p390-1x-0 | layout-day | cal→list | 112/19 | 31/31 | 14/13 | 112/129 | 20/43 | 100/90 |
+| p390-1x-0 | scope-cal | prog→agenda | 84/20 | 31/30 | 13/12 | 95/95 | 20/32 | 100/100 |
+| p390-1x-0 | scope-cal | agenda→prog | 105/18 | 31/31 | 14/14 | 113/113 | 22/21 | 100/100 |
+| p390-1x-0 | participants | prog→people | 19/19 | 31/30 | 13/13 | 62/62 | 20/18 | 100/100 |
+| p390-1x-0 | participants | people→prog | 18/18 | 31/31 | 15/15 | 79/79 | 18/18 | 100/100 |
+| p390-1x-0 | orient | h→v | 82/19 | 30/31 | 13/14 | 94/95 | 20/20 | 100/100 |
+| p390-1x-0 | orient | v→h | 82/18 | 31/30 | 14/14 | 96/112 | 19/33 | 100/100 |
+| p390-1x-0 | level | sess→talks | 110/19 | 30/30 | 12/12 | 128/126 | 21/59 | 100/10 |
+| p390-1x-0 | level | talks→sess | 93/20 | 31/31 | 12/13 | 111/112 | 21/24 | 100/100 |
+| p390-1x-0 | week-cal | day→week | 100/22 | 32/31 | 14/13 | 124/112 | 19/62 | 100/0 |
+| p390-1x-0 | week-cal | week→day | 100/21 | 31/31 | 12/13 | 126/129 | 34/48 | 100/10 |
+| p390-1x-0 | week-list | day→week | 102/18 | 30/29 | 13/13 | 129/112 | 20/51 | 100/0 |
+| p390-1x-0 | week-list | week→day | 67/20 | 30/30 | 12/13 | 96/111 | 20/57 | 100/0 |
+| p390-4x-0 | layout-day | list→cal | 32/27 | 242/40 | 218/18 | 617/424 | 265/321 | 90/40 |
+| p390-4x-0 | layout-day | cal→list | 49/30 | 220/44 | 189/20 | 667/421 | 309/326 | 90/40 |
+| p390-4x-0 | scope-cal | prog→agenda | 72/39 | 240/61 | 210/29 | 486/275 | 32/166 | 100/40 |
+| p390-4x-0 | scope-cal | agenda→prog | 31/28 | 272/41 | 248/19 | 676/359 | 357/285 | 90/10 |
+| p390-4x-0 | participants | prog→people | 36/34 | 55/46 | 29/23 | 257/205 | 32/34 | 100/100 |
+| p390-4x-0 | participants | people→prog | 32/31 | 55/50 | 31/27 | 287/292 | 31/32 | 100/100 |
+| p390-4x-0 | orient | h→v | 209/36 | 69/52 | 27/23 | 338/240 | 25/127 | 100/40 |
+| p390-4x-0 | orient | v→h | 232/32 | 54/46 | 24/21 | 455/291 | 23/176 | 100/30 |
+| p390-4x-0 | level | sess→talks | 46/43 | 233/64 | 195/30 | 619/438 | 32/292 | 100/40 |
+| p390-4x-0 | level | talks→sess | 39/37 | 202/62 | 168/31 | 649/338 | 146/205 | 90/50 |
+| p390-4x-0 | week-cal | day→week | 54/58 | 262/83 | 230/48 | 591/367 | 276/248 | 80/30 |
+| p390-4x-0 | week-cal | week→day | 294/55 | 67/83 | 28/50 | 422/459 | 35/289 | 100/50 |
+| p390-4x-0 | week-list | day→week | 329/38 | 69/57 | 38/31 | 541/441 | 53/308 | 70/30 |
+| p390-4x-0 | week-list | week→day | 78/53 | 260/86 | 224/59 | 572/386 | 263/243 | 80/40 |
+
+Reading it:
+- Press -> view start (`release->go`): desktop 4x 43-113 -> 12-34ms, phone 4x 168-248 ->
+  18-59ms; desktop 1x All-week day tab 124 -> 8ms (the others already started at release by
+  `txFastSnap`).
+- Press -> view motion: phone 4x layout 617/667 -> 424/421, scope 486/676 -> 275/359, level
+  619/649 -> 438/338, week-cal day->week 591 -> 367; desktop 4x layout 798/771 -> 620/580,
+  scope 488/720 -> 396/404, orient 500/576 -> 425/532. 1x rows within noise. Rows within 4x
+  noise or worse: desktop 4x week-cal week->day 614 -> 736 (its pair ran at level full in 4/5
+  samples, lite in all base ones: more names), level talks->sess 572 -> 670 and week-list
+  week->day 623 -> 683 (sample ranges overlap; cb lands at about the same time: at desktop 4x
+  the old snapshot, not the start, sets when the view moves), participants (no snapshot)
+  347 -> 398 (ranges overlap, 330-430 both).
+- Press -> pill on a phone (`pill`): 1x 82-112 -> 18-22ms (the hold until ready, segWait, is
+  gone for presses), 4x orient/week 209-329 -> 32-58ms.
+- Continuity: the trade-off. The pill now stands still for the browser's snapshot time
+  mid-slide (pill gap up to 120-400ms at 4x, frz% 0-90%), then goes on from where it
+  stopped, slightly ahead, never back; base had the pill arrive before the freeze (frz% ~
+  80-100) at the cost of the view's start. No JUMP or BACK in any pill test.

@@ -52,6 +52,11 @@ Done:
     stop rule: desktop 4x cold first-visit MOT regressed +193ms (`level`) and +199ms (`week-cal`)
     because detached DOM put-back (~210-308ms) exceeds lead slack (~110-150ms). Reverted cleanly.
 
+12. r45 (`vt/instant-r45`): the view starts at the release for every switch (the scheduled lead
+    and `txFastSnap` removed); the highlight's slide is held through the snapshots and goes on
+    after (`segFreeze`/`segThaw`); a press during the snapshots reaches the switch the screen
+    showed (`txSeenAt`, the CI lost-press flake). See notes.md, r45.
+
 Next: full 8-config matrix (`matrix.sh`) if desired before merging to `main`.
 
 Owner preference, which replaces "highlight first" in the plan: the most responsive UI wins.
