@@ -1,5 +1,36 @@
 # Decisions made while the owner was away (from 30 Nov 2026)
 
+## Where things stand (summary for the owner)
+
+- **Live site and `main`:** unchanged since the 29 November release.
+- **Dev branch** (`claude/quirky-dijkstra-3dmio3`, version 35 of the main Claude page, tests green):
+  the day-tab jitter fix, the fairer step-down, the redirected-press fix, and a test-only race
+  fix. Ready for `main` when you say.
+- **New engine** (`proto/flip-engine-r47` at 21d6802, preview v8:
+  https://claude.ai/artifact/Jp5bv5Bh8oUt5ZCDGoPGMM):
+  - **Covers:** List <-> Calendar, Full program <-> My agenda, day tabs, Horizontal <->
+    Vertical, Sessions <-> Talks (talk by talk), All week <-> a day, filters and search, and
+    removals and Undo.
+  - **Cross-browser:** passes 72/72 in Chrome, Firefox and Safari (3 Safari cases noted where
+    today's page is the outlier).
+  - **Full suite:** green with the engine off.
+  - **Chaos tester:** no errors or stuck states.
+  - **Speed:** 15-162ms sooner to first motion than today's Morph. Level with Fade on day tabs
+    and Sessions <-> Talks, and up to 62ms behind Fade on All week, probably from the first
+    frame's layers. That needs measuring on a real GPU.
+  - **Engine decisions:** in `docs/perf/flip-prototype.md` on that branch (Decisions 1-16).
+
+**Before the new engine becomes the default Morph (stage 4), your input is needed:**
+1. **Try preview v8 on your Mac,** in Chrome and Safari. It's the only real-hardware check so
+   far, and the one thing the remaining numbers depend on.
+2. **Talks in the whole-day strip:** should the strip draw individual talks in Talks view? It
+   would be a new feature (engine Decision 13).
+3. **Known small follow-ups:**
+   - the copied cards trail a page scroll by one frame;
+   - a second press mid-resize doesn't carry the running clip;
+   - All week <-> a day still uses a band clip rather than pairs;
+   - Safari's main-thread clip cost is unmeasured.
+
 The owner asked for calls in the interest of UI snappiness and wow factor, each written down
 here to review later. Each entry has what was decided, why (with numbers), and how to undo it.
 Engine-specific decisions are also kept in `docs/perf/flip-prototype.md` ("Decisions") on the
