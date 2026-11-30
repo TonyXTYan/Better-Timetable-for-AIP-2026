@@ -56,8 +56,19 @@ const errors = [];
   await page.waitForTimeout(300);
   const before = await page.evaluate(() => ({ box: document.getElementById('clashBox').innerText, soft: document.querySelectorAll('.has-soft').length }));
   console.log('PANEL\n' + before.box);
+  // Chromium sends a localStorage write to the browser process asynchronously, and a reload
+  // straight after can reach the new document first (seen under CPU load: the setting read
+  // back as on). A second page of the same context hears the browser's 'storage' event only
+  // once the write is committed there, so wait for that before reloading.
+  const watcher = await page.context().newPage();
+  await watcher.goto(url('#view=agenda&day=2026-12-08'));
+  await watcher.evaluate(() => { window.__softWrite = new Promise(r => addEventListener('storage', e => { if (e.key === 'aip2026-soft-clashes') r(e.newValue); })); });
+  await page.bringToFront();
   await page.click('#softClashes');
   await page.waitForTimeout(500);
+  const committed = await Promise.race([watcher.evaluate(() => window.__softWrite), new Promise(r => setTimeout(() => r('timeout'), 30000))]);
+  await watcher.close();
+  ok(committed === '0', 'the off setting reached the browser store: ' + committed);
   const off = await page.evaluate(() => ({ ls: localStorage.getItem('aip2026-soft-clashes'), soft: document.querySelectorAll('.has-soft,.ag-clash.soft').length, ind: document.getElementById('clashToggle')?.textContent, pressed: document.getElementById('softClashes')?.getAttribute('aria-pressed') }));
   ok(off.ls === '0' && off.soft === 0 && off.pressed === 'false', 'toggle off hides possible clashes and persists: ' + JSON.stringify(off));
   await page.reload(); await page.waitForTimeout(800);
