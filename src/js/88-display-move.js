@@ -56,7 +56,7 @@ function syncDisplayForm(){
 function vxNote(){
   if (motionReduced()) return 'Reduce motion is on, so view changes are instant.';
   const a = !display.vx && vxAuto;
-  if (a && a.tier === 'fade') return `This device paused for about ${a.ms}ms during a morph, so view changes fade on it, for a week. Choose Morph to keep morphs.`;
+  if (a && a.tier === 'fade') return `This device paused for about ${a.ms}ms taking a morph's snapshots (besides redrawing the view), so view changes fade on it, for a week. Choose Morph to keep morphs.`;
   if (a) return `Redrawing a view took about ${a.ms}ms on this device, so view changes are instant on it, for a week. Choose Fade or Morph to keep them animated.`;
   return 'For new views, days and layouts. Fade and Instant never pause the screen.';
 }

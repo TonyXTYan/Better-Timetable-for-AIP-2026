@@ -7,8 +7,8 @@
 // its old place to its new one (mx*, below); fn may return the element the `from`
 // element turns into. Browsers without view transitions get a short fade. Display
 // options' View changes (vxTier, 38-tx.js) can make every change a fade without snapshots,
-// or instant; while none is chosen, a device too slow for the snapshots steps down to them
-// by itself. Nothing animates when motion is reduced (system setting, unless Display
+// or instant; while none is chosen, a device too slow for the snapshots (the browser's time
+// taking them, not our redraw: vxPause) steps down to them by itself. Nothing animates when motion is reduced (system setting, unless Display
 // options say Full, or Reduce there). A click, key press or input while a change is pending applies it first
 // and skips the animation, so the state is never stale. The button pressed for a change
 // (opts.press) shows its new state in the next frame, before any of that work.
@@ -248,7 +248,10 @@ document.addEventListener('click', e => {
   e.preventDefault();
   // a text field only takes the focus; anything else gets its click
   if (f && f.matches('textarea, select, [contenteditable="true"], input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=file]):not([type=color]):not([type=range])')) return;
-  el.click();
+  // (the control itself, not the icon under the pointer: an SVG inside a button has no click())
+  const t = f || el;
+  if (typeof t.click === 'function') t.click();
+  else t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, clientX: e.clientX, clientY: e.clientY }));
 }, true);
 document.addEventListener('keydown', () => { redirectArmed = -1e9; redirectTo = null; }, true);
 // (and a double-click: its second click, landing on the root while the change the first one

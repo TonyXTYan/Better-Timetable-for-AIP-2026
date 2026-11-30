@@ -992,3 +992,77 @@ t1-build 31, softclash 11, anim-leftovers 4 views 0 named, func 76, press 22, vi
 buildfull 28, chips 63, func29 132, sw 54, errors 0, footer, daytab-slide 19/19, crash-listcal
 3 views, crash-scope 5 views, pill 372 presses 0 failing, 18 KNOWN) but viewtiers, which failed
 once on that reload and passed after the fix (`--only viewtiers,press`: both pass).
+
+## r48: the day tabs' press no longer layers over the highlight; the step down counts the pictures only (branch fix/daytab-stepdown-r48)
+
+From the r47 diagnosis (`docs/perf/flip-prototype.md` on `proto/flip-engine-r47`, section 1).
+This container's headless Chromium, software compositing; `tools/perf/jitter.js`/`jitter.py`
+copied from r47, with `--group` (the other segmented switches) and `--css`, and frames now
+read in time order (the screencast delivers some out of order, which read as edges stepping
+back).
+
+**Day-tab highlight.** The shared press `:active{scale:.95;filter:var(--press)}` made the
+pressed day tab a stacking context, its own fill (`.daytab::before`) painted over the sliding
+highlight. Now `.daytabs.seg-ind>.daytab:active{scale:none;filter:none}` (styles.css, the day
+tabs' indicator rules); the highlight's slide, begun at the press, is the feedback. No other
+press feedback added: the labels already cross over in colour during the slide, and an
+`:active` colour would fight that transition. Width wobble frames / width reversals per press
+(Tue>Wed>Tue>Thu>Tue, 4 presses):
+
+| config | before wob | before wrev | after wob | after wrev |
+|---|---|---|---|---|
+| d1280 1x cal, Fade | 5, 4, 0, 1 | 2, 1, 0, 1 | 0, 0, 0, 0 | 0, 0, 0, 0 |
+| d1280 1x cal, Morph | 4, 2, 0, 0 | 1, 1, 0, 0 | 0, 0, 0, 0 | 0, 0, 0, 0 |
+| d1280 1x cal, Instant | 4, 2, 0, 0 | 1, 1, 0, 0 | 0, 0, 0, 0 | 0, 0, 0, 0 |
+| d1280 1x list, Fade | 1, 4, 1, 2 | 3, 1, 1, 1 | 1, 0, 0, 0 | 1, 0, 0, 0 |
+| d1280 1x list, Morph | 0, 2, 0, 1 | 2, 1, 0, 1 | 1, 0, 0, 0 | 1, 0, 0, 0 |
+| p390 1x cal, Fade | 0, 0, 9, 11 | 0, 0, 0, 0 | 0, 0, 9, 10 | 0, 0, 0, 0 |
+| p390 1x cal, Morph | 0, 0, 8, 9 | 0, 0, 0, 0 | 0, 0, 9, 7 | 0, 0, 1, 0 |
+
+(The first list press is also the toolbar folding under the scrolled list; the phone's wob is
+the strip scrolling the target tab in, the pill meeting the strip's masked edge: both the same
+with the press scale removed, so not this defect. Instant "before": the old rule put back with
+`--css`.) **The other switches do not have it**: their options keep `z-index:1` (or -1 under
+the ink copy) at all times, so a press scale does not change their layering. Measured, press
+scale on vs off (`--nopress 1`), 4 presses each: scope d1280 list Fade/Morph, layout d1280 list
+Fade/Morph, level d1280 cal Fade/Morph, orient d1280 cal Fade: wob, wrev and edge steps back 0
+in every press, on and off; scope p390 Fade the same on and off. They keep their press scale.
+
+**Step down.** `vxPause` now gets only the browser's pictures: startViewTransition to the
+update callback (the old picture) plus the end of our update (`finish`: after `mx.after`,
+txprof's `after1`) to `ready` (the new one), timed in `txStart` without `?txprof`. Our redraw,
+place keeping and scans are out. The visit's first morph is no longer counted at all (it was
+skipped only by the over-300 rule). The Display options' note says "paused for about Nms
+taking a morph's snapshots (besides redrawing the view)". A step down is now stored with
+`v: 2`; one without it (taken by the old measure) is removed at load once, so a device
+stepped down by the old measure (the owner's) gets Morph back and steps down again only by
+the new measure. (A field, not a new key name, so no stale key is left behind.)
+
+Desktop 1280 1x, 50 saved, Morph chosen, 5 presses each (`measure.js`; ms, old measure
+svt->ready / new measure, pictures):
+
+| switch | svt->ready | pictures |
+|---|---|---|
+| All week list->cal | 119, 112, 123, 92, 102 | 55, 48, 56, 37, 49 |
+| All week cal->list | 171, 155, 170, 184, 160 | 80, 69, 85, 90, 86 |
+| day list->cal | 82, 86, 86, 106, 78 | 34, 38, 33, 44, 32 |
+| day cal->list | 71, 108, 90, 99, 97 | 30, 45, 36, 37, 41 |
+| program->agenda (list) | 68, 78, 79, 54, 51 | 27, 30, 25, 19, 13 |
+| agenda->program (list) | 126, 79, 80, 80, 93 | 64, 30, 30, 31, 32 |
+| day tabs next / prev (cal) | 54-95 | 28-50 |
+| day->week / week->day (cal) | 70-108 | 30-61 |
+
+Pictures are 40-55% of the old pause; max 90ms at 1x (old: 184, one of 50 over 180). At 4x
+CPU (desktop, 4 presses each): All week cal->list pictures 300, 315, 397, 309 (old 666-772),
+list->cal 89-111, day list<->cal 60-118. **Thresholds kept at 180 / 300ms**: at 1x the pictures
+peak at half of 180 (room for a Retina screen's 4x pixels and a busy moment), while a 4x
+machine still steps down on All week (300+ once, or 180 twice); 100/200, as r47 floated, would
+step a 4x machine down on day switches (60-118ms of pictures), which are not a long stand-still.
+
+Tests: `tests/viewtiers.js` stores its step downs with `v: 2` and has three new checks: a slow
+redraw (400ms in `showView`, over both thresholds) with quick pictures does not step down
+(svt 1,1,1; counted 23-40ms against ~450ms of our own work); the visit's first slow morph is
+not counted in two in three; an older stored step down (no `v`) is forgotten, Morph back.
+Quick local runs (`node tests/run.js --no-build --only ...`): viewtiers 36 pass, 0 fail;
+press 22 pass; daytab-slide 19/19, backwards 0; pill 372 presses, 0 failing (24 KNOWN);
+errors 0. The full suite is left to GitHub's runners.

@@ -11,6 +11,9 @@
 //   - auto step down: with the update callback held (a slow device's pause), two slow morphs
 //     (in a row, or in three, taking turns with a quick one) step it down to Fade, which the Display options show with the measured pause; it
 //     is kept for the next visit; a slow redraw twice under Fade steps on to Instant
+//   - the pause counted is the browser's pictures alone: a slow redraw of our own inside the
+//     update callback, with quick pictures, never steps down (r48); nor does the visit's
+//     first morph count; a step down stored by the older measure (no v: 2) is forgotten once
 //   - a tier chosen by hand turns the step down off (and hides the note), as does choosing
 //     the tier the page stepped down to; Reset forgets it
 //   - reduced motion: every tier instant, the control still there with its line
@@ -255,10 +258,48 @@ const closeDialog = async p => { await p.keyboard.press('Escape'); await p.waitF
     check(f1.svt === 1 && !st1 && f2.svt === 1 && st2 && st2.tier === 'fade' && st2.ms >= P + 20, `auto: one pause over ${P}ms steps down, but not the visit's first`, JSON.stringify({ st1, st2 }));
     await ctx.close();
   }
+  // --- r48: our own redraw is not counted, only the pictures: a slow redraw (400ms, over
+  // both thresholds) inside the update callback, with quick pictures, keeps Morph ---
+  {
+    const { ctx, p } = await open(b);
+    await press(p, LAY('calendar'));
+    await p.evaluate(() => { vxRun = []; const f = window.showView; window.showView = function () { const t = performance.now(); while (performance.now() - t < 400); return f.apply(this, arguments); }; });
+    const rs = [];
+    for (const l of ['list', 'calendar', 'list']) rs.push(await press(p, LAY(l)));
+    const st = await p.evaluate(() => ({ auto: localStorage.getItem('aip2026-vx-auto'), run: vxRun.map(Math.round), recs: window.__txprof.filter(r => r.vt).slice(-3).map(r => ({ cb: Math.round(r.cb - r.svt), ours: Math.round(r.after1 - r.cb), nw: Math.round(r.ready - r.after1) })) }));
+    const vts = rs.reduce((n, r) => n + r.svt, 0);
+    check(vts >= 2 && !st.auto && st.recs.some(r => r.ours >= 400) && st.run.every(x => x < 400), 'r48: a slow redraw with quick pictures does not step down', JSON.stringify({ svt: rs.map(r => r.svt), ...st }));
+    await ctx.close();
+  }
+  // --- r48: the visit's first morph is not counted, even in two in three ---
+  {
+    const { ctx, p } = await open(b);
+    const P = await p.evaluate(() => { VX_PAUSE[1] = 1e9; return VX_PAUSE[0]; });
+    await p.evaluate(h => { window.__hold = h; }, P + 20);
+    await press(p, LAY('calendar'));
+    await p.evaluate(() => { window.__hold = 0; });
+    await press(p, LAY('list'));
+    await p.evaluate(h => { window.__hold = h; }, P + 20);
+    await press(p, LAY('calendar'));
+    const st = await p.evaluate(() => ({ auto: localStorage.getItem('aip2026-vx-auto'), run: vxRun.map(Math.round) }));
+    check(!st.auto && st.run.length === 2, "r48: the visit's first morph is not counted in two in three", JSON.stringify(st));
+    await ctx.close();
+  }
+  // --- r48: a step down stored by the older measure (no v) is forgotten once ---
+  {
+    const { ctx, p } = await open(b);
+    await p.evaluate(() => { localStorage.setItem('aip2026-vx-auto', JSON.stringify({ tier: 'fade', ms: 210, why: 'pause', at: Date.now() })); });
+    await reload(p); await p.waitForTimeout(900);
+    const o = await press(p, LAY('calendar'));
+    const d = await dialogState(p);
+    check(o.svt === 1 && o.tier === 'morph' && !d.auto && d.checked === 'morph' && !/paused/.test(d.note), 'r48: an older step down is forgotten, Morph back', JSON.stringify({ svt: o.svt, tier: o.tier, auto: d.auto, checked: d.checked }));
+    await closeDialog(p);
+    await ctx.close();
+  }
   // --- the tier the page chose, chosen again by hand: kept, auto off ---
   {
     const { ctx, p } = await open(b);
-    await p.evaluate(() => { localStorage.setItem('aip2026-vx-auto', JSON.stringify({ tier: 'fade', ms: 333, why: 'pause', at: Date.now() })); });
+    await p.evaluate(() => { localStorage.setItem('aip2026-vx-auto', JSON.stringify({ tier: 'fade', ms: 333, why: 'pause', at: Date.now(), v: 2 })); });
     await reload(p); await p.waitForTimeout(900);
     let d = await dialogState(p);
     check(d.checked === 'fade' && /about 333ms/.test(d.note), 'stored step down read at load', JSON.stringify(d));
@@ -268,7 +309,7 @@ const closeDialog = async p => { await p.keyboard.press('Escape'); await p.waitF
     check(d.vx === 'fade' && !d.auto && !/about/.test(d.note), 'manual Fade (the one shown): auto off, note hidden', JSON.stringify(d));
     await closeDialog(p);
     // an old step down (over a week) is not used
-    await p.evaluate(() => { localStorage.removeItem('aip2026-display'); localStorage.setItem('aip2026-vx-auto', JSON.stringify({ tier: 'fade', ms: 333, why: 'pause', at: Date.now() - 8 * 864e5 })); });
+    await p.evaluate(() => { localStorage.removeItem('aip2026-display'); localStorage.setItem('aip2026-vx-auto', JSON.stringify({ tier: 'fade', ms: 333, why: 'pause', at: Date.now() - 8 * 864e5, v: 2 })); });
     await reload(p); await p.waitForTimeout(900);
     const o = await press(p, LAY('calendar'));
     check(o.svt === 1 && o.tier === 'morph', 'a step down over a week old is forgotten', JSON.stringify({ svt: o.svt, tier: o.tier }));
@@ -277,7 +318,7 @@ const closeDialog = async p => { await p.keyboard.press('Escape'); await p.waitF
   // --- Fade to Instant: two slow redraws under Fade ---
   {
     const { ctx, p } = await open(b);
-    await p.evaluate(() => { localStorage.setItem('aip2026-vx-auto', JSON.stringify({ tier: 'fade', ms: 300, why: 'pause', at: Date.now() })); });
+    await p.evaluate(() => { localStorage.setItem('aip2026-vx-auto', JSON.stringify({ tier: 'fade', ms: 300, why: 'pause', at: Date.now(), v: 2 })); });
     await reload(p); await p.waitForTimeout(900);
     await p.evaluate(() => { const f = window.showView; window.showView = function () { const t = performance.now(); while (performance.now() - t < 560); return f.apply(this, arguments); }; });
     const s1 = await press(p, LAY('calendar')), s2 = await press(p, LAY('list'));

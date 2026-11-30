@@ -58,6 +58,9 @@ def one(c):
         a = np.asarray(Image.open(os.path.join(c['dir'], name)).convert('RGB')).astype(int)
         rs = [((p + x0) / sx, (q + x0) / sx) for p, q in runs_of(a[y, x0:x1], acc)]
         pts.append((ts * 1000 - c['t0e'] * 1000, rs))
+    # (r48: the screencast's frames can arrive out of order; in time order, or an edge seems to
+    # step back)
+    pts.sort(key=lambda x: x[0])
     # the run followed: the one nearest the last one's centre
     tr, prev = [], g['onX']
     for t, rs in pts:
