@@ -3,7 +3,8 @@ name: Cross-browser check (prototype engine)
 # The r47 prototype morph engine (?engine=flip, src/js/35-flip.js) in Chromium, Firefox and
 # WebKit: tools/perf/xbrowser.js (no page errors, the place kept as with the flag off, frame
 # gaps, a rough fps). Runs on every push to a proto/** branch, or by hand (Actions > this
-# workflow > Run workflow); its JSON report is uploaded as an artifact. See docs/perf/flip-prototype.md.
+# workflow > Run workflow), on Linux, macOS and Windows runners; each JSON report is uploaded
+# as an artifact. See docs/perf/flip-prototype.md.
 on:
   push:
     branches: ['proto/**']
@@ -23,8 +24,18 @@ permissions:
 
 jobs:
   xbrowser:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # (each browser on each runner OS: Linux renders in software; macOS has Apple's WebKit
+    # build closest to Safari; Windows has its own font and compositor paths)
+    name: xbrowser (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 50
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
 
@@ -33,6 +44,10 @@ jobs:
           node-version: 22
           cache: npm
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Install dependencies
         run: npm ci
 
@@ -40,7 +55,7 @@ jobs:
         run: npx playwright install --with-deps chromium firefox webkit
 
       - name: Build the page
-        run: python3 build_program.py
+        run: python build_program.py
 
       - name: Run the cross-browser check
         # (the inputs reach the script as variables, never pasted into it)
@@ -53,6 +68,6 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: xbrowser-report
+          name: xbrowser-report-${{ matrix.os }}
           path: tools/perf/out/xbrowser.json
           retention-days: 14
