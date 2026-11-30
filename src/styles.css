@@ -2986,6 +2986,11 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-moti
   .daytabs.seg-ind:is(.seg-moving,.seg-hold)>.daytab:hover::before{z-index:-1;border-color:var(--hover-line);background:var(--surface-2)}
   .daytabs.seg-ind:is(.seg-moving,.seg-hold)>.daytab.on::before{background:transparent}
   .daytabs.seg-ind>.daytab,.daytabs.seg-ind>.daytab :is(.dt-wd,.dt-count,.dt-tk){transition:color calc(200ms * var(--mo) * var(--seg-cf, 1)) var(--ease) var(--seg-cd, 0s),scale calc(var(--mo) * 160ms) cubic-bezier(.2,.7,.3,1),filter calc(var(--mo) * 160ms) ease-out,opacity calc(var(--mo) * 160ms) ease-out}
+  /* (prototype engine, ?engine=flip: a pressed tab has no press scale or filter while the
+     highlight is on, which made the tab a stacking context of its own, its own background
+     then drawn over the sliding highlight, which hid under it and popped out at the release:
+     the day tabs' jitter, docs/perf/flip-prototype.md) */
+  html.flip-on .daytabs.seg-ind>.daytab:active{scale:none;filter:none}
   .daytabs.seg-ind.seg-snap>.daytab,.daytabs.seg-ind.seg-snap>.daytab :is(.dt-wd,.dt-count,.dt-tk){transition:none}
   /* (held, segWait: the indicator and the colours as they were, the pressed tab lit; an
      indicator still sliding, a held arrow key's earlier day, lands first) */

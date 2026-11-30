@@ -22,7 +22,7 @@ function withTransition(kind, fn, from, opts = {}){
     // on the compositor, segPlace; were it slow to show, it starts two frames on, lead, once
     // the compositor has the slide going: else the slide can stall a while as the page
     // redraws)
-    const o = { ...opts, press: null, pressEl: opts.press }, freeze = txFreezes(kind, o), first = freeze ? 0 : txSlideFirst(o, opts.press);
+    const o = { ...opts, press: null, pressEl: opts.press }, freeze = txFreezes(kind, o), first = freeze ? 0 : txSlideFirst(o, opts.press, kind);
     const go = () => { txPre(o); txStart(kind, fn, from, o); }, run = txTimed(fn, o), now = () => { txPre(o); run(); };
     if (R) R.freezes = freeze;
     txPending(opts.press, go, now, freeze, first > 0);
@@ -47,11 +47,12 @@ function txPre(o){
 // (a pair's first change, with no wait of its own seen yet: its wait is guessed to take
 // about as long as its redraw again)
 const TX_SLIDE_FIRST = 250;
-function txSlideFirst(o, press){
+function txSlideFirst(o, press, kind){
   if (motionReduced() || !press.parentElement || !(press.parentElement.matches('.agenda-views') || (o.pair === 'day' && press.parentElement.matches('.daytabs')))) return 0;
   const t = performance.now(), p = o.pair ? txPairRec(o) : null, redraw = o.to !== undefined ? txGuess(o.to) : txAvg;
-  // (Fade and Instant take no snapshot: the wait is the redraw alone)
-  if (vxTier() !== 'morph') return redraw > TX_SLIDE_FIRST ? 200 * motionK() + 20 : 0;
+  // (Fade and Instant take no snapshot: the wait is the redraw alone; nor does a change the
+  // prototype engine takes, flipFor)
+  if (vxTier() !== 'morph' || flipFor(kind, o)) return redraw > TX_SLIDE_FIRST ? 200 * motionK() + 20 : 0;
   // (List <-> Calendar at its level 0 takes no snapshot: its wait is the redraw alone)
   if (p && o.pair === 'layout' && txPairLevel(o, p) === 0) return redraw > TX_SLIDE_FIRST ? 200 * motionK() + 20 : 0;
   // (with no wait of its own seen yet, never less than snapshots take on this device as
@@ -73,6 +74,7 @@ let txCapMs = 33;
 // the press, and a snapshot begun under it, the guards having changed their mind by then
 // (quick succession or slow redraws wearing off), would stop it part way, then jump)
 function txFreezes(kind, o){
+  if (flipFor(kind, o)) return false;
   if (!document.startViewTransition || motionReduced()) return false;
   const g = txGuards(kind, o, performance.now());
   if (g.none) o.still = g;
@@ -97,6 +99,15 @@ function txStart(kind, fn, from, opts){
   const R = TXP && txpLive(txpCur) ? txpCur : null;
   if (R) txpAt('go', R);
   if (motionReduced()){ if (R) R.kind = 'reduced'; txTimed(fn, opts)(); if (R) txpFrame(R, 'raf1', true); return; }
+  // (the prototype engine, ?engine=flip: no snapshot; 35-flip.js)
+  if (flipFor(kind, opts)){
+    txLast = performance.now();
+    if (R){ txpAt('guard', R); R.kind = 'flip'; R.level = 'flip'; R.why = ''; R.tier = 'morph'; }
+    flipStart(kind, fn, opts, R, opts.tb ? tbShiftBegin() : null);
+    if (R) txpFrame(R, 'raf1', true);
+    return;
+  }
+  flipCut();
   const t = performance.now(), g = opts.still || txGuards(kind, opts, t), log = txDbg(kind, g, opts, t);
   if (R){ txpAt('guard', R); R.kind = g.none ? 'none' : g.kind; R.level = g.none ? (g.enter ? 'fade only' : 'instant') : g.opts.plain ? 'plain' : g.opts.lite ? 'lite' : 'full'; R.why = g.why.join(', '); R.tier = vxTier(); }
   txLast = t;
