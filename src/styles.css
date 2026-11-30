@@ -2591,6 +2591,38 @@ button.bd-cxkey:hover{border-color:var(--ink);background:var(--cx-plate-hover,va
   .bd-slot-head{position:static;margin-bottom:6px}
   .bd-cxnote{-webkit-line-clamp:1;line-clamp:1}
 }
+/* The slider's track as the week in small (bdLayoutMap): a strip --mmh tall (in rem, so it
+   grows with the text size) of one cell per slot, each slot's sessions as bars in a row per
+   stream (.bd-mm1: stacked ticks, where rows would be under 3px). The range input lies over
+   it and takes every press; the thumb drawn is a frame round the slot's cell (at least the
+   native thumb's width), standing at --bd-f as before, so it glides with the bubble; under
+   the strip a hairline fills to it. Forced colours keep the plain ruled track. */
+#buildDialog{--mmh:2.5rem}
+@media (max-width:720px){#buildDialog{--mmh:1.875rem}}
+@media (max-height:520px){#buildDialog{--mmh:1.25rem}}
+.bd-mm{display:none}
+@media (forced-colors:none){
+  .bd-scale .bd-rail::before{content:"";position:absolute;left:0;right:0;top:3px;height:var(--mmh);box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:var(--r-tag)}
+  .bd-scale .bd-rail::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--bd-f));border-radius:var(--r-line);background:var(--accent)}
+  .bd-scale .bd-rail{background:linear-gradient(var(--field-line),var(--field-line)) 0 calc(100% - .5px) / 100% 1px no-repeat}
+  .bd-mm{display:block;position:absolute;z-index:0;left:calc(var(--thumb) / 2);right:calc(var(--thumb) / 2);top:9px;height:calc(var(--mmh) - 8px);pointer-events:none}
+  .bd-scale .bd-range{position:relative;z-index:1;height:calc(var(--mmh) + 9px)}
+  .bd-scale .bd-range::-webkit-slider-runnable-track{height:100%;background:none}
+  .bd-scale .bd-range::-moz-range-track{height:100%;background:none}
+  .bd-scale .bd-range::-webkit-slider-thumb{margin-top:0;height:100%}
+  .bd-scale .bd-thumb{z-index:2;top:0;margin:0;height:calc(var(--mmh) + 6px);left:calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--bd-f));width:max(var(--thumb),(100% - var(--thumb)) / var(--bd-n1,1) + 4px);translate:-50% 0;border:2px solid var(--accent);border-radius:var(--r-tag);background:color-mix(in srgb,var(--accent) 10%,transparent);box-shadow:0 0 0 1px var(--surface-2),inset 0 0 0 1px color-mix(in srgb,var(--card) 70%,transparent)}
+  .bd-mc{position:absolute;top:0;bottom:0;margin:0 1px}
+  .bd-mc>i{position:absolute;height:max(1px,calc(100% / var(--rows) - 1px));min-width:2px;border-radius:1px;background:var(--c);opacity:.32;transition:opacity calc(.1s * var(--mo)) ease}
+  .bd-mm1 .bd-mc>i{--p:min(100% / var(--n),4px);top:calc(50% + (var(--k) - var(--n) / 2) * var(--p));height:max(1px,calc(var(--p) - 1px))}
+  .bd-mc.cur>i{opacity:.62}
+  .bd-mc>i.on{opacity:1;box-shadow:0 0 0 1px var(--card)}
+  /* the first slot of a day: a rule in the gap before it, standing past the strip */
+  .bd-mc.day::before{content:"";position:absolute;left:-2.5px;top:-9px;bottom:-4px;width:1.5px;background:var(--day-rule,var(--ink-2))}
+  /* a clash: a fringe along the cell's top edge, as on the calendars' bars; a possible clash: a dashed one */
+  .bd-mc.cx::after,.bd-mc.sx::after{content:"";position:absolute;left:0;right:0;top:-5px;height:4px;border-radius:0;background:var(--cx-gap,transparent) repeating-linear-gradient(90deg,var(--cx-line,var(--warn-ink)) 0 1px,var(--cx-gap,transparent) 1px 3px)}
+  .bd-mc.sx::after{height:3px;box-sizing:border-box;background:var(--card);border:1px dashed var(--cxs-line,var(--ink-2))}
+}
+@media (forced-colors:none) and (prefers-reduced-motion:reduce){.bd-mc>i{transition:none}}
 /* the other dialogs on touch: 40px targets whatever the width */
 @media (pointer:coarse){
   .toggle.dlg-x{width:40px;height:40px}

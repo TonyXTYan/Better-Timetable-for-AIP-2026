@@ -2717,6 +2717,38 @@ button.bd-cxkey:hover{border-color:var(--ink);background:var(--cx-plate-hover,va
   .bd-slot-head{position:static;margin-bottom:6px}
   .bd-cxnote{-webkit-line-clamp:1;line-clamp:1}
 }
+/* The slider's track as the week in small (bdLayoutMap): a strip --mmh tall (in rem, so it
+   grows with the text size) of one cell per slot, each slot's sessions as bars in a row per
+   stream (.bd-mm1: stacked ticks, where rows would be under 3px). The range input lies over
+   it and takes every press; the thumb drawn is a frame round the slot's cell (at least the
+   native thumb's width), standing at --bd-f as before, so it glides with the bubble; under
+   the strip a hairline fills to it. Forced colours keep the plain ruled track. */
+#buildDialog{--mmh:2.5rem}
+@media (max-width:720px){#buildDialog{--mmh:1.875rem}}
+@media (max-height:520px){#buildDialog{--mmh:1.25rem}}
+.bd-mm{display:none}
+@media (forced-colors:none){
+  .bd-scale .bd-rail::before{content:"";position:absolute;left:0;right:0;top:3px;height:var(--mmh);box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:var(--r-tag)}
+  .bd-scale .bd-rail::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--bd-f));border-radius:var(--r-line);background:var(--accent)}
+  .bd-scale .bd-rail{background:linear-gradient(var(--field-line),var(--field-line)) 0 calc(100% - .5px) / 100% 1px no-repeat}
+  .bd-mm{display:block;position:absolute;z-index:0;left:calc(var(--thumb) / 2);right:calc(var(--thumb) / 2);top:9px;height:calc(var(--mmh) - 8px);pointer-events:none}
+  .bd-scale .bd-range{position:relative;z-index:1;height:calc(var(--mmh) + 9px)}
+  .bd-scale .bd-range::-webkit-slider-runnable-track{height:100%;background:none}
+  .bd-scale .bd-range::-moz-range-track{height:100%;background:none}
+  .bd-scale .bd-range::-webkit-slider-thumb{margin-top:0;height:100%}
+  .bd-scale .bd-thumb{z-index:2;top:0;margin:0;height:calc(var(--mmh) + 6px);left:calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--bd-f));width:max(var(--thumb),(100% - var(--thumb)) / var(--bd-n1,1) + 4px);translate:-50% 0;border:2px solid var(--accent);border-radius:var(--r-tag);background:color-mix(in srgb,var(--accent) 10%,transparent);box-shadow:0 0 0 1px var(--surface-2),inset 0 0 0 1px color-mix(in srgb,var(--card) 70%,transparent)}
+  .bd-mc{position:absolute;top:0;bottom:0;margin:0 1px}
+  .bd-mc>i{position:absolute;height:max(1px,calc(100% / var(--rows) - 1px));min-width:2px;border-radius:1px;background:var(--c);opacity:.32;transition:opacity calc(.1s * var(--mo)) ease}
+  .bd-mm1 .bd-mc>i{--p:min(100% / var(--n),4px);top:calc(50% + (var(--k) - var(--n) / 2) * var(--p));height:max(1px,calc(var(--p) - 1px))}
+  .bd-mc.cur>i{opacity:.62}
+  .bd-mc>i.on{opacity:1;box-shadow:0 0 0 1px var(--card)}
+  /* the first slot of a day: a rule in the gap before it, standing past the strip */
+  .bd-mc.day::before{content:"";position:absolute;left:-2.5px;top:-9px;bottom:-4px;width:1.5px;background:var(--day-rule,var(--ink-2))}
+  /* a clash: a fringe along the cell's top edge, as on the calendars' bars; a possible clash: a dashed one */
+  .bd-mc.cx::after,.bd-mc.sx::after{content:"";position:absolute;left:0;right:0;top:-5px;height:4px;border-radius:0;background:var(--cx-gap,transparent) repeating-linear-gradient(90deg,var(--cx-line,var(--warn-ink)) 0 1px,var(--cx-gap,transparent) 1px 3px)}
+  .bd-mc.sx::after{height:3px;box-sizing:border-box;background:var(--card);border:1px dashed var(--cxs-line,var(--ink-2))}
+}
+@media (forced-colors:none) and (prefers-reduced-motion:reduce){.bd-mc>i{transition:none}}
 /* the other dialogs on touch: 40px targets whatever the width */
 @media (pointer:coarse){
   .toggle.dlg-x{width:40px;height:40px}
@@ -3799,7 +3831,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
     </div>
     <div class="bd-scale" id="bdScale">
       <div class="bd-bubble-row" aria-hidden="true"><span class="bd-bubble" id="bdBubble"></span></div>
-      <div class="bd-rail"><input type="range" class="bd-range" id="bdRange" min="0" max="0" step="1" value="0" aria-label="Time slot" autofocus><span class="bd-thumb" aria-hidden="true"></span></div>
+      <div class="bd-rail"><div class="bd-mm" id="bdMm" aria-hidden="true"></div><input type="range" class="bd-range" id="bdRange" min="0" max="0" step="1" value="0" aria-label="Time slot" autofocus><span class="bd-thumb" aria-hidden="true"></span></div>
       <div class="bd-ticks" id="bdTicks" aria-hidden="true"></div>
       <div class="bd-days" id="bdDays"></div>
       <div class="bd-times" id="bdTimes" aria-hidden="true"></div>
@@ -12594,6 +12626,7 @@ function bdPaintChecks(){
   paintStarCount();
   const cx = bdClashes(), sx = bdClashes.soft, range = bdEl('bdRange');
   [...bdEl('bdTicks').children].forEach((tick, i) => { tick.classList.toggle('has', bdSlotItems(bd.slots[i]).length > 0); tick.classList.toggle('cx', cx.has(i)); tick.classList.toggle('sx', !cx.has(i) && sx.has(i)); });
+  bdPaintMap(cx, sx);
   const vt = (range.getAttribute('aria-valuetext') || '').replace(/, this slot has a (possible )?clash$/, '');
   range.setAttribute('aria-valuetext', vt + (!bd.done && cx.has(bd.i) ? ', this slot has a clash' : !bd.done && sx.has(bd.i) ? ', this slot has a possible clash' : ''));
   if (bd.done) return;
@@ -12699,6 +12732,53 @@ function bdLayoutScale(){
   bdPlace(bdEl('bdDays'), firsts, true);
   bdPlace(bdEl('bdTimes'), bd.slots.map((sl, i) => i), false);
   bdEl('bdRange').max = Math.max(0, bd.slots.length - 1);
+  bdLayoutMap(firsts);
+}
+// The slider's track is the week in small: each slot a cell of equal width centred on its
+// step (as the scale is: a drag still steps slot by slot), its sessions drawn in it as thin
+// bars in one row per stream, in the stream's colour and placed by time within the slot,
+// so one stream reads along the week as in the Horizontal view's minimap. Where the rows
+// would be too thin to tell apart (a phone, a short window), each cell stacks its sessions
+// instead, one thin tick each in stream order, centred: a compact row of ticks. Saved ones show in full and the rest
+// faded, a clash or a possible clash marks the cell, and a rule parts the days. Drawn as
+// a few spans per slot, under the range input, which takes every press: a click on a bar
+// is a click on the track at that slot. bdPaintChecks only toggles classes on them.
+const BD_MM_CATS = HZ_GROUPS.flatMap(g => g.cats);
+function bdLayoutMap(firsts){
+  const mm = bdEl('bdMm'), n = bd.slots.length, step = n > 1 ? 100 / (n - 1) : 100;
+  const cats = BD_MM_CATS.filter(c => bd.slots.some(sl => bdSessions(sl).some(s => s.cat === c)));
+  const R = Math.max(1, cats.length), one = mm.clientHeight / R < 3;
+  mm.classList.toggle('bd-mm1', one);
+  mm.style.setProperty('--rows', R);
+  bdEl('bdScale').style.setProperty('--bd-n1', Math.max(1, n - 1));
+  const lists = bd.slots.map(sl => bdSessions(sl).sort((a, b) => BD_MM_CATS.indexOf(a.cat) - BD_MM_CATS.indexOf(b.cat) || a.start.localeCompare(b.start)));
+  let html = '';
+  lists.forEach((ss, i) => {
+    const t0 = Math.min(...ss.map(s => toMin(s.start))), t1 = Math.max(...ss.map(s => toMin(s.end))), span = Math.max(1, t1 - t0);
+    const l = ((i - .5) * step).toFixed(3), r = (100 - (i + .5) * step).toFixed(3);
+    html += `<span class="bd-mc${firsts.includes(i) && i ? ' day' : ''}" style="left:max(${l}%,var(--thumb) / -2);right:max(${r}%,var(--thumb) / -2)">`
+      + ss.map((s, k) => {
+        const a = (toMin(s.start) - t0) / span, w = Math.max(0, toMin(s.end) - toMin(s.start)) / span;
+        const y = one ? `--k:${k};--n:${ss.length}` : `top:${(cats.indexOf(s.cat) / R * 100).toFixed(2)}%`;
+        return `<i style="--c:${CAT_COLORS[s.cat][0]};left:${(a * 100).toFixed(2)}%;width:${(w * 100).toFixed(2)}%;${y}"></i>`;
+      }).join('') + '</span>';
+  });
+  mm.innerHTML = html;
+  bd.mm = [...mm.children].map((cell, i) => ({ cell, bars: [...cell.children], ss: lists[i] }));
+}
+function bdPaintMap(cx, sx){
+  (bd.mm || []).forEach(({ cell, bars, ss }, i) => {
+    let any = false;
+    ss.forEach((s, k) => {
+      const on = state.starred.has(s.id) || s.talks.some(t => state.starred.has(t.id));
+      any ||= on;
+      bars[k].classList.toggle('on', on);
+    });
+    cell.classList.toggle('has', any);
+    cell.classList.toggle('cx', cx.has(i));
+    cell.classList.toggle('sx', !cx.has(i) && sx.has(i));
+    cell.classList.toggle('cur', !bd.done && i === bd.i);
+  });
 }
 const BD_CHEV = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // (glide: how the thumb gets there, as bdThumbTo takes it; at once without)
@@ -13084,7 +13164,9 @@ function bdAnnounce(){
 bdEl('bdRange').addEventListener('pointerdown', e => {
   const r = e.currentTarget, box = r.getBoundingClientRect(), cs = getComputedStyle(r), th = parseFloat(cs.getPropertyValue('--thumb')) || 14;
   const f = parseFloat(cs.getPropertyValue('--bd-f')), x = box.left + th / 2 + (box.width - th) * (f >= 0 ? f : bdFrac(bd.i));   // (where it shows, mid-glide too)
-  bd.press = { jump: Math.abs(e.clientX - x) > th / 2 + (e.pointerType === 'mouse' ? 3 : 12), n: 0, dragged: false };
+  // (on the thumb drawn: the frame round the slot on the week's strip, wider than the native one)
+  const half = Math.max(th, r.parentElement.querySelector('.bd-thumb').offsetWidth) / 2;
+  bd.press = { jump: Math.abs(e.clientX - x) > half + (e.pointerType === 'mouse' ? 3 : 12), n: 0, dragged: false };
 });
 bdEl('bdRange').addEventListener('keydown', e => {
   bd.press = null;   // (a press that never ended)
