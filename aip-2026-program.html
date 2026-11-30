@@ -8054,29 +8054,54 @@ function flipFor(kind, o){
 // (most ghosts at once: the old items on the screen, nearest first)
 const FLIP_GHOSTS = () => PHONE_MQ.matches ? 60 : 160;
 let flipCur = null;
-// The press: the old view starts fading on the compositor in the press's own frame, so the
-// view answers at once while the change waits for the pressed frame and redraws (the main
-// thread busy meanwhile, the compositor going on). Ease-in: hardly any change for a fast
-// redraw. The change itself (flipStart) takes it over from the opacity it has reached: its
-// ghosts and its new view start from there. (Never left on: ended by the change, by
-// flipCut, or after 1.5s by itself.)
-let flipPre = null;
-function flipPress(){
-  const main = document.getElementById('main');
-  if (flipPre) flipPre.cancel();
-  if (!main.animate || motionReduced()) return;
-  const a = flipPre = main.animate([{ opacity: 1 }, { opacity: FLIP_PRE_TO }], { duration: 260 * motionK(), easing: 'cubic-bezier(.5,0,1,1)', fill: 'forwards' });
-  setTimeout(() => { if (flipPre === a){ a.cancel(); flipPre = null; } }, 1500 * motionK() + 500);
-}
-const FLIP_PRE_TO = .55;
-// (the press's fade, taken over by the change; the opacity it shows when the change's own
-// animations start (its value on the main thread, the compositor's within a frame), 1 with none)
-function flipPreTake(){ const a = flipPre; flipPre = null; return a; }
-const flipPreAt = a => { if (!a) return 1; const o = +getComputedStyle(document.getElementById('main')).opacity; return isFinite(o) ? o : 1; };
+// Its timing at Normal speed (x motionK: Fast, Slow; reduced motion is Instant): an item's
+// move 300ms (List <-> Calendar 450ms), 1.5x the view transitions' (MX_MS, TX_DAY_MS),
+// on a gentle ease-in-out that shows the travel (the owner: too quick to be useful); the
+// old looks fade over the first 40%, the new page under them over the first half; a day
+// tab's slide 280ms. The switch's highlight (200ms) and the toolbar's glide (MX_MS) answer
+// the press and keep their own, shorter timing: the control first, then the view.
+const FLIP_MS = 300, FLIP_LAY_MS = 450, FLIP_SLIDE_MS = 280, FLIP_EASE = 'cubic-bezier(.42,0,.2,1)';
 // the items of a view near the screen: all (by key) and the outermost (a talk inside its
 // session's card or bar goes with it)
+// (a list: only its time blocks near the screen are looked at, found by a binary search of
+// the blocks by their rects (in page order), not a search of the whole list (21,000 nodes
+// for the full week; the new list's scan cost 35-240ms at 4x), and given to mxScan as its
+// block index for the call (mxBlockIdx, the same keys))
+function flipListIdx(){
+  if (state.layout !== 'list' || state.scope === 'participants') return null;
+  const ag = state.scope === 'agenda', root = document.getElementById(ag ? 'builderList' : 'agenda');
+  if (!root || root.hidden || !root.isConnected) return null;
+  const bs = root.getElementsByClassName(ag ? 'ag-row' : 'block'), n = bs.length, vh = innerHeight, M = vh * 1.5 + 300;
+  // (a hidden block has no box: the next one that has, for the search)
+  const rect = i => { for (let j = i; j < n && j < i + 40; j++){ const r = bs[j].getBoundingClientRect(); if (r.height) return r; } return null; };
+  let lo = 0, hi = n;
+  while (lo < hi){ const mid = (lo + hi) >> 1, r = rect(mid); if (r && r.bottom < -M) lo = mid + 1; else hi = mid; }
+  const blocks = [], marks = [], dayOf = i => DATA.days[+i] && DATA.days[+i].date, sk = mxSafe;
+  for (let i = lo; i < n; i++){
+    const b = bs[i], r = b.getBoundingClientRect();
+    if (r.height && r.top > vh + M) break;
+    const items = [];
+    if (ag){
+      const k = b.dataset.tid ? sk('t-' + b.dataset.tid) : b.dataset.sid ? sk('s-' + b.dataset.sid) : null;
+      if (k) items.push([b, k]);
+      for (const li of b.querySelectorAll('li[data-tid]')) items.push([li, sk('t-' + li.dataset.tid)]);
+    } else for (const el of b.querySelectorAll('.card[data-sid], .talk[data-tid]')) items.push([el, el.dataset.tid ? sk('t-' + el.dataset.tid) : sk('s-' + el.dataset.sid)]);
+    blocks.push({ b, items });
+    const t = b.querySelector(ag ? '.ag-t0' : '.block-time');
+    if (t && b.dataset.start && t.textContent.trim()){ const m = toMin(b.dataset.start); marks.push({ b, el: t, u: 'm-' + m, d: 'm-' + b.dataset.date + '-' + m }); }
+  }
+  for (const el of root.getElementsByClassName('day-head')){
+    const btn = el.querySelector('[data-goprogram], [data-focusday]'), dt = btn && dayOf(btn.dataset.goprogram ?? btn.dataset.focusday);
+    if (dt) marks.push({ b: null, el, u: 'd-' + dt, d: 'd-' + dt });
+  }
+  return { gen: listIdxGen, root, blocks, marks };
+}
 function flipScan(keep, marks){
-  const m = mxScan(false, keep, null, false, null, false, marks), all = new Map(), top = new Map();
+  const idx = flipListIdx(), was = mxBlockIdx;
+  let m;
+  if (idx){ mxBlockIdx = idx; try { m = mxScan(false, keep, null, false, null, false, marks); } finally { mxBlockIdx = was; } }
+  else m = mxScan(false, keep, null, false, null, false, marks);
+  const all = new Map(), top = new Map();
   for (const [k, it] of m) if (it.kind === 'item' || it.kind === 'mark') all.set(k, it);
   for (const [k, it] of all){
     const p = it.p && all.get(it.p);
@@ -8114,7 +8139,7 @@ function flipGhost(it, chain){
 function flipStart(kind, fn, opts, R, tb){
   const k = motionK(), main = document.getElementById('main'), root = document.documentElement;
   const t0 = performance.now(), slide = kind === 'fwd' || kind === 'back';
-  const marks = kind === 'lay' ? true : opts.marks ? 'dated' : false, pre = flipPreTake();
+  const marks = kind === 'lay' ? true : opts.marks ? 'dated' : false;
   // ---- reads: the old view (where its items show now, mid-move included)
   const old = slide ? null : flipScan(null, marks);
   // ---- an earlier one still moving ends here, its ghosts gone
@@ -8153,12 +8178,12 @@ function flipStart(kind, fn, opts, R, tb){
     const tn = performance.now();
     // ---- reads: the new view
     const now = slide ? null : flipScan(new Set(old.all.keys()), marks);
-    const vh = innerHeight, o0 = flipPreAt(pre);
+    const vh = innerHeight, o0 = 1;
     // ---- writes: blocks drawn whole while their items move (a list's time blocks clip
     // what they hold, content-visibility), the ghosts on the page, the animations
     const live = [], shown = [], moved = [];
     const show = el => { const b = el.closest('.block, .ag-row'); if (b && !b.style.contentVisibility){ b.style.contentVisibility = 'visible'; shown.push(b); } };
-    const MS = (kind === 'lay' ? TX_DAY_MS : MX_MS) * k, FADE = Math.min(MS, 120 * k);
+    const MS = (kind === 'lay' ? FLIP_LAY_MS : FLIP_MS) * k, FADE = MS * .4;
     const px = x => x.toFixed(1) + 'px', ins = (r, b) => `inset(0px ${px(Math.max(0, r))} ${px(Math.max(0, b))} 0px)`, NO = 'inset(0px 0px 0px 0px)';
     const plan = [];
     let pairs = 0, rises = 0, fades = 0;
@@ -8170,7 +8195,7 @@ function flipStart(kind, fn, opts, R, tb){
           const dx = o.r.left - n.r.left, dy = o.r.top - n.r.top, cw = n.r.width - o.r.width, ch = n.r.height - o.r.height;
           // (off the screen at both ends: nothing to see)
           if ((o.d > 0 && n.d > 0) || (Math.abs(dx) < .5 && Math.abs(dy) < .5 && Math.abs(cw) < .5 && Math.abs(ch) < .5)) continue;
-          plan.push(() => { show(n.el); moved.push(n.el); live.push(n.el.animate([{ translate: `${px(dx)} ${px(dy)}`, clipPath: ins(cw, ch) }, { translate: '0px 0px', clipPath: NO }], { duration: MS, easing: EASE_EM })); });
+          plan.push(() => { show(n.el); moved.push(n.el); live.push(n.el.animate([{ translate: `${px(dx)} ${px(dy)}`, clipPath: ins(cw, ch) }, { translate: '0px 0px', clipPath: NO }], { duration: MS, easing: FLIP_EASE })); });
           pairs++;
         } else if (n.d === 0 && n.kind === 'item'){
           const i = ri++, h = Math.min(32, n.r.height * .25 + 12);
@@ -8182,10 +8207,10 @@ function flipStart(kind, fn, opts, R, tb){
         const n = now.all.get(key);
         if (n && !(n.d > 0 && it.d > 0)){
           const dx = n.r.left - it.r.left, dy = n.r.top - it.r.top;
-          live.push(g.animate([{ translate: '0px 0px', clipPath: NO }, { translate: `${px(dx)} ${px(dy)}`, clipPath: ins(it.r.width - n.r.width, it.r.height - n.r.height) }], { duration: MS, easing: EASE_EM, fill: 'forwards' }));
+          live.push(g.animate([{ translate: '0px 0px', clipPath: NO }, { translate: `${px(dx)} ${px(dy)}`, clipPath: ins(it.r.width - n.r.width, it.r.height - n.r.height) }], { duration: MS, easing: FLIP_EASE, fill: 'forwards' }));
           live.push(g.animate([{ opacity: o0 }, { opacity: 0 }], { duration: FADE, easing: 'linear', fill: 'forwards' }));
         } else {
-          live.push(g.animate([{ opacity: o0 }, { opacity: 0 }], { duration: MO_S * k, easing: EASE, fill: 'forwards' }));
+          live.push(g.animate([{ opacity: o0 }, { opacity: 0 }], { duration: FADE, easing: EASE, fill: 'forwards' }));
           fades++;
         }
       }
@@ -8195,9 +8220,8 @@ function flipStart(kind, fn, opts, R, tb){
     if (ghosts.size) document.body.append(chain.root);
     for (const f of plan) f();
     // (the page under it all: the old one's ghosts over the new one coming in)
-    live.push(slide ? main.animate([{ opacity: Math.min(.25, o0), translate: `${kind === 'fwd' ? 24 : -24}px 0px` }, { opacity: 1, translate: '0px 0px' }], { duration: MO_L * k, easing: EASE })
-      : main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: Math.max(FADE, MO_S * k), easing: EASE }));
-    if (pre) pre.cancel();
+    live.push(slide ? main.animate([{ opacity: Math.min(.25, o0), translate: `${kind === 'fwd' ? 24 : -24}px 0px` }, { opacity: 1, translate: '0px 0px' }], { duration: FLIP_SLIDE_MS * k, easing: EASE })
+      : main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MS * .5, easing: EASE }));
     root.dataset.flip = kind;
     const stat = { kind, pairs, rises, fades, ghosts: ghosts.size, items: pairs + rises + ghosts.size, redraw: Math.round(redraw), old: R ? Math.round(R.d.old) : undefined };
     window.__flipStat = stat;
@@ -8221,7 +8245,7 @@ function flipStart(kind, fn, opts, R, tb){
   if (out && typeof out.then === 'function') out.then(finish, finish); else finish();
 }
 // (anything else that changes the view ends one still moving)
-function flipCut(){ if (flipCur) flipCur.end(); if (flipPre){ flipPre.cancel(); flipPre = null; } }
+function flipCut(){ if (flipCur) flipCur.end(); }
 
 // The pressed control (opts.press) shows its new state in the very next frame: the
 // change itself (redraw, snapshot, measuring) starts once that frame is painted.
@@ -8250,8 +8274,6 @@ function withTransition(kind, fn, from, opts = {}){
     const o = { ...opts, press: null, pressEl: opts.press }, freeze = txFreezes(kind, o), first = freeze ? 0 : txSlideFirst(o, opts.press, kind);
     const go = () => { txPre(o); txStart(kind, fn, from, o); }, run = txTimed(fn, o), now = () => { txPre(o); run(); };
     if (R) R.freezes = freeze;
-    // (the prototype engine: the old view starts going at the press, flipPress)
-    if (!freeze && flipFor(kind, o)) flipPress();
     txPending(opts.press, go, now, freeze, first > 0);
     return;
   }
