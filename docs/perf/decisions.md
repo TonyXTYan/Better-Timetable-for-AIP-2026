@@ -46,6 +46,14 @@ Nothing here has gone to `main` or the live site.
    card's details threw `el.click is not a function`, because the click landed on the button's
    SVG icon. Undo: the redirect handler near the end of `src/js/32-transitions.js`.
 
+10. **The intermittent "possible clashes off survives reload" failure was a test race, not a
+    page bug** (dev, 511fc59). Under heavy load, Chromium can start the reloaded page before a
+    localStorage write made just before the reload has reached the browser's store. The page
+    writes once and never writes the old value back. The test now waits for the write to be
+    committed (a `storage` event in a second tab) before reloading: 20/20 under load. Real
+    users would need to reload within milliseconds of tapping the toggle on a starved machine,
+    and even then the toggle only falls back to its default.
+
 8. **A chaos tester** (`tools/perf/chaos.js`) is run after engine changes and before a preview
    is updated. It presses every control at random with realistic input and reports frame rate,
    long frames, highlight and card reversals, stuck states and errors. Being built.
