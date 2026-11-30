@@ -169,8 +169,12 @@ const FLIP_LOOK = ['display', 'flex-direction', 'flex-wrap', 'align-items', 'jus
   ...['top', 'right', 'bottom', 'left'].flatMap(s => ['border-' + s + '-width', 'border-' + s + '-style', 'border-' + s + '-color']),
   'border-top-left-radius', 'border-top-right-radius', 'border-bottom-right-radius', 'border-bottom-left-radius'];
 function flipLook(el){
+  // (cached per class and inline style within a change's scan: cards alike look alike)
+  const ck = flipLookCache && el.className + '|' + (el.getAttribute('style') || '');
+  if (ck && flipLookCache.has('L' + ck)) return flipLookCache.get('L' + ck);
   const cs = getComputedStyle(el), o = [];
   for (const p of FLIP_LOOK) o.push(p, cs.getPropertyValue(p));
+  if (ck) flipLookCache.set('L' + ck, o);
   return o;
 }
 // A ghost: the old item's clone at its old rect (absolute in its layer, which covers the
@@ -235,49 +239,55 @@ function flipUnion(rs, vw, vh){
 const flipClip = (holes, dy) => { if (!holes.length) return ''; const m = Math.max(innerWidth, innerHeight), x0 = -m, y0 = -m - Math.abs(dy), x1 = innerWidth + m, y1 = innerHeight + m + Math.abs(dy);
   return `path(evenodd, "M${x0} ${y0}H${x1}V${y1}H${x0}Z${holes.map(([l, t, r, b]) => `M${l.toFixed(1)} ${(t + dy).toFixed(1)}H${r.toFixed(1)}V${(b + dy).toFixed(1)}H${l.toFixed(1)}Z`).join('')}")`; };
 // ---- surfaces: one object changing form (List <-> Calendar, Horizontal <-> Vertical, All
-// week <-> a day). For a pair c (its old rect o, new rect n), in the ghost layer:
-// - the surface: a box of the larger width and height of the two, at the old top left,
-//   moving to the new one by translate (the compositor); its visible shape a clip, inset
-//   from that box to the old size and corner radius, then the new (Firefox and Safari: the
-//   main thread, hence the cap, FLIP_SURF); in it, the old fill and stream edge (the item's
-//   background and left border), and the new over them, fading in from 25% to 65%;
-// - the old look's text (its ghost, now with no fill or border of its own) on it, at its
-//   size, clipped with it, fading out by 35%; the new look's (a clone of the new item, as
-//   bare) fading in from 50% to 90%;
-// - the item itself hidden till the end, when it shows as the surface had become.
-const FLIP_SURF = () => PHONE_MQ.matches ? 6 : 12;
+// week <-> a day), for every pair on the screen (the owner: "all cards visible on screen").
+// All of it on the compositor, in every browser: no clip animates. For a pair (its old rect
+// o, new rect n), in the ghost layer, a wrapper at the old top left holding:
+// - the fill: a box of the old size, moved and scaled (transform, origin top left) to the
+//   new rect; in it the old fill, and the new over it fading in from 25% to 65% (a fill
+//   scales without showing it; its corner radius, a few pixels, with it);
+// - the stream edge: a strip of the old edge's width, moved, and scaled in height only, so
+//   the 3px line keeps its width as it travels; old colour, new fading in over it;
+// - the text: the old look's (its ghost, bare: no fill or border) and the new look's (a
+//   bare clone of the new item) at their own sizes, never scaled, each moved (translate)
+//   from the old top left to the new; the old fading out by 35%, the new in from 50 to 90%.
+// The item itself is hidden till the end, when it shows as all this has become. Looks are
+// read for every pair first (cached per class and inline style), then everything is built
+// in the layer before it is on the page, then animated with the rest (plan).
+const FLIP_SURF = () => Infinity;
+let flipLookCache = null;
 function flipSurface(c, g, L, live, MS){
-  const o = c.o.r, n = c.n.r, W = Math.max(o.width, n.width), H = Math.max(o.height, n.height);
-  const dx = n.left - o.left, dy = n.top - o.top, px = v => v.toFixed(1) + 'px';
-  const cs = getComputedStyle(c.n.el), gs = g.style;
-  const look = (bg, bw, bc) => `position:absolute;inset:0;background:${bg || 'transparent'};border-left:${bw || '0px'} solid ${bc || 'transparent'};box-sizing:border-box`;
-  const rOld = parseFloat(gs.getPropertyValue('border-top-left-radius')) || 0, rNew = parseFloat(cs.borderTopLeftRadius) || 0;
-  const bNew = look(cs.backgroundColor, cs.borderLeftWidth, cs.borderLeftColor);
-  // (the new text: a bare clone of the new item (its looks read now, flipGhost))
+  const o = c.o.r, n = c.n.r, dx = n.left - o.left, dy = n.top - o.top, px = v => v.toFixed(2) + 'px';
+  const gs = g.style, ck = c.n.el.className + '|' + (c.n.el.getAttribute('style') || '');
+  let nl = flipLookCache && flipLookCache.get(ck);
+  if (!nl){ const cs = getComputedStyle(c.n.el); nl = { bg: cs.backgroundColor, bw: cs.borderLeftWidth, bc: cs.borderLeftColor, r: cs.borderTopLeftRadius }; if (flipLookCache) flipLookCache.set(ck, nl); }
+  const ol = { bg: gs.getPropertyValue('background-color'), bw: gs.getPropertyValue('border-left-width'), bc: gs.getPropertyValue('border-left-color'), r: gs.getPropertyValue('border-top-left-radius') };
   const ng = flipGhost({ el: c.n.el, r: n }, L.items);
-  const s = document.createElement('div');
-  s.className = 'flip-surface';
-  s.style.cssText = `position:absolute;left:${px(o.left)};top:${px(o.top)};width:${px(W)};height:${px(H)};pointer-events:none;overflow:hidden`;
-  const a = document.createElement('div'), b = document.createElement('div');
-  a.style.cssText = look(gs.getPropertyValue('background-color'), gs.getPropertyValue('border-left-width'), gs.getPropertyValue('border-left-color'));
-  b.style.cssText = bNew;
-  s.append(a, b);
-  L.its.prepend(s);
+  const div = css => { const d = document.createElement('div'); d.style.cssText = css; return d; };
+  const AB = 'position:absolute;left:0;top:0;';
+  const w = div(`${AB}left:${px(o.left)};top:${px(o.top)};width:0;height:0;pointer-events:none`);
+  w.className = 'flip-surface';
+  const ow = parseFloat(ol.bw) || 0, nw = parseFloat(nl.bw) || 0;
+  const box = div(`${AB}width:${px(o.width)};height:${px(o.height)};transform-origin:0 0;border-radius:${ol.r || '0px'};overflow:hidden`);
+  const f0 = div(`${AB}right:0;bottom:0;background:${ol.bg || 'transparent'}`), f1 = div(`${AB}right:0;bottom:0;background:${nl.bg || 'transparent'};opacity:0`);
+  box.append(f0, f1);
+  const ew = Math.max(ow, nw), edge = div(`${AB}width:${px(ew)};height:${px(o.height)};transform-origin:0 0;border-radius:${ol.r || '0px'} 0 0 ${ol.r || '0px'};overflow:hidden`);
+  const e0 = div(`${AB}right:0;bottom:0;background:${ow ? ol.bc : 'transparent'}`), e1 = div(`${AB}right:0;bottom:0;background:${nw ? nl.bc : 'transparent'};opacity:0`);
+  edge.append(e0, e1);
   const bare = x => { x.style.setProperty('background', 'transparent', 'important'); x.style.setProperty('border-color', 'transparent', 'important'); x.style.setProperty('box-shadow', 'none', 'important'); x.style.setProperty('outline', 'none', 'important'); };
   bare(g); bare(ng);
+  w.append(box, edge);
+  L.its.prepend(w);
   return () => {
-    const shape = (w, h, r) => `inset(0px ${px(W - w)} ${px(H - h)} 0px round ${px(r)})`;
     const opt = { duration: MS, easing: FLIP_EASE, fill: 'forwards' }, lin = { duration: MS, easing: 'linear', fill: 'forwards' };
-    const inner = (ww, hh) => [`inset(0px ${px(Math.max(0, ww - o.width))} ${px(Math.max(0, hh - o.height))} 0px round ${px(rOld)})`, `inset(0px ${px(Math.max(0, ww - n.width))} ${px(Math.max(0, hh - n.height))} 0px round ${px(rNew)})`];
-    live.push(s.animate([{ translate: '0px 0px', clipPath: shape(o.width, o.height, rOld) }, { translate: `${px(dx)} ${px(dy)}`, clipPath: shape(n.width, n.height, rNew) }], opt));
-    live.push(b.animate([{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: 1, offset: .65 }, { opacity: 1 }], lin));
-    const [g0, g1] = inner(o.width, o.height);
-    live.push(g.animate([{ translate: '0px 0px', clipPath: g0 }, { translate: `${px(dx)} ${px(dy)}`, clipPath: g1 }], opt));
+    const sx = n.width / (o.width || 1), sy = n.height / (o.height || 1);
+    live.push(box.animate([{ transform: 'translate(0px, 0px) scale(1, 1)' }, { transform: `translate(${px(dx)}, ${px(dy)}) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})` }], opt));
+    live.push(edge.animate([{ transform: 'translate(0px, 0px) scale(1, 1)' }, { transform: `translate(${px(dx)}, ${px(dy)}) scale(1, ${sy.toFixed(4)})` }], opt));
+    // (the text, each look where its ghost is (in its copied ancestors, for its rules), moved)
+    live.push(g.animate([{ translate: '0px 0px' }, { translate: `${px(dx)} ${px(dy)}` }], opt));
+    live.push(ng.animate([{ translate: `${px(-dx)} ${px(-dy)}` }, { translate: '0px 0px' }], opt));
+    const fadeIn = (x, a, b) => live.push(x.animate([{ opacity: 0 }, { opacity: 0, offset: a }, { opacity: 1, offset: b }, { opacity: 1 }], lin));
+    fadeIn(f1, .25, .65); fadeIn(e1, .25, .65); fadeIn(ng, .5, .9);
     live.push(g.animate([{ opacity: 1 }, { opacity: 0, offset: .35 }, { opacity: 0 }], lin));
-    const [n0, n1] = inner(n.width, n.height);
-    live.push(ng.animate([{ translate: `${px(-dx)} ${px(-dy)}`, clipPath: n0 }, { translate: '0px 0px', clipPath: n1 }], opt));
-    live.push(ng.animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1, offset: .9 }, { opacity: 1 }], lin));
-    // (the item itself: hidden till the end, when it shows as the surface has become)
     live.push(c.n.el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: MS, fill: 'none' }));
   };
 }
@@ -311,6 +321,7 @@ function flipStart(kind, fn, opts, R, tb){
   // the change's own end, by another change, or by an exception anywhere in it, it undoes
   // all of it; and flipCur is set through the redraw too, so the page's idle work waits)
   const S = { live: [], shown: [], off: [], L: null, done: false, judge: null, held: false, stat: null };
+  flipLookCache = new Map();
   const cur = flipCur = { end(){ flipEnd(S, cur); }, handoff(){
     const r = S.L && S.L.root;
     if (!r || !r.isConnected) return null;
@@ -353,6 +364,7 @@ function flipStart(kind, fn, opts, R, tb){
   let out;
   inVT = true;
   try { out = fn(); } finally { inVT = false; }
+  flipLookCache = new Map();   // (the new view's looks are its own)
   if (R) txpAt('fn1', R);
   void document.body.offsetHeight;
   if (R) txpAt('reflow', R);

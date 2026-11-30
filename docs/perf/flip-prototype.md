@@ -874,58 +874,79 @@ printed at the end (`tools/perf/out/chaos/*.txt`).
 **Not done:** the one-frame scroll-follow lag (Decision 16). A ghost layer in page coordinates
 would add to the page's scrollable height during a change, which risks the place keeping.
 
-## 12. One object changing form (owner: "morph shape and colour, not just position then fade")
+## 12. One object changing form (owner: "morph shape and colour, not just position then fade"; then "all cards visible on screen")
 
-For List <-> Calendar, Horizontal <-> Vertical and All week <-> a day, the 12 paired items nearest
-the middle of the screen (6 on a phone) are each carried by a **surface**, a plain div in the
-ghost layer (`flipSurface`):
-- **The box.** Its size is the larger width and height of the two looks. It sits at the old top
-  left and moves to the new one by `translate` (on the compositor). Its visible shape is a clip,
-  `inset(... round r)`, going from the old size and corner radius to the new.
-- **The colour.** Two colour layers sit in the box: the old fill with its stream edge (the item's
-  background and left border), and the new one over it, fading in between 25% and 65% of the move.
-  The 3px stream line travels with the box's left edge.
-- **The text.** Each look's text rides on the surface at its own size (never scaled), clipped with
-  it. The old text (its ghost, with no fill or border of its own) fades out by 35%; the new text
-  (a bare clone of the new item) fades in from 50% to 90%. In between, only the moving coloured
-  shape shows.
-- **The item itself.** It is hidden until the end, when it shows exactly as the surface has
-  become.
-- **The rest** move as before (translate, or a clip where the size changes, and a ghost fading
-  over the first 40%).
-- **Built before the layer goes on the page.** Its reads of the new item's looks then force no
-  style work on the page. Built after, each surface's reads forced a recalc of the 21,000-node
-  list: All week Calendar -> List at 4x stood still for 250ms.
+For List <-> Calendar, Horizontal <-> Vertical and All week <-> a day, **every paired item visible
+on screen** is carried by a surface (`flipSurface`). The default has no cap; the layer budget and
+the engine's step-down are what cut it on a slow device. Everything runs on the compositor, in all
+three browsers, and **no clip is animated**:
+- **The fill.** A box of the old size moves and scales (`transform`, origin top left) to the new
+  rect. Inside it, the old fill lies under the new, which fades in between 25% and 65% of the move.
+  A solid fill shows no sign of being scaled. Its corner radius, a few pixels, scales with it.
+- **The stream edge.** A strip of the edge's width moves and scales in height only, so the 3px line
+  keeps its width as it travels from the card's left edge to the bar's. Old colour, new fading in
+  over it.
+- **The text.** Each look's text stays at its own size and is never scaled; each moves by
+  translate. The old text (its ghost, bare: no fill or border) fades out by 35%; the new (a bare
+  clone of the new item) fades in from 50% to 90%. Mid-way only the shape shows.
+- **The item itself** is hidden until the end.
+- **Cheap to build:**
+  - Looks are read once per class and inline style (cached for each scan).
+  - Every surface is built in the layer before it is on the page, so its reads force no style work
+    there; it is animated after.
+  - The first version clipped each surface (`clip-path inset(... round r)`). That is main-thread
+    work in Firefox and Safari, and it was capped at 12. Scaling a fill instead costs nothing there.
 
-List -> Calendar (Vertical) at 0, 25, 50, 75 and 100%, every animation paused there:
+List -> Calendar (Vertical) at 25, 50 and 75%, every animation paused there:
 
 ![List to Calendar](img/surface-layv.jpg)
 
-Horizontal -> Vertical, the same way:
+Horizontal -> Vertical:
 
 ![Horizontal to Vertical](img/surface-orient.jpg)
 
-**Cost** (desktop, saved 50, ms from the press; before = section 7's run):
+**Numbers.** ms from the press, saved 50, the same run for all rows. "No surfaces" is section 7's
+run, before any surface; "now" is every visible pair on a surface.
 
-| switch | first 1x before / now | gap 1x | first 4x before / now | gap 4x | frame p95 1x before / now |
-|---|---|---|---|---|---|
-| layout-day list→cal | 143 / 153 | 52 / 56 | 420 / 403 | 84 / 68 | 38 / 45 |
-| layout-day cal→list | 140 / 146 | 61 / 51 | 433 / 406 | 72 / 68 | 41 / 43 |
-| layout-week list→cal | 169 / 205 | 49 / 66 | 548 / 542 | 95 / 91 | 44 / 59 |
-| layout-week cal→list | 189 / 180 | 70 / 74 | 506 / 571 | 104 / 108 | 51 / 61 |
+| config | switch | first: no surfaces / now | gap: no surfaces / now | frame p95: no surfaces / now |
+|---|---|---|---|---|
+| d1280 1x | layout-day list→cal / cal→list | 143/140 → 163/138 | 52/61 → 78/64 | 38/41 → 37/35 |
+| d1280 1x | layout-week | 169/189 → 169/202 | 49/70 → 49/45 | 44/51 → 39/36 |
+| d1280 1x | orient | 119/107 → 112/114 | 49/43 → 44/51 | 36/36 → 33/37 |
+| d1280 4x | layout-day | 420/433 → 401/371 | 84/72 → 66/74 | — |
+| d1280 4x | layout-week | 548/506 → 606/540 | 95/104 → 138/94 | — |
+| d1280 4x | orient | 237/336 → 277/286 | 80/77 → 62/62 | — |
 
-- The surfaces cost up to ~35ms of first motion at 1x on All week List -> Calendar, and about
-  10ms of frame p95 in this software compositor: their clips are drawn on the CPU here.
-- First motion and stand-still at 4x are unchanged.
-- The cap: 24 surfaces doubled All week's stand-still at 4x (212-250ms); 12 keeps it at 91-108.
-- In Firefox and Safari the clips run on the main thread, which is what the cap bounds. Measure
-  there on real hardware (section 10).
+Phone 390, no surfaces → now:
+
+| config | switch | first | gap |
+|---|---|---|---|
+| p390 1x | layout-day | 138/153 | 47/67 |
+| p390 1x | layout-week | 174/163 | 39/55 |
+| p390 4x | layout-day | 348/507 → 408/491 | 52/83 → 88/126 |
+| p390 4x | layout-week | 492/555 → 640/645 | 73/122 → 187/191 |
+
+- On the desktop, surfaces on every visible card cost about what the moves cost before. Frame p95
+  is the same or better than before surfaces.
+- The phone at 4x is the expensive case: All week List <-> Calendar's longest stand-still grows to
+  ~190ms.
+- The safety net covers that: the layer budget cuts the surfaces with the other layers after two
+  janky changes, and the step-down goes to Fade if the engine's added stand-still is over 180ms
+  twice in three.
 
 **Checks:**
-- cardjit List <-> Calendar (Horizontal, list) and Horizontal <-> Vertical: 0 reversals.
-- chaos seed 11: d1280 80 reversals (28 clean), 0 errors, 0 invariant failures. p390 71 (2 clean),
-  0 errors, 0 invariant failures.
-- xbrowser Chromium: 24/24.
+- cardjit, List <-> Calendar (Horizontal and list) and Horizontal <-> Vertical (Horizontal and
+  Vertical): 0 reversals.
+- chaos, 150 steps each, no page errors:
+
+  | run | card reversals (clean presses) | invariant failures |
+  |---|---|---|
+  | d1280 seed 11 | 82 (27) | 0 |
+  | d1280 seed 12 | 47 (3) | 0 |
+  | p390 seed 11 | 70 (1) | 0 |
+  | p390 seed 12 | 71 (1) | 1 (the same with vt) |
+
+- xbrowser, Chromium locally: 24/24.
 
 ## Decisions
 
@@ -1005,8 +1026,9 @@ Each entry gives what was decided, why, the numbers, and how to reverse it.
     section 11, item 4).
 19. **Engine tests run against a generated copy of the page** (`AIP_ENGINE`), not through test
     hooks in the page beyond one global read (`window.__AIP_ENGINE`).
-20. **Surfaces for the 12 nearest pairs (phone 6)**, the rest moving as before. The cap bounds
-    main-thread clip work in Firefox and Safari, and Chromium's software path. Reverse:
-    `FLIP_SURF` (0 turns them off).
+20. **Surfaces for every visible paired card, by transform and opacity only** (a scaled fill, an
+    edge scaled in height, text translated). The cap and the per-surface clip of the first version
+    are gone. Slow devices are left to the layer budget and the step-down.
+    - Reverse: `FLIP_SURF` returns the cap (0 turns surfaces off).
 21. **Text is never scaled.** Each look's text cross-fades at its own size on the morphing box,
     with a short gap mid-way (35% to 50%) where only the shape shows.
