@@ -3637,10 +3637,6 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
       </div>
     </div>
   </div>
-  <div class="undo-bar" id="undoBar" hidden>
-    <span id="undoMsg" role="status"></span>
-    <span class="undo-actions"><button type="button" class="toggle" id="undoBtn" aria-describedby="undoMsg" title="Undo (Ctrl+Z)">Undo</button><button type="button" class="toggle" id="undoDismiss" aria-label="Dismiss">&#10005;</button></span>
-  </div>
   <div class="clash-box" id="clashBox" hidden></div>
   <p class="export-status" id="exportStatus" role="status"></p>
   <div class="ics-note" id="copyNote" hidden>
@@ -3675,11 +3671,17 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
     <div id="peopleList"></div>
     <nav class="pp-rail" id="ppRail" aria-label="Jump to a letter" hidden><div class="pp-rail-in"><ol class="pp-letters" id="ppLetters"></ol><div class="pp-panel" id="ppPanel" hidden></div></div></nav>
   </div>
-  <div class="pp-bubble" id="ppBubble" aria-hidden="true" hidden></div>
 </section>
 <div id="agenda" class="agenda"></div>
 <div class="empty-note" id="emptyNote">Nothing matches your search or filters. Try clearing them or browsing another day.</div>
 </main>
+<!-- (fixed to the screen: outside <main>, so a motion of the view (a transform or opacity on
+     #main) never becomes their containing block) -->
+<div class="undo-bar" id="undoBar" hidden>
+  <span id="undoMsg" role="status"></span>
+  <span class="undo-actions"><button type="button" class="toggle" id="undoBtn" aria-describedby="undoMsg" title="Undo (Ctrl+Z)">Undo</button><button type="button" class="toggle" id="undoDismiss" aria-label="Dismiss">&#10005;</button></span>
+</div>
+<div class="pp-bubble" id="ppBubble" aria-hidden="true" hidden></div>
 
 <dialog id="eventDialog" aria-labelledby="eventTitle">
   <form method="dialog"><button class="toggle dlg-x" aria-label="Close" title="Close" autofocus><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9l-9 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></form>
@@ -8090,11 +8092,15 @@ function flipListIdx(){
   // (a hidden block has no box: the next one that has, for the search)
   const rect = i => { for (let j = i; j < n && j < i + 40; j++){ const r = bs[j].getBoundingClientRect(); if (r.height) return r; } return null; };
   let lo = 0, hi = n;
-  while (lo < hi){ const mid = (lo + hi) >> 1, r = rect(mid); if (r && r.bottom < -M) lo = mid + 1; else hi = mid; }
+  // (a block with no box is judged by the next one that has; none within 40: by the block
+  // count, as all above, so the search moves on rather than back to the top)
+  while (lo < hi){ const mid = (lo + hi) >> 1, r = rect(mid); if (!r || r.bottom < -M) lo = mid + 1; else hi = mid; }
   const blocks = [], marks = [], dayOf = i => DATA.days[+i] && DATA.days[+i].date, sk = mxSafe;
   for (let i = lo; i < n; i++){
     const b = bs[i], r = b.getBoundingClientRect();
     if (r.height && r.top > vh + M) break;
+    // (a block with no box (hidden by a filter) or still above the margin: nothing to look at)
+    if (!r.height || r.bottom < -M) continue;
     const items = [];
     if (ag){
       const k = b.dataset.tid ? sk('t-' + b.dataset.tid) : b.dataset.sid ? sk('s-' + b.dataset.sid) : null;
@@ -8154,7 +8160,7 @@ function flipCapSet(v){
 }
 // (the frames while it moves: their intervals, judged at its end against the shortest seen,
 // the refresh interval)
-let flipRefresh = 1e9, flipBad = 0;
+let flipBad = 0;
 function flipWatch(){
   const iv = [];
   let last = 0, on = true;
@@ -8163,9 +8169,11 @@ function flipWatch(){
   return (held, used) => {
     on = false;
     if (iv.length < 4) return null;
-    // (the refresh interval: the lowest quarter of the intervals seen, over the changes so
-    // far, within 6.9-34ms (144 to 30 Hz))
-    const s = [...iv].sort((a, b) => a - b), ref = flipRefresh = Math.max(6.9, Math.min(34, flipRefresh, s[Math.floor(s.length / 4)]));
+    // (the refresh interval: the lowest quarter of this change's intervals, within 6.9-34ms
+    // (144 to 30 Hz))
+    // (this change's own: a screen of another rate (a window moved to a 60Hz monitor) is
+    // judged by its own frames, never by a faster one's seen earlier)
+    const s = [...iv].sort((a, b) => a - b), ref = Math.max(6.9, Math.min(34, s[Math.floor(s.length / 4)]));
     const p90 = s[Math.floor(s.length * .9)], max = s[s.length - 1];
     const bad = p90 > ref * 2.2 || max > ref * 6;
     // (long frames with few layers are not the layers' doing: no cut below 32 in use)
@@ -8259,11 +8267,32 @@ function flipStart(kind, fn, opts, R, tb){
   // ---- reads: the old view (where its items show now, mid-move included)
   const old = slide ? null : flipScan(null, marks);
   // ---- an earlier one still moving ends here, its ghosts gone
+  // (an earlier one's ghosts, still fading, are kept where and as they show (their animations
+  // written down, commitStyles) and fade out over 120ms in this one's layer time, rather than
+  // vanish at once)
+  const prevL = flipCur && flipCur.handoff ? flipCur.handoff() : null;
   if (flipCur) flipCur.end();
+  // (one owner of everything the change sets on the page, from here: ended (flipEnd) by
+  // the change's own end, by another change, or by an exception anywhere in it, it undoes
+  // all of it; and flipCur is set through the redraw too, so the page's idle work waits)
+  const S = { live: [], shown: [], off: [], L: null, done: false, judge: null, held: false, stat: null };
+  const cur = flipCur = { end(){ flipEnd(S, cur); }, handoff(){
+    const r = S.L && S.L.root;
+    if (!r || !r.isConnected) return null;
+    for (const a of S.live){ const t = a.effect && a.effect.target; if (t && r.contains(t)){ try { a.commitStyles(); } catch (e) {} } }
+    S.L = null;
+    return r;
+  } };
+  if (prevL){
+    const a = prevL.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120 * k, easing: 'linear', fill: 'forwards' });
+    S.live.push(a);
+    S.off.push(() => prevL.remove());
+  }
+  try {
   const ta = performance.now();
   // (the ghosts' looks, cloned now: the change may reuse or change the old elements;
   // nearest the middle of the screen first, as many as the budget has)
-  const L = flipLayer(), ghosts = new Map(), cap = flipCap();
+  const L = S.L = flipLayer(), ghosts = new Map(), cap = flipCap();
   let held = false;
   if (old){
     const mid = innerHeight / 2, vis = [...old.top.values()].filter(it => it.d === 0).sort((a, b) => Math.abs(a.r.top + a.r.height / 2 - mid) - Math.abs(b.r.top + b.r.height / 2 - mid));
@@ -8308,6 +8337,8 @@ function flipStart(kind, fn, opts, R, tb){
     tbShiftStart(sh);
   }
   const finish = () => {
+    if (S.done) return;   // (ended meanwhile: by another change, while the redraw finished)
+    try {
     const tn = performance.now();
     // (no scroll anchoring from here to the end: the place is set (fn), and the page's own
     // layout work waits (flipBusy). WebKit picked its anchor among the ghosts (absolute in a
@@ -8323,7 +8354,7 @@ function flipStart(kind, fn, opts, R, tb){
     const holes = slide ? [] : flipUnion([...old.cov, ...now.cov].filter(c => !c.el.matches(LAY_MARK_HEAD) || c.el.closest(MX_HEADS)).map(c => c.r), vw, vh);
     // ---- writes: blocks drawn whole while their items move (a list's time blocks clip
     // what they hold, content-visibility), the ghosts on the page, the animations
-    const live = [], shown = [];
+    const live = S.live, shown = S.shown;
     let anchor = null;
     // (a list's time block drawn whole (content-visibility: visible: no paint containment to
     // clip what moves in it) at the height it has now: one the browser had skipped, at an
@@ -8396,7 +8427,6 @@ function flipStart(kind, fn, opts, R, tb){
         const box = n.c, out = box && ghosts.has(c.key) && (c.o.r.left < box.left - 1 || c.o.r.right > box.right + 1 || c.o.r.top < box.top - 1 || c.o.r.bottom > box.bottom + 1);
         if (out) late.add(c.key);
         plan.push(() => {
-          show(n.el);
           // (a clip only when the size changes: Firefox and Safari run clip-path animations on
           // the main thread, translate on the compositor)
           const sz = Math.abs(cw) >= 1 || Math.abs(ch) >= 1;
@@ -8440,8 +8470,10 @@ function flipStart(kind, fn, opts, R, tb){
         const P = both.get(o.p), g = ghosts.get(o.p).g, id = key.startsWith('t-') ? key.slice(2) : null;
         const ge = id && [...g.querySelectorAll('[data-tid]')].find(e => mxSafe('t-' + e.dataset.tid) === key);
         if (!ge) continue;
+        // (inside the session's ghost, which moves by -dx: its own move adds back what the
+        // ghost's takes away)
         const [ex, ey] = into(o.r, P.o.r, P.n.r), [px0, py0] = pTr(o.p);
-        const tx = ex - o.r.left - px0, ty = ey - o.r.top - py0;
+        const tx = ex - o.r.left + px0, ty = ey - o.r.top + py0;
         left--; fold++;
         folding.set(o.p, true);
         plan.push(() => live.push(ge.animate([{ translate: '0px 0px', opacity: 1 }, { translate: `${px(tx)} ${px(ty)}`, opacity: 0 }], { duration: MS * .8, easing: FLIP_EASE, fill: 'forwards' })));
@@ -8453,7 +8485,7 @@ function flipStart(kind, fn, opts, R, tb){
         if (left <= 0){ held = true; continue; }
         left--;
         const i = ri++, h = Math.min(32, n.r.height * .25 + 12);
-        plan.push(() => { show(n.el); live.push(n.el.animate([{ translate: `0px ${px(h)}` }, { translate: '0px 0px' }], { duration: MS * .7, delay: Math.min(i, 10) * 16 * k, easing: FLIP_EASE, fill: 'backwards' })); });
+        plan.push(() => { live.push(n.el.animate([{ translate: `0px ${px(h)}` }, { translate: '0px 0px' }], { duration: MS * .7, delay: Math.min(i, 10) * 16 * k, easing: FLIP_EASE, fill: 'backwards' })); });
         rises++;
       }
       for (const [key, { it, g }] of ghosts){
@@ -8486,16 +8518,20 @@ function flipStart(kind, fn, opts, R, tb){
     live.push(slide ? main.animate([{ opacity: .25, translate: `${kind === 'fwd' ? 24 : -24}px 0px` }, { opacity: 1, translate: '0px 0px' }], { duration: FLIP_SLIDE_MS * k, easing: EASE })
       : main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: IN, easing: EASE }));
     root.dataset.flip = kind;
-    const stat = { kind, pairs, nest, split, fold, rises, fades, far, wild, held, cap, ghosts: ghosts.size, items: pairs + nest + split + fold + rises + ghosts.size, redraw: Math.round(redraw), old: R ? Math.round(R.d.old) : undefined };
+    const stat = S.stat = { kind, pairs, nest, split, fold, rises, fades, far, wild, held, cap, ghosts: ghosts.size, items: pairs + nest + split + fold + rises + ghosts.size, redraw: Math.round(redraw), old: R ? Math.round(R.d.old) : undefined };
     window.__flipStat = stat;
     if (R){ R.d.plan = performance.now() - tw; Object.assign(R, { pairs, adds: rises, fades, anims: live.length, flipN: stat.items, ghosts: ghosts.size }); txpAt('after1', R); }
     // ---- the reader's scroll meanwhile: the page's, followed (the items' ghosts move with
     // it, their holes, the stuck heads, staying); a scroller's inside the view, by the
     // reader (a wheel, touch, key or press seen since the change began): it ends here
     y0 = scrollY;   // (after the engine's own scroll, flipAnchorKeep)
-    let done = false, user = false, raf = 0;
+    let user = false, raf = 0;
     const onUser = () => { user = true; };
     const follow = () => { raf = 0; const dy = scrollY - y0; L.its.style.translate = `0px ${px(-dy)}`; if (clip) L.its.style.clipPath = flipClip(holes, dy); };
+    // (a resize ends it only when the width changes, or the height by over 25%: a phone's
+    // address bar coming and going as the page scrolls is not one)
+    const w0 = innerWidth, h0 = innerHeight;
+    const onResize = () => { if (innerWidth !== w0 || Math.abs(innerHeight - h0) > h0 * .25) cur.end(); };
     const onScroll = e => {
       if (e.target === document || e.target === document.documentElement || e.target === document.scrollingElement){ if (!raf) raf = requestAnimationFrame(follow); }
       else if (user && main.contains(e.target)) cur.end();
@@ -8503,35 +8539,37 @@ function flipStart(kind, fn, opts, R, tb){
     const UEV = ['wheel', 'touchstart', 'keydown', 'pointerdown'];
     for (const t of UEV) addEventListener(t, onUser, { capture: true, passive: true });
     addEventListener('scroll', onScroll, { capture: true, passive: true });
-    addEventListener('resize', flipCut);
-    const judge = flipWatch();
-    const cur = flipCur = {
-      end(){
-        if (done) return;
-        done = true;
-        for (const t of UEV) removeEventListener(t, onUser, { capture: true });
-        removeEventListener('scroll', onScroll, { capture: true });
-        removeEventListener('resize', flipCut);
-        if (raf) cancelAnimationFrame(raf);
-        stat.frames = judge(held, stat.items);
-        for (const a of live) a.cancel();
-        L.root.remove();
-        root.style.overflowAnchor = '';
-        // (the blocks let go as the page would: no hand-kept place here (Firefox: the page
-        // with the engine off takes the same shift, and a correction made the two differ))
-        for (const b of shown){ b._flipH = 0; b.style.contentVisibility = ''; b.style.height = ''; b.style.boxSizing = ''; }
-        delete root.dataset.flip;
-        if (flipCur === cur) flipCur = null;
-      },
-    };
+    addEventListener('resize', onResize);
+    S.off.push(() => { for (const t of UEV) removeEventListener(t, onUser, { capture: true }); removeEventListener('scroll', onScroll, { capture: true }); removeEventListener('resize', onResize); if (raf) cancelAnimationFrame(raf); });
+    S.judge = flipWatch();
+    S.held = held;
     // (ended when all have finished, or one was cancelled by something else (a redraw that
     // cancels #main's animations): never left on, which kept Firefox from settling; and
     // at the latest a while after they should have finished)
     Promise.all(live.map(a => a.finished)).then(() => cur.end(), () => cur.end());
     setTimeout(() => cur.end(), MS * 2 + 1000);
+    } catch (e){ cur.end(); throw e; }
     if (TX_DEBUG) console.log(`[flip] ${kind} redraw ${Math.round(redraw)}ms, ${pairs} move, ${rises} rise, ${ghosts.size} ghosts (${fades} fade), far ${far}${wild ? ' WILD' : ''}, cap ${cap}${held ? ' held' : ''}`);
   };
   if (out && typeof out.then === 'function') out.then(finish, finish); else finish();
+  } catch (e){ cur.end(); throw e; }
+}
+// The end of a change, whatever ends it: its listeners off, its frames judged, its
+// animations cancelled, its layer gone, scroll anchoring back on, then the blocks it held
+// let go (as the page would: no hand-kept place here (Firefox: the page with the engine off
+// takes the same shift, and a correction made the two differ)), data-flip cleared.
+function flipEnd(S, cur){
+  if (S.done) return;
+  S.done = true;
+  for (const f of S.off){ try { f(); } catch (e) {} }
+  if (S.judge && S.stat) S.stat.frames = S.judge(S.held, S.stat.items);
+  for (const a of S.live) a.cancel();
+  if (S.L) S.L.root.remove();
+  const root = document.documentElement;
+  root.style.overflowAnchor = '';
+  for (const b of S.shown){ b._flipH = 0; b.style.contentVisibility = ''; b.style.height = ''; b.style.boxSizing = ''; }
+  delete root.dataset.flip;
+  if (flipCur === cur) flipCur = null;
 }
 // The place, kept by hand: the first item under the toolbar (of a scan's items) and its
 // top; flipAnchorKeep scrolls (at once) so it is there again.
@@ -8567,7 +8605,7 @@ function withTransition(kind, fn, from, opts = {}){
   if (R){ R.d.settle = performance.now() - tw; performance.mark(`tx${R.n} wt`, { startTime: tw }); }
   // No snapshot while a modal dialog is up, but for the details dialog's own opening and
   // closing (a guard: rare renderer crashes in testing came with dialogs and transitions).
-  if ([...document.querySelectorAll('dialog[open]')].some(d => kind !== 'dlg' || d !== eventDialog)){ if (R) R.kind = 'dialog'; txPre(opts); fn(); if (R) txpFrame(R, 'raf1', true); return; }
+  if ([...document.querySelectorAll('dialog[open]')].some(d => kind !== 'dlg' || d !== eventDialog)){ flipCut(); if (R) R.kind = 'dialog'; txPre(opts); fn(); if (R) txpFrame(R, 'raf1', true); return; }
   if (opts.press){
     // (a change with snapshots starts at once, its slide begun at the press (or at the
     // pointer's press before it, segSpecStart) going on under it: held where the old
@@ -14039,6 +14077,7 @@ document.addEventListener('click', e => {
   if (!e.detail) setTimeout(() => { if (document.activeElement === row) row.scrollIntoView({ block: 'nearest', behavior: 'instant' }); }, d.__dx ? MO_L * motionK() + 40 : 0);
 });
 document.getElementById('expandAll').addEventListener('click', e => {
+  flipCut();   // (the morph engine's ghosts gone first: a ghost card's details are not the page's)
   viewGen++;
   if (typeof mxBlockIdxBump === 'function'){ mxBlockIdxBump(); mxBlockIdxSoon(); }
   const ds = [...document.querySelectorAll('.card:not(.hidden) details')];

@@ -98,6 +98,7 @@ document.addEventListener('click', e => {
   if (!e.detail) setTimeout(() => { if (document.activeElement === row) row.scrollIntoView({ block: 'nearest', behavior: 'instant' }); }, d.__dx ? MO_L * motionK() + 40 : 0);
 });
 document.getElementById('expandAll').addEventListener('click', e => {
+  flipCut();   // (the morph engine's ghosts gone first: a ghost card's details are not the page's)
   viewGen++;
   if (typeof mxBlockIdxBump === 'function'){ mxBlockIdxBump(); mxBlockIdxSoon(); }
   const ds = [...document.querySelectorAll('.card:not(.hidden) details')];
