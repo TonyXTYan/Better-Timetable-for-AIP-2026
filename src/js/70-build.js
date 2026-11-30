@@ -244,6 +244,7 @@ function bdPaintChecks(){
   paintStarCount();
   const cx = bdClashes(), sx = bdClashes.soft, range = bdEl('bdRange');
   [...bdEl('bdTicks').children].forEach((tick, i) => { tick.classList.toggle('has', bdSlotItems(bd.slots[i]).length > 0); tick.classList.toggle('cx', cx.has(i)); tick.classList.toggle('sx', !cx.has(i) && sx.has(i)); });
+  bdPaintMap(cx, sx);
   const vt = (range.getAttribute('aria-valuetext') || '').replace(/, this slot has a (possible )?clash$/, '');
   range.setAttribute('aria-valuetext', vt + (!bd.done && cx.has(bd.i) ? ', this slot has a clash' : !bd.done && sx.has(bd.i) ? ', this slot has a possible clash' : ''));
   if (bd.done) return;
@@ -349,6 +350,53 @@ function bdLayoutScale(){
   bdPlace(bdEl('bdDays'), firsts, true);
   bdPlace(bdEl('bdTimes'), bd.slots.map((sl, i) => i), false);
   bdEl('bdRange').max = Math.max(0, bd.slots.length - 1);
+  bdLayoutMap(firsts);
+}
+// The slider's track is the week in small: each slot a cell of equal width centred on its
+// step (as the scale is: a drag still steps slot by slot), its sessions drawn in it as thin
+// bars in one row per stream, in the stream's colour and placed by time within the slot,
+// so one stream reads along the week as in the Horizontal view's minimap. Where the rows
+// would be too thin to tell apart (a phone, a short window), each cell stacks its sessions
+// instead, one thin tick each in stream order, centred: a compact row of ticks. Saved ones show in full and the rest
+// faded, a clash or a possible clash marks the cell, and a rule parts the days. Drawn as
+// a few spans per slot, under the range input, which takes every press: a click on a bar
+// is a click on the track at that slot. bdPaintChecks only toggles classes on them.
+const BD_MM_CATS = HZ_GROUPS.flatMap(g => g.cats);
+function bdLayoutMap(firsts){
+  const mm = bdEl('bdMm'), n = bd.slots.length, step = n > 1 ? 100 / (n - 1) : 100;
+  const cats = BD_MM_CATS.filter(c => bd.slots.some(sl => bdSessions(sl).some(s => s.cat === c)));
+  const R = Math.max(1, cats.length), one = mm.clientHeight / R < 3;
+  mm.classList.toggle('bd-mm1', one);
+  mm.style.setProperty('--rows', R);
+  bdEl('bdScale').style.setProperty('--bd-n1', Math.max(1, n - 1));
+  const lists = bd.slots.map(sl => bdSessions(sl).sort((a, b) => BD_MM_CATS.indexOf(a.cat) - BD_MM_CATS.indexOf(b.cat) || a.start.localeCompare(b.start)));
+  let html = '';
+  lists.forEach((ss, i) => {
+    const t0 = Math.min(...ss.map(s => toMin(s.start))), t1 = Math.max(...ss.map(s => toMin(s.end))), span = Math.max(1, t1 - t0);
+    const l = ((i - .5) * step).toFixed(3), r = (100 - (i + .5) * step).toFixed(3);
+    html += `<span class="bd-mc${firsts.includes(i) && i ? ' day' : ''}" style="left:max(${l}%,var(--thumb) / -2);right:max(${r}%,var(--thumb) / -2)">`
+      + ss.map((s, k) => {
+        const a = (toMin(s.start) - t0) / span, w = Math.max(0, toMin(s.end) - toMin(s.start)) / span;
+        const y = one ? `--k:${k};--n:${ss.length}` : `top:${(cats.indexOf(s.cat) / R * 100).toFixed(2)}%`;
+        return `<i style="--c:${CAT_COLORS[s.cat][0]};left:${(a * 100).toFixed(2)}%;width:${(w * 100).toFixed(2)}%;${y}"></i>`;
+      }).join('') + '</span>';
+  });
+  mm.innerHTML = html;
+  bd.mm = [...mm.children].map((cell, i) => ({ cell, bars: [...cell.children], ss: lists[i] }));
+}
+function bdPaintMap(cx, sx){
+  (bd.mm || []).forEach(({ cell, bars, ss }, i) => {
+    let any = false;
+    ss.forEach((s, k) => {
+      const on = state.starred.has(s.id) || s.talks.some(t => state.starred.has(t.id));
+      any ||= on;
+      bars[k].classList.toggle('on', on);
+    });
+    cell.classList.toggle('has', any);
+    cell.classList.toggle('cx', cx.has(i));
+    cell.classList.toggle('sx', !cx.has(i) && sx.has(i));
+    cell.classList.toggle('cur', !bd.done && i === bd.i);
+  });
 }
 const BD_CHEV = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 // (glide: how the thumb gets there, as bdThumbTo takes it; at once without)
@@ -734,7 +782,9 @@ function bdAnnounce(){
 bdEl('bdRange').addEventListener('pointerdown', e => {
   const r = e.currentTarget, box = r.getBoundingClientRect(), cs = getComputedStyle(r), th = parseFloat(cs.getPropertyValue('--thumb')) || 14;
   const f = parseFloat(cs.getPropertyValue('--bd-f')), x = box.left + th / 2 + (box.width - th) * (f >= 0 ? f : bdFrac(bd.i));   // (where it shows, mid-glide too)
-  bd.press = { jump: Math.abs(e.clientX - x) > th / 2 + (e.pointerType === 'mouse' ? 3 : 12), n: 0, dragged: false };
+  // (on the thumb drawn: the frame round the slot on the week's strip, wider than the native one)
+  const half = Math.max(th, r.parentElement.querySelector('.bd-thumb').offsetWidth) / 2;
+  bd.press = { jump: Math.abs(e.clientX - x) > half + (e.pointerType === 'mouse' ? 3 : 12), n: 0, dragged: false };
 });
 bdEl('bdRange').addEventListener('keydown', e => {
   bd.press = null;   // (a press that never ended)

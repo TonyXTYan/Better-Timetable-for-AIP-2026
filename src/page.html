@@ -324,7 +324,7 @@ try{if(document.documentElement.getAttribute('data-font')==='archivo'){var F=doc
     </div>
     <div class="bd-scale" id="bdScale">
       <div class="bd-bubble-row" aria-hidden="true"><span class="bd-bubble" id="bdBubble"></span></div>
-      <div class="bd-rail"><input type="range" class="bd-range" id="bdRange" min="0" max="0" step="1" value="0" aria-label="Time slot" autofocus><span class="bd-thumb" aria-hidden="true"></span></div>
+      <div class="bd-rail"><div class="bd-mm" id="bdMm" aria-hidden="true"></div><input type="range" class="bd-range" id="bdRange" min="0" max="0" step="1" value="0" aria-label="Time slot" autofocus><span class="bd-thumb" aria-hidden="true"></span></div>
       <div class="bd-ticks" id="bdTicks" aria-hidden="true"></div>
       <div class="bd-days" id="bdDays"></div>
       <div class="bd-times" id="bdTimes" aria-hidden="true"></div>
@@ -390,7 +390,7 @@ try{if(document.documentElement.getAttribute('data-font')==='archivo'){var F=doc
   <section class="foot-ack" aria-labelledby="ackTitle">
     <h2 id="ackTitle">Acknowledgements</h2>
     <p>The program is the work of the 26th Australian Institute of Physics Congress organisers, held with ANZCOP and COMMAD, and is published on their <a href="https://indico.global/event/16926/timetable/" target="_blank" rel="noopener">Indico timetable</a>. Every title and abstract here belongs to its speakers and conveners. The Archivo typeface, by Omnibus-Type, is used under the SIL Open Font License.</p>
-    <p>This page was built and refined with Claude Code, Anthropic&#8217;s coding agent. By an estimate on @@TOKENS_ASOF@@, its sessions used @@TOKENS_TOTAL@@ tokens in all, nearly all of it context read again at each step.</p>
+    <p>This page was built and refined with Claude Code, Anthropic&#8217;s coding agent. By an estimate on @@TOKENS_ASOF@@, its sessions used @@TOKENS_TOTAL@@ tokens.</p>
   </section>
 </footer>
 <section id="printDoc" class="print-doc" aria-hidden="true"></section>

@@ -1,5 +1,42 @@
 # Decisions made while the owner was away (from 30 Nov 2026)
 
+## Where things stand (summary for the owner)
+
+- **Live site and `main`:** unchanged since the 29 November release.
+- **Dev branch** (`claude/quirky-dijkstra-3dmio3`, version 35 of the main Claude page, tests green):
+  the day-tab jitter fix, the fairer step-down, the redirected-press fix, and a test-only race
+  fix. Ready for `main` when you say.
+- **New engine** (`proto/flip-engine-r47` at cf10266, preview v9:
+  https://claude.ai/artifact/Jp5bv5Bh8oUt5ZCDGoPGMM):
+  - **Covers:** List <-> Calendar, Full program <-> My agenda, day tabs, Horizontal <->
+    Vertical, Sessions <-> Talks (talk by talk), All week <-> a day, filters and search, and
+    removals and Undo.
+  - **Cross-browser:** passes 72/72 in Chrome, Firefox and Safari (3 Safari cases noted where
+    today's page is the outlier).
+  - **Full suite:** green with the engine off.
+  - **Chaos tester:** no errors or stuck states.
+  - **Speed:** 15-162ms sooner to first motion than today's Morph. Level with Fade on day tabs
+    and Sessions <-> Talks, and up to 62ms behind Fade on All week, probably from the first
+    frame's layers. That needs measuring on a real GPU.
+  - **Stage 4 preparation (cf10266, all CI green):**
+    - the morph tests and the slow highlight test also run with the engine on, in CI;
+    - CI runs chaos and foldcheck;
+    - the engine has its own step-down;
+    - `measure.js --headed` with Mac instructions is in section 10 of the engine doc.
+  - **Engine decisions:** in `docs/perf/flip-prototype.md` on that branch (Decisions 1-19).
+
+**Before the new engine becomes the default Morph (stage 4), your input is needed:**
+1. **Try preview v9 on your Mac,** in Chrome and Safari, and if you can, run the measurement
+   commands in section 10 of the engine doc. It's the only real-hardware check so
+   far, and the one thing the remaining numbers depend on.
+2. **Talks in the whole-day strip:** should the strip draw individual talks in Talks view? It
+   would be a new feature (engine Decision 13).
+3. **Known small follow-ups:**
+   - the copied cards trail a page scroll by one frame;
+   - a second press mid-resize doesn't carry the running clip;
+   - All week <-> a day still uses a band clip rather than pairs;
+   - Safari's main-thread clip cost is unmeasured.
+
 The owner asked for calls in the interest of UI snappiness and wow factor, each written down
 here to review later. Each entry has what was decided, why (with numbers), and how to undo it.
 Engine-specific decisions are also kept in `docs/perf/flip-prototype.md` ("Decisions") on the
@@ -53,6 +90,17 @@ Nothing here has gone to `main` or the live site.
     committed (a `storage` event in a second tab) before reloading: 20/20 under load. Real
     users would need to reload within milliseconds of tapping the toggle on a starved machine,
     and even then the toggle only falls back to its default.
+
+11. **Cross-browser check: Chromium referees one narrow case** (proto branch, 6433652). The
+    last two Safari failures (List <-> Calendar on a single day, the 4th press, desktop and
+    phone) turned out to be today's page (engine off) landing in the wrong place in Safari. The
+    new engine lands where Chromium does, with the engine on and off. A step is noted rather
+    than failed only if all of these hold: the browser isn't Chromium, its new-engine result
+    matches Chromium's, Chromium's on and off agree, and only the browser's engine-off result
+    differs. Undo: drop the REF branch in `tools/perf/xbrowser.js`.
+    - **Side finding for the live site:** in Safari, today's engine can return from Calendar to
+      List a few hundred pixels away from where you were. The new engine fixes this. If it
+      matters before the new engine ships, it can be fixed on its own in `layLand`.
 
 8. **A chaos tester** (`tools/perf/chaos.js`) is run after engine changes and before a preview
    is updated. It presses every control at random with realistic input and reports frame rate,
