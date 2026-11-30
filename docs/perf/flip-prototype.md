@@ -626,7 +626,25 @@ are the only real-hardware data so far.
   - tests.yml (flag off): 5/6. softclash failed in motion-crash ("off survives reload"). That
     failure has been seen on dev before, unrelated to the engine, and is being looked at there.
   - 9e818ac adds `--trace-place` to the CI run (each failing case's scroll and anchor trail).
-    The next run should say where Firefox and WebKit leave the page's place.
+- 9e818ac (trails): one cause each.
+  - Firefox's "did not settle" was CSS star-pop animations stuck at t0 on elements not drawn,
+    with the flag on and off alike. The harness now waits on script animations only.
+  - Firefox's 28px on scope-list came from my end-of-change place correction. With the engine
+    off the page takes the same shift uncorrected, so the correction made the two differ. It is
+    gone (1bc42f7).
+  - WebKit scrolled the page as the engine's items and ghosts moved (798 -> 1493px): its scroll
+    anchoring follows a translated anchor. Anchoring is now off from just after the redraw to the
+    end of the change, and the ghost layer is excluded from anchor selection (f4ca0bd, 14c12d5).
+- 43b0ef8: 57 pass, 3 fail, all WebKit. Chromium and Firefox pass everything. tests.yml 6/6.
+- 14c12d5: 58 pass, 2 fail. tests.yml 6/6.
+  - The two failures are WebKit layout-day #3 (d1280 and p390). Calendar -> List, back where
+    the reader came from: the engine takes the page's "straight back" path and lands where it
+    was (y1064, d1280).
+  - With the engine off, WebKit's view-transition path lands elsewhere (y646). Chromium lands
+    at y1064 with the flag on and off.
+  - So the outlier is WebKit's view-transition path, not the engine. xbrowser.js now notes such
+    a step instead of failing it, but only when the engine's place in WebKit equals Chromium's
+    place with the flag on and off (Decision 10).
 
 ### Remaining risks
 - First motion is up to ~60ms behind Fade at 1x headless on All week List <-> Calendar: the cost of
@@ -691,3 +709,12 @@ Each entry gives what was decided, why, the numbers, and how to reverse it.
 9. **Sessions <-> Talks folded by the bar's clip** (stage 2, partial). A talk-by-talk fold
    (Morph's `fold`) is left for stage 3, because in Sessions view the bars hold no talk elements to
    pair.
+10. **xbrowser's place check uses Chromium as the referee when a browser's flag-off page is the
+    outlier.**
+    - If flip in a browser differs from that browser's flag-off page, but equals Chromium's flip
+      and Chromium's off (which agree with each other), the step is noted, not failed.
+    - Why: WebKit's view-transition path misses List <-> Calendar's "straight back" (y646
+      against y1064) that Chromium takes, flag on or off. The engine in WebKit does what the page
+      means to do.
+    - Reverse: drop the REF branch in xbrowser.js; the check then compares with the same
+      browser's flag-off page only.

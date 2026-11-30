@@ -16,6 +16,9 @@
 //   engine   flip: the engine ran (a txprof record of kind flip for each change of the kinds
 //            it takes), and left nothing behind (no ghost layer, no script animation running
 //            in #main 1.6s on; the page's own CSS animations, a star's, are not its)
+//   place    (where this browser's flag-off page lands elsewhere than Chromium's, the flag-on
+//            page matching Chromium's flag on and off is noted, not failed: the check needs
+//            Chromium in the same run, run first)
 //   place    the place kept: the first item under the toolbar (its key and screen top) after
 //            each switch is the same with the flag on as off (2px); with no item, the page's
 //            scroll. (A list's scroll itself can differ while the item stays put: time blocks
@@ -43,8 +46,9 @@ function serve(){
   return new Promise(ok => srv.listen(0, '127.0.0.1', () => { BASE = `http://127.0.0.1:${srv.address().port}`; ok(srv); }));
 }
 const KNOWN = /Failed to load resource|Access-Control-Allow-Origin/;
+const REF = new Map();   // (Chromium's steps, flag on and off, by device and case: the reference, run first)
 const ONLY = arg('cases', ''), TRACE = process.argv.includes('--trace-place');
-const BROWSERS = arg('browsers', 'chromium,firefox,webkit').split(','), DEVS = arg('devs', 'd1280,p390').split(',');
+const BROWSERS = (b => b.includes('chromium') ? ['chromium', ...b.filter(x => x !== 'chromium')] : b)(arg('browsers', 'chromium,firefox,webkit').split(',')), DEVS = arg('devs', 'd1280,p390').split(',');
 const OUT = path.resolve(arg('out', path.join(W, 'tools', 'perf', 'out', 'xbrowser.json')));
 const NOW = '2026-11-26T15:00', DAY = '2026-12-08';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -78,11 +82,14 @@ async function run(b, name, dev, c, engine){
     Object.defineProperty(Element.prototype, 'scrollTop', { configurable: true, get(){ return d.get.call(this); }, set(v){ const y = scrollY; d.set.call(this, v); if (this === document.scrollingElement || this === document.documentElement) log('scrollTop=', Math.round(v), 'y' + Math.round(y) + '->' + Math.round(scrollY), who()); } });
     addEventListener('scroll', e => { if (e.target === document) log('scroll y' + Math.round(scrollY)); }, { capture: true, passive: true });
     addEventListener('load', () => {
-      for (const n of ['flipStart', 'flipScan', 'flipLayer', 'flipAnchorKeep', 'layPrep', 'layLand', 'showView', 'scopeGo', 'dayScroll', 'scrollToProgramTop', 'tbShiftGo', 'tbShiftEnd']){
+      for (const n of ['layAnchor', 'flipStart', 'flipScan', 'flipLayer', 'flipAnchorKeep', 'layPrep', 'layLand', 'showView', 'scopeGo', 'dayScroll', 'scrollToProgramTop', 'tbShiftGo', 'tbShiftEnd']){
         const f = window[n]; if (typeof f !== 'function') continue;
         window[n] = function(...a){
           if (n === 'flipAnchorKeep' && a[0]) log('anchor', (a[0].el.dataset.sid || a[0].el.dataset.tid || a[0].el.className), 'was@' + Math.round(a[0].top), 'now@' + Math.round(a[0].el.getBoundingClientRect().top));
-          log('>' + n, 'y' + Math.round(scrollY)); const r = f.apply(this, a); log('<' + n, 'y' + Math.round(scrollY)); return r;
+          log('>' + n, 'y' + Math.round(scrollY)); const r = f.apply(this, a);
+          // (the place read and what straight back has: layAnchor's answer and layBack)
+          const lb = typeof layBack !== 'undefined' && layBack ? ` layBack ${layBack.key} top${Math.round(layBack.top)} now${layBack.el.isConnected ? Math.round(layBack.el.getBoundingClientRect().top) : 'gone'} left${Math.round(layBack.left)}/${layBack.el.isConnected ? Math.round(layBack.el.getBoundingClientRect().left) : '-'} y${Math.round(layBack.y)} ret ${layBack.ret}` : '';
+          log('<' + n, 'y' + Math.round(scrollY) + (n === 'layAnchor' && r ? ` -> ${r.key} y${Math.round(r.y)} from${Math.round(r.from)} again ${r.again} keys ${r.keys.slice(0, 3).join(',')}` : '') + (n === 'layAnchor' || n === 'layLand' ? lb : '')); return r;
         };
       }
     });
@@ -161,7 +168,7 @@ async function run(b, name, dev, c, engine){
     const R = report.browsers[name] = { version: b.version(), cases: [] };
     for (const dev of DEVS) for (const c of CASES.filter(c => !ONLY || ONLY.split(',').includes(c.name))){
       const on = await run(b, name, dev, c, 'flip'), off = await run(b, name, dev, c, 'vt');
-      const checks = [];
+      const checks = [], notes = [];
       if (on.errs.length) checks.push('errors(flip): ' + on.errs.slice(0, 3).join(' | '));
       if (off.errs.length) checks.push('errors(off): ' + off.errs.slice(0, 3).join(' | '));
       on.steps.forEach((s, i) => {
@@ -169,15 +176,26 @@ async function run(b, name, dev, c, engine){
         if (FLIP_KINDS.has(c.name) && s.tx && !s.tx.includes('flip')) checks.push(`#${i} flip did not run (${s.tx})`);
         if (s.settled < 0) checks.push(`#${i} did not settle`);
         if (s.layers || s.running.length) checks.push(`#${i} left behind: ${s.layers} layers, animations ${s.running.join(' ')}`);
-        if (z && (s.view !== z.view || s.first !== z.first || Math.abs(s.top - z.top) > 2 || (s.first === null && Math.abs(s.y - z.y) > 2))) checks.push(`#${i} place: flip ${s.view} ${s.first}@${s.top} y${s.y} / off ${z.view} ${z.first}@${z.top} y${z.y}`);
+        const same = (a, b) => a && b && a.view === b.view && a.first === b.first && Math.abs(a.top - b.top) <= 2 && (a.first !== null || Math.abs(a.y - b.y) <= 2);
+        // (the place: the same as with the flag off; or, where this browser's flag-off page
+        // itself lands elsewhere than Chromium's, the same as the flag-on page in Chromium,
+        // which is the same as Chromium's off: the engine then keeps the page's place as it is
+        // meant to be, and it is the view transition path that differs here (WebKit's misses
+        // List <-> Calendar's straight back that Chromium's takes). Noted, not failed)
+        const ref = REF.get(`${dev}/${c.name}`), rs = ref && ref.flip[i], ro = ref && ref.off[i];
+        if (z && !same(s, z)){
+          if (name !== 'chromium' && same(s, rs) && same(rs, ro) && !same(z, ro)) notes.push(`#${i} place: off differs from Chromium (off ${z.view} ${z.first}@${z.top} y${z.y}; flip here = Chromium's flip and off ${s.first}@${s.top} y${s.y})`);
+          else checks.push(`#${i} place: flip ${s.view} ${s.first}@${s.top} y${s.y} / off ${z.view} ${z.first}@${z.top} y${z.y}`);
+        }
       });
       const gap = Math.max(...on.steps.map(s => s.gapMax || 0)), gapOff = Math.max(...off.steps.map(s => s.gapMax || 0));
       const fps = on.steps.map(s => s.fps).filter(Boolean).sort((a, b) => a - b), fpsOff = off.steps.map(s => s.fps).filter(Boolean).sort((a, b) => a - b);
       const med = xs => xs.length ? xs[Math.floor(xs.length / 2)] : null;
-      const row = { dev, case: c.name, ok: !checks.length, checks, gapMax: gap, gapMaxOff: gapOff, fps: med(fps), fpsOff: med(fpsOff), items: on.steps.map(s => s.flip ? s.flip.items : null), steps: { flip: on.steps, off: off.steps } };
+      if (name === 'chromium') REF.set(`${dev}/${c.name}`, { flip: on.steps, off: off.steps });
+      const row = { dev, case: c.name, ok: !checks.length, checks, notes, gapMax: gap, gapMaxOff: gapOff, fps: med(fps), fpsOff: med(fpsOff), items: on.steps.map(s => s.flip ? s.flip.items : null), steps: { flip: on.steps, off: off.steps } };
       R.cases.push(row);
       if (!row.ok) bad++;
-      console.log(`${name} ${R.version} ${dev} ${c.name}: ${row.ok ? 'PASS' : 'FAIL'} gapMax ${gap}ms (off ${gapOff}) fps ${row.fps} (off ${row.fpsOff}) items ${row.items.join(',')}${checks.length ? '\n    ' + checks.join('\n    ') : ''}`);
+      console.log(`${name} ${R.version} ${dev} ${c.name}: ${row.ok ? 'PASS' : 'FAIL'} gapMax ${gap}ms (off ${gapOff}) fps ${row.fps} (off ${row.fpsOff}) items ${row.items.join(',')}${checks.length ? '\n    ' + checks.join('\n    ') : ''}${notes.length ? '\n    note ' + notes.join('\n    note ') : ''}`);
       if (TRACE && !row.ok) for (const [eng, r] of [['flip', on], ['off', off]]) r.steps.forEach((st, k) => { console.log(`    -- ${eng} #${k} ${st.sel} settled ${st.settled} -> ${st.view} ${st.first}@${st.top} y${st.y}`); for (const l of st.trail || []) console.log('       ' + l); });
     }
     await b.close();
