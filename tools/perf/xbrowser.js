@@ -1,0 +1,118 @@
+// The prototype engine (?engine=flip, src/js/35-flip.js) in every browser Playwright has here:
+// chromium, firefox, webkit (each skipped when it is not installed: locally only Chromium is;
+// the workflow .github/workflows/xbrowser.yml installs all three).
+// node tools/perf/xbrowser.js [--browsers chromium,firefox,webkit] [--devs d1280,p390]
+//   [--out <file.json>] [--repo <dir>]
+// For each browser, device and case: the page at a scrolled place, a series of switches,
+// each run once with the flag on (engine=flip) and once off (engine=vt: view transitions
+// where the browser has them, else the page's own fallback), and checked:
+//   errors   no page errors (and no console errors)
+//   engine   flip: the engine ran (a txprof record of kind flip for each change of the kinds
+//            it takes), and left nothing behind (no ghost layer, no script animation running
+//            in #main 1.6s on; the page's own CSS animations, a star's, are not its)
+//   place    the place kept: the first item under the toolbar (its key and screen top) and
+//            the page's scroll after each switch are the same with the flag on as off (2px)
+//   frames   from the press to 1.2s on, by requestAnimationFrame: the longest frame gap
+//            (gapMax) and a rough fps while the view moves (the first 600ms after the press)
+// Exits 1 if any check failed in a browser that ran. Writes a JSON report (--out).
+const path = require('path'), fs = require('fs');
+const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
+const W = path.resolve(arg('repo', path.resolve(__dirname, '..', '..')));
+const pw = require(W + '/tests/lib/pw');
+const { pageUrl } = require(W + '/tests/lib/paths');
+const BROWSERS = arg('browsers', 'chromium,firefox,webkit').split(','), DEVS = arg('devs', 'd1280,p390').split(',');
+const OUT = path.resolve(arg('out', path.join(W, 'tools', 'perf', 'out', 'xbrowser.json')));
+const NOW = '2026-11-26T15:00', DAY = '2026-12-08';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const LAY = l => `#scheduleLayout [data-layout=${l}]`, SC = n => `#scheduleScope > button:nth-of-type(${n})`, TAB = d => `#daytabs .daytab[data-day="${d}"]`;
+const STARS = ['s187737', 'c187740', 'c187610', 's187549', 's187506'];
+const CASES = [
+  { name: 'layout-day', hash: `day=${DAY}`, at: 900, seq: [LAY('calendar'), LAY('list'), LAY('calendar'), LAY('list')] },
+  { name: 'layout-day-v', hash: `day=${DAY}&orient=v`, at: 900, seq: [LAY('calendar'), LAY('list')] },
+  { name: 'layout-week', hash: '', at: 900, seq: [LAY('calendar'), LAY('list')] },
+  { name: 'scope-list', hash: `day=${DAY}`, at: 600, seq: [SC(2), SC(1), SC(2), SC(1)] },
+  { name: 'scope-cal', hash: `layout=calendar&day=${DAY}&orient=h`, at: 0, seq: [SC(2), SC(1)] },
+  { name: 'day-tabs', hash: `layout=calendar&day=${DAY}&orient=h`, at: 0, seq: [TAB(3), TAB(4), TAB(2)] },
+  { name: 'day-tabs-list', hash: `day=${DAY}`, at: 400, seq: [TAB(3), TAB(2)] },
+];
+// (the cases whose switches the engine takes; one with no withTransition record (a change the
+// page applies at once) is not asked to)
+const FLIP_KINDS = new Set(['layout-day', 'layout-day-v', 'layout-week', 'scope-list', 'scope-cal', 'day-tabs', 'day-tabs-list']);
+async function run(b, name, dev, c, engine){
+  const phone = dev === 'p390';
+  const ctx = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: name !== 'firefox', deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 800 } });
+  await ctx.addInitScript(st => { if (!sessionStorage.getItem('__x')){ sessionStorage.setItem('__x', '1'); localStorage.setItem('aip2026-stars', JSON.stringify(st)); localStorage.setItem('aip2026-display', JSON.stringify({ vx: 'morph' })); } }, STARS);
+  const p = await ctx.newPage(), errs = [];
+  p.on('pageerror', e => errs.push(e.message));
+  p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+  await p.goto(`${pageUrl(W)}?now=${NOW}&engine=${engine}&txprof=1&txmo=0${c.hash ? '#' + c.hash : ''}`);
+  await p.waitForTimeout(1500);
+  if (c.at) await p.evaluate(at => window.scrollTo({ top: programTop() + at, behavior: 'instant' }), c.at);
+  await p.waitForTimeout(600);
+  const steps = [];
+  for (const sel of c.seq){
+    await p.evaluate(() => {
+      window.__rf = [];
+      const t0 = performance.now();
+      const tick = t => { window.__rf.push(t - t0); if (t - t0 < 1200) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick);
+    });
+    const r0 = await p.evaluate(() => { window.__flipStat = null; return window.__txprof.length; });
+    const l = p.locator(sel).first();
+    if (phone) await l.tap(); else await l.click();
+    await sleep(1600);
+    const st = await p.evaluate(r0 => {
+      const bar = stickyWrap.getBoundingClientRect().bottom;
+      const els = [...document.querySelectorAll('#main [data-sid], #main [data-tid]')].filter(e => { const r = e.getBoundingClientRect(); return r.height > 2 && r.top >= bar - 1 && r.top < innerHeight; });
+      els.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top || a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+      const e = els[0], rf = window.__rf;
+      const gaps = rf.slice(1).map((t, i) => t - rf[i]);
+      const mv = rf.filter(t => t < 600);
+      const running = [...document.getElementById('main').getAnimations({ subtree: true })].filter(a => a.playState === 'running' && a.effect && a.animationName === undefined && a.transitionProperty === undefined && a.effect.getComputedTiming().iterations !== Infinity && !(a.effect.target && a.effect.target.closest && a.effect.target.closest('.sticky-wrap')))
+        .map(a => `${a.animationName || a.transitionProperty || 'js'}@${a.effect.target && (a.effect.target.id || a.effect.target.className || a.effect.target.tagName)}`.slice(0, 60));
+      return { view: [state.scope, state.layout, state.day].join('/'), y: Math.round(scrollY), first: e ? (e.dataset.tid ? 't' + e.dataset.tid : 's' + e.dataset.sid) : null, top: e ? Math.round(e.getBoundingClientRect().top) : null,
+        flip: window.__flipStat, layers: document.querySelectorAll('.flip-layer').length, running, vt: !!document.startViewTransition,
+        gapMax: gaps.length ? Math.round(Math.max(...gaps)) : null, fps: mv.length > 1 ? Math.round((mv.length - 1) / ((mv[mv.length - 1] - mv[0]) / 1000)) : null,
+        // (the switch went through withTransition: a txprof record of a kind the engine takes)
+        tx: window.__txprof.slice(r0).map(r => r.kind || r.sw).join(',') };
+    }, r0);
+    steps.push({ sel, ...st });
+  }
+  await ctx.close();
+  return { steps, errs };
+}
+(async () => {
+  const report = { at: new Date().toISOString(), browsers: {} };
+  let bad = 0;
+  for (const name of BROWSERS){
+    let b;
+    try { b = await pw[name].launch(); }
+    catch (e){ report.browsers[name] = { skipped: String(e.message).split('\n')[0] }; console.log(`${name}: skipped (${String(e.message).split('\n')[0].slice(0, 120)})`); continue; }
+    const R = report.browsers[name] = { version: b.version(), cases: [] };
+    for (const dev of DEVS) for (const c of CASES){
+      const on = await run(b, name, dev, c, 'flip'), off = await run(b, name, dev, c, 'vt');
+      const checks = [];
+      if (on.errs.length) checks.push('errors(flip): ' + on.errs.slice(0, 3).join(' | '));
+      if (off.errs.length) checks.push('errors(off): ' + off.errs.slice(0, 3).join(' | '));
+      on.steps.forEach((s, i) => {
+        const z = off.steps[i];
+        if (FLIP_KINDS.has(c.name) && s.tx && !s.tx.includes('flip')) checks.push(`#${i} flip did not run (${s.tx})`);
+        if (s.layers || s.running.length) checks.push(`#${i} left behind: ${s.layers} layers, animations ${s.running.join(' ')}`);
+        if (z && (s.view !== z.view || s.first !== z.first || Math.abs(s.top - z.top) > 2 || Math.abs(s.y - z.y) > 2)) checks.push(`#${i} place: flip ${s.view} ${s.first}@${s.top} y${s.y} / off ${z.view} ${z.first}@${z.top} y${z.y}`);
+      });
+      const gap = Math.max(...on.steps.map(s => s.gapMax || 0)), gapOff = Math.max(...off.steps.map(s => s.gapMax || 0));
+      const fps = on.steps.map(s => s.fps).filter(Boolean).sort((a, b) => a - b), fpsOff = off.steps.map(s => s.fps).filter(Boolean).sort((a, b) => a - b);
+      const med = xs => xs.length ? xs[Math.floor(xs.length / 2)] : null;
+      const row = { dev, case: c.name, ok: !checks.length, checks, gapMax: gap, gapMaxOff: gapOff, fps: med(fps), fpsOff: med(fpsOff), items: on.steps.map(s => s.flip ? s.flip.items : null), steps: { flip: on.steps, off: off.steps } };
+      R.cases.push(row);
+      if (!row.ok) bad++;
+      console.log(`${name} ${R.version} ${dev} ${c.name}: ${row.ok ? 'PASS' : 'FAIL'} gapMax ${gap}ms (off ${gapOff}) fps ${row.fps} (off ${row.fpsOff}) items ${row.items.join(',')}${checks.length ? '\n    ' + checks.join('\n    ') : ''}`);
+    }
+    await b.close();
+  }
+  fs.mkdirSync(path.dirname(OUT), { recursive: true });
+  fs.writeFileSync(OUT, JSON.stringify(report, null, 1));
+  const ran = Object.values(report.browsers).filter(x => !x.skipped).length;
+  console.log(`xbrowser: ${ran} browser(s) ran, ${bad} case(s) failed; report ${OUT}`);
+  process.exit(bad || !ran ? 1 : 0);
+})();

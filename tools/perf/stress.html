@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Morph stress</title>
+<!-- r47: N items switching between two layouts, every one of them on the screen and moving,
+     by each engine: ?n=50|100|200|400&engine=vt|flip|fade. vt: a view transition with every
+     item named (the browser's own group animations); flip: the prototype's technique
+     (src/js/35-flip.js: measure, clone the old looks as ghosts, swap, measure, translate and
+     clip the new items from their old rects, the ghosts going the same way and fading, the
+     page fading in); fade: swap, the page fading in. A switch (two buttons and a sliding
+     highlight, transform only, as the page's toolbar) starts each change at its click.
+     ?work=ms adds that much main-thread work to the swap (the page's own redraw).
+     window.__st: per change, t0 (the click's timeStamp), busy (click handler start to end:
+     the main thread held), pause (vt: startViewTransition to ready), items. -->
+<style>
+:root{--bg:#f6f6f4;--card:#fff;--line:#d8d8d4;--ink:#1b1b1b;--accent:#16171a}
+body{margin:0;font:12px/1.25 system-ui,sans-serif;background:var(--bg);color:var(--ink)}
+#bar{position:sticky;top:0;z-index:50;background:#fff;border-bottom:1px solid var(--line);padding:8px 12px;display:flex;align-items:center;gap:12px}
+#sw{position:relative;display:flex;isolation:isolate}
+#sw button{position:relative;z-index:1;font:inherit;padding:7px 18px;border:1px solid var(--line);background:transparent;color:var(--ink);transition:color .2s}
+#sw button[aria-pressed=true]{color:#fff}
+#pill{position:absolute;left:0;top:0;height:100%;background:var(--accent);border-radius:6px;z-index:0}
+#grid{display:grid;gap:4px;padding:6px 8px}
+.it{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:2px 5px;overflow:hidden;min-width:0;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.it b{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it i{display:block;font-style:normal;color:#666;font-size:10px;white-space:nowrap;overflow:hidden}
+.it.s{border-left:3px solid #2a7}
+.it.t{border-left:3px solid #c53}
+.ghost{position:fixed;margin:0;box-sizing:border-box;z-index:49;pointer-events:none}
+::view-transition-group(*){animation-duration:.3s;animation-timing-function:cubic-bezier(.3,.15,0,1)}
+</style>
+</head>
+<body>
+<div id="bar"><div id="sw"><div id="pill"></div><button data-l="a" aria-pressed="true">Grid</button><button data-l="b" aria-pressed="false">Columns</button></div><span id="info"></span></div>
+<div id="grid"></div>
+<script>
+const Q = new URLSearchParams(location.search), N = +Q.get('n') || 100, ENGINE = Q.get('engine') || 'flip', WORK = +Q.get('work') || 0;
+// (?clip=0: flip moves without the clips; ?ghosts=0: without the ghosts; for finding what costs)
+const CLIP = Q.get('clip') !== '0', GHOSTS = Q.get('ghosts') !== '0';
+const grid = document.getElementById('grid'), sw = document.getElementById('sw'), pill = document.getElementById('pill');
+document.getElementById('info').textContent = `${N} items, ${ENGINE}`;
+const words = 'quantum gravitational photonics lattice spin dark matter neutrino plasma optics condensed atomic nuclear cosmology detector laser fluid topological'.split(' ');
+const items = [];
+for (let i = 0; i < N; i++){
+  const el = document.createElement('div');
+  el.className = 'it ' + (i % 3 ? 's' : 't');
+  el.dataset.k = i;
+  el.innerHTML = `<b>${words[i % words.length]} ${words[(i * 7) % words.length]} ${i}</b><i>${10 + (i % 8)}:${i % 2 ? '30' : '00'} room ${i % 13}</i>`;
+  grid.append(el); items.push(el);
+}
+// two layouts, each holding every item on the screen: a's columns and order, b's (more
+// columns, the order shuffled)
+const vh = innerHeight - 60, rowH = it => it;
+function cols(n, aspect){ return Math.max(1, Math.ceil(Math.sqrt(n * aspect * innerWidth / Math.max(200, vh)))); }
+const perm = items.map((_, i) => i).sort((a, b) => ((a * 2654435761) % 1009) - ((b * 2654435761) % 1009));
+let lay = 'a';
+function apply(l){
+  lay = l;
+  const c = l === 'a' ? cols(N, .5) : cols(N, 1.1), rows = Math.ceil(N / c), h = Math.max(14, Math.floor((vh - rows * 4) / rows));
+  grid.style.gridTemplateColumns = `repeat(${c}, minmax(0,1fr))`;
+  grid.style.gridAutoRows = h + 'px';
+  items.forEach((el, i) => { el.style.order = l === 'a' ? i : perm.indexOf(i); });
+  for (const b of sw.querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.l === l);
+}
+apply('a');
+const busy = ms => { const t = performance.now(); while (performance.now() - t < ms); };
+// the highlight: transform and width set once, slid by a transform animation (compositor)
+function pillTo(b, slide){
+  const x = b.offsetLeft, w = b.offsetWidth, was = pill._x;
+  pill.style.width = w + 'px'; pill.style.transform = `translateX(${x}px)`; pill._x = x;
+  if (slide && was !== undefined) pill.animate([{ transform: `translateX(${was}px)` }, { transform: `translateX(${x}px)` }], { duration: 200, easing: 'cubic-bezier(.2,0,0,1)' });
+}
+pillTo(sw.querySelector('[aria-pressed=true]'), false);
+window.__st = [];
+const EASE_EM = 'cubic-bezier(.3,.15,0,1)', MS = 300;
+const px = x => x.toFixed(1) + 'px', ins = (r, b) => `inset(0px ${px(Math.max(0, r))} ${px(Math.max(0, b))} 0px)`, NO = 'inset(0px 0px 0px 0px)';
+let live = [];
+function swap(l){ apply(l); if (WORK) busy(WORK); }
+function flip(l){
+  for (const a of live) a.cancel(); live = [];
+  for (const g of document.querySelectorAll('.ghost')) g.remove();
+  const vh = innerHeight, old = items.map(el => el.getBoundingClientRect());
+  const ghosts = items.map((el, i) => { const r = old[i]; if (!GHOSTS || r.bottom < 0 || r.top > vh) return null; const g = el.cloneNode(true); g.classList.add('ghost'); Object.assign(g.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', order: '' }); return g; });
+  swap(l);
+  const now = items.map(el => el.getBoundingClientRect());
+  for (const g of ghosts) if (g) document.body.append(g);
+  items.forEach((el, i) => {
+    const o = old[i], n = now[i];
+    live.push(el.animate(CLIP ? [{ translate: `${px(o.left - n.left)} ${px(o.top - n.top)}`, clipPath: ins(n.width - o.width, n.height - o.height) }, { translate: '0px 0px', clipPath: NO }] : [{ translate: `${px(o.left - n.left)} ${px(o.top - n.top)}` }, { translate: '0px 0px' }], { duration: MS, easing: EASE_EM }));
+    const g = ghosts[i];
+    if (g){
+      live.push(g.animate(CLIP ? [{ translate: '0px 0px', clipPath: NO }, { translate: `${px(n.left - o.left)} ${px(n.top - o.top)}`, clipPath: ins(o.width - n.width, o.height - n.height) }] : [{ translate: '0px 0px' }, { translate: `${px(n.left - o.left)} ${px(n.top - o.top)}` }], { duration: MS, easing: EASE_EM, fill: 'forwards' }));
+      live.push(g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 120, fill: 'forwards' }));
+    }
+  });
+  live.push(grid.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120 }));
+  const mine = live;
+  Promise.all(mine.map(a => a.finished)).then(() => { if (live === mine){ for (const g of ghosts) g && g.remove(); live = []; } }, () => {});
+  return ghosts.filter(Boolean).length + N;
+}
+function vt(l, rec){
+  items.forEach((el, i) => { el.style.viewTransitionName = 'i' + i; });
+  const t = performance.now(), v = document.startViewTransition(() => swap(l));
+  v.ready.then(() => { rec.pause = performance.now() - t; }, () => {});
+  v.finished.finally(() => { for (const el of items) el.style.viewTransitionName = ''; });
+  return N;
+}
+sw.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || b.dataset.l === lay) return;
+  const rec = { t0: e.timeStamp, n: N, engine: ENGINE };
+  window.__st.push(rec);
+  pillTo(b, true);
+  // (the change in the next task, the pressed frame drawn first, as the page does)
+  requestAnimationFrame(() => setTimeout(() => {
+    const t = performance.now();
+    rec.items = ENGINE === 'vt' && document.startViewTransition ? vt(b.dataset.l, rec) : ENGINE === 'flip' ? flip(b.dataset.l) : (swap(b.dataset.l), grid.animate([{ opacity: .4 }, { opacity: 1 }], { duration: 120 }), 0);
+    rec.busy = performance.now() - t;
+  }));
+});
+</script>
+</body>
+</html>

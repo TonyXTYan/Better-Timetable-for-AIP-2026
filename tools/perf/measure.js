@@ -15,6 +15,15 @@
 //               progress at the first frame followed by a gap > FREEZE_MS (42: over 2
 //               frames, or 2.5 x the median frame interval pFi), 1 when none), pFrzAt (that
 //               frame's time). All in ms from the press.
+//   [--engine vt|flip]  the view-change engine: vt (view transitions, as before) or flip
+//               (the r47 prototype, 35-flip.js), by ?engine= in the address
+//   [--bench 1] the screen during each switch (r47): a screencast of each press, read by
+//               frames.py: fFirst (the page's first visible change), fLast (at rest), fGap
+//               (the longest time nothing on screen moved, press to rest), fP50/fP95/fMax
+//               (intervals between frames while it moves), nf; and items (animated: the
+//               engine's own count, flipN, or the view transition's named elements). Adds
+//               &txmo=0 (txprof's per-frame animation watch off: it costs 30-50ms a frame)
+//   [--dpr N]   device pixel ratio (default 1 desktop, 3 phone)
 // Writes <out>/<dev>-<cpu>x-<saved>[-h<N>].json (all samples + medians/p90) and prints a table.
 const path = require('path'), fs = require('fs');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
@@ -23,12 +32,13 @@ const { chromium } = require(W + '/tests/lib/pw');
 const { pageUrl } = require(W + '/tests/lib/paths');
 const DEV = arg('dev', 'd1280'), CPU = +arg('cpu', 1), SAVED = +arg('saved', 0), REPS = +arg('reps', 5), WARM = +arg('warm', 1);
 const OUT = arg('out', path.join(__dirname, 'out')), ONLY = arg('only', ''), TRACE = arg('trace', '');
-const VX = arg('vx', ''), HOLD = +arg('hold', 0), CAST = +arg('cast', 0), CPUPRE = +arg('cpupre', 0), R_CPUK = [];
+const ENGINE = arg('engine', ''), BENCH = +arg('bench', 0), VX = arg('vx', ''), HOLD = +arg('hold', 0), CAST = +arg('cast', 0), CPUPRE = +arg('cpupre', 0), R_CPUK = [];
 const { execFileSync } = require('child_process');
 const NOW = '2026-11-26T15:00', DAY = '2026-12-08';
 fs.mkdirSync(OUT, { recursive: true });
 const phone = DEV.startsWith('p');
-const ctxOpts = phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 } : { viewport: { width: 1280, height: 800 } };
+const DPR = +arg('dpr', 0);
+const ctxOpts = phone ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: DPR || 3 } : { viewport: { width: 1280, height: 800 }, ...(DPR ? { deviceScaleFactor: DPR } : {}) };
 const SC = n => `#scheduleScope > button:nth-of-type(${n})`, TAB = d => `#daytabs .daytab[data-day="${d}"]`;
 const LAY = l => `#scheduleLayout [data-layout=${l}]`, ORI = o => `#programOrient [data-orient=${o}]`, LEV = l => `#programLevel [data-level=${l}]`;
 // each: the address to start at, where to scroll, and the two presses (A, then B, repeated)
@@ -44,6 +54,10 @@ const SWITCHES = {
   'week-list':    { hash: `day=${DAY}`, at: 'list', presses: [['day→week', TAB('all')], ['week→day', TAB(2)]] },
   'orient':       { hash: `layout=calendar&day=${DAY}&orient=h`, at: 'cal', presses: [['h→v', ORI('v')], ['v→h', ORI('h')]] },
   'level':        { hash: `layout=calendar&day=${DAY}&orient=h`, at: 'cal', presses: [['sess→talks', LEV('talks')], ['talks→sess', LEV('sessions')]] },
+  // (r47: All week, Full program <-> My agenda, the calendar (Vertical) and the list: as many
+  // items as --saved gives)
+  'scope-week':   { hash: 'layout=calendar&orient=v', at: 'cal', presses: [['prog→agenda', SC(2)], ['agenda→prog', SC(1)]] },
+  'scope-weeklist': { hash: '', at: 'list', presses: [['prog→agenda', SC(2)], ['agenda→prog', SC(1)]] },
   'fold':         { hash: `day=${DAY}`, at: 'list', presses: [['fold', 'wheel+'], ['unfold', 'wheel-']] },
 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -72,7 +86,7 @@ function gaps(r, ev){
     newSnap: r.ready !== undefined && r.after1 !== undefined ? r.ready - r.after1 : undefined,
     startWait: r.anim0 !== undefined && r.ready !== undefined ? r.anim0 - r.ready : undefined,
     evtDur: ev ? ev.duration : undefined, evtPaint: ev ? ev.startTime + ev.duration - t0 : undefined,
-    nodes0: r.nodes0, nodes1: r.nodes1, oldNamed: r.oldNamed, named: r.named, pairs: r.pairs, anims: r.anims,
+    nodes0: r.nodes0, nodes1: r.nodes1, oldNamed: r.oldNamed, named: r.named, pairs: r.pairs, anims: r.anims, items: r.flipN ?? r.named, ghost: d.ghost,
   });
   for (const k in g) if (g[k] === undefined) delete g[k]; else g[k] = +g[k].toFixed(1);
   g.kind = (r.kind || r.sw) + '/' + (r.level || '-') + (r.tier && VX === 'auto' ? '@' + r.tier : '');
@@ -97,7 +111,7 @@ async function press(p, sel, b){
 (async () => {
   const b = await chromium.launch({ channel: 'chromium' });
   const ids = await seedIds(b, SAVED);
-  const res = { vx: VX, cpupre: CPUPRE, dev: DEV, cpu: CPU, saved: SAVED, hold: HOLD, cast: CAST, reps: REPS, ua: b.version(), switches: {} };
+  const res = { engine: ENGINE, bench: BENCH, vx: VX, cpupre: CPUPRE, dev: DEV, cpu: CPU, saved: SAVED, hold: HOLD, cast: CAST, reps: REPS, ua: b.version(), switches: {} };
   const names = ONLY ? ONLY.split(',') : Object.keys(SWITCHES);
   for (const name of names){
     const S = SWITCHES[name];
@@ -114,7 +128,7 @@ async function press(p, sel, b){
     // starts after load, as the baseline harness did
     const cdp = await ctx.newCDPSession(p);
     if (CPUPRE && CPU > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
-    await p.goto(`${pageUrl(W)}?now=${NOW}&txprof=1${S.hash ? '#' + S.hash : ''}`);
+    await p.goto(`${pageUrl(W)}?now=${NOW}&txprof=1${ENGINE ? '&engine=' + ENGINE : ''}${BENCH ? '&txmo=0' : ''}${S.hash ? '#' + S.hash : ''}`);
     await p.waitForTimeout(1200 * (CPUPRE ? CPU : 1));
     await p.evaluate(at => { window.scrollTo({ top: programTop() + (at === 'list' ? 400 : 0), behavior: 'instant' }); }, S.at);
     await p.waitForTimeout(600);
@@ -128,7 +142,7 @@ async function press(p, sel, b){
         const n0 = await p.evaluate(() => window.__txprof.length), e0 = await p.evaluate(() => window.__evt.length);
         const tr = TRACE === `${name}:${di}` && i === rounds - 1;
         if (tr) await startTrace(cdp);
-        const cast = CAST && name !== 'fold' ? await castStart(p, cdp, sel, path.join(OUT, `cast-${DEV}-${CPU}x-${SAVED}-h${HOLD}-${name}-${di}-${i}`)) : null;
+        const cast = (CAST || BENCH) && name !== 'fold' ? await castStart(p, cdp, sel, path.join(OUT, `cast-${DEV}-${CPU}x-${SAVED}-h${HOLD}-${name}-${di}-${i}`)) : null;
         await press(p, sel, b);
         // wait for the switch's record to end (and, for a fold, its own)
         const t = Date.now();
@@ -139,7 +153,7 @@ async function press(p, sel, b){
           if (main.length && main.every(r => r.end !== undefined)) break;
           await sleep(100);
         }
-        if (cast){ await sleep(300); await castStop(cdp, cast); }
+        if (cast){ await sleep(BENCH ? 900 + 300 * CPU : 300); await castStop(cdp, cast); }
         if (tr){ await sleep(300); await stopTrace(cdp, path.join(OUT, `trace-${DEV}-${CPU}x-${SAVED}-${name}-${di}.json`)); }
         const evs = await p.evaluate(e0 => window.__evt.slice(e0), e0);
         const main = recs.filter(r => name === 'fold' ? r.sw === 'fold' : r.sw !== 'fold');
@@ -168,7 +182,17 @@ async function press(p, sel, b){
     console.error(`${DEV} ${CPU}x ${SAVED} ${name} done${errs.length ? ' ERR ' + errs.join(' | ') : ''}`);
     await ctx.close();
     // pill continuity, read from the frames once the page is gone (then the frames go)
-    if (casts.length){
+    if (casts.length && BENCH){
+      const bf = path.join(OUT, `bench-${DEV}-${CPU}x-${SAVED}-${ENGINE || 'vt'}-${name}.json`);
+      fs.writeFileSync(bf, JSON.stringify(casts.map(c => ({ dir: c.dir, frames: c.frames, tbY: c.geo.tbY, w: c.geo.w, t0e: c.t0e }))));
+      const fm = JSON.parse(execFileSync('python3', ['-I', path.join(__dirname, 'frames.py'), bf], { encoding: 'utf8', maxBuffer: 1 << 26 }));
+      fm.forEach((m, k) => { const x = {}; for (const [a, v] of Object.entries(m)) x['f' + a[0].toUpperCase() + a.slice(1)] = v; Object.assign(casts[k].sample, x); });
+      for (const d of Object.values(out.dirs)){
+        const ss = d.samples.filter(s => !s.missing);
+        for (const k of ['fFirst', 'fLast', 'fGap', 'fP50', 'fP95', 'fFmax', 'fNf']){ d.med[k] = q(ss.map(s => s[k]), .5); d.p90[k] = q(ss.map(s => s[k]), .9); }
+      }
+    }
+    if (casts.length && CAST){
       const mf = path.join(OUT, `cast-${DEV}-${CPU}x-${SAVED}-h${HOLD}-${name}.json`);
       fs.writeFileSync(mf, JSON.stringify(casts.map(c => ({ dir: c.dir, frames: c.frames, geo: c.geo, t0e: c.t0e }))));
       const pm = JSON.parse(execFileSync('python3', ['-I', path.join(__dirname, 'pillcont.py'), mf], { encoding: 'utf8', maxBuffer: 1 << 26 }));
@@ -180,10 +204,10 @@ async function press(p, sel, b){
       }
     }
     // (the frames go once read: KEEPCAST=1 keeps them)
-    if (CAST && !process.env.KEEPCAST) for (const e of fs.readdirSync(OUT)) if (e.startsWith(`cast-${DEV}-${CPU}x-${SAVED}-h${HOLD}-${name}-`) && fs.statSync(path.join(OUT, e)).isDirectory()) fs.rmSync(path.join(OUT, e), { recursive: true, force: true });
+    if ((CAST || BENCH) && !process.env.KEEPCAST) for (const e of fs.readdirSync(OUT)) if (e.startsWith(`cast-${DEV}-${CPU}x-${SAVED}-h${HOLD}-${name}-`) && fs.statSync(path.join(OUT, e)).isDirectory()) fs.rmSync(path.join(OUT, e), { recursive: true, force: true });
   }
   await b.close();
-  const f = path.join(OUT, `${DEV}-${CPU}x-${SAVED}${HOLD ? '-h' + HOLD : ''}${VX ? '-' + VX : ''}.json`);
+  const f = path.join(OUT, `${DEV}-${CPU}x-${SAVED}${HOLD ? '-h' + HOLD : ''}${VX ? '-' + VX : ''}${ENGINE ? '-' + ENGINE : ''}.json`);
   res.cpuk = R_CPUK;
   fs.writeFileSync(f, JSON.stringify(res, null, 1));
   console.log(table([res]));
@@ -198,7 +222,7 @@ async function castStart(p, cdp, sel, dir){
     const t = document.querySelector(sel), g = t.closest('.agenda-views, .daytabs'), r = g.getBoundingClientRect(), tb = t.getBoundingClientRect();
     const on = g.querySelector(':scope > button[aria-pressed="true"]:not([hidden])') || g.querySelector(':scope > .daytab.on');
     const ob = on ? on.getBoundingClientRect() : null;
-    return { y: tb.top + 3, x0: Math.max(0, r.left), x1: Math.min(innerWidth, r.right), onX: ob ? ob.left + ob.width / 2 : null, toX: tb.left + tb.width / 2, w: innerWidth, h: innerHeight };
+    return { tbY: stickyWrap.getBoundingClientRect().bottom, y: tb.top + 3, x0: Math.max(0, r.left), x1: Math.min(innerWidth, r.right), onX: ob ? ob.left + ob.width / 2 : null, toX: tb.left + tb.width / 2, w: innerWidth, h: innerHeight };
   }, sel);
   const origin = await p.evaluate(() => performance.timeOrigin);
   const c = { dir, geo, origin, frames: [], k: 0 };
@@ -228,16 +252,18 @@ async function stopTrace(cdp, file){
   fs.writeFileSync(file, JSON.stringify({ traceEvents: ev }));
   console.error('trace', file, ev.length);
 }
+const BCOLS = [['first', 'fFirst'], ['gap', 'fGap'], ['p90gap', 'p90:fGap'], ['p50', 'fP50'], ['p95', 'fP95'], ['fmax', 'fFmax'], ['rest', 'fLast'], ['items', 'items'], ['redraw', 'render']];
 const COLS = [['pill', 'pill'], ['wt', 'wt'], ['go', 'go'], ['cb', 'cb'], ['built', 'render1'], ['scans', 'scans'], ['ready', 'ready'], ['motion', 'anim0'], ['p90mot', 'p90:anim0'], ['evt', 'evtPaint']].concat(CAST ? [['pMove', 'pMove'], ['pArr', 'pArr'], ['pGap', 'pGap'], ['p90gap', 'p90:pGap'], ['pFi', 'pFi'], ['pFrz%', 'pFrz100'], ['minFrz%', 'min:pFrz100']] : []);
 const PARTS = [['input', 'input'], ['anchor', 'anchor'], ['old', 'old'], ['oSnap', 'oldSnap'], ['rend', 'render'], ['lay', 'layout'], ['place', 'place'], ['nScan', 'newScan'], ['plan', 'plan'], ['nSnap', 'newSnap'], ['pause', 'pause'], ['start', 'startWait'], ['n0', 'nodes0'], ['n1', 'nodes1'], ['named', 'named'], ['pairs', 'pairs']];
 function table(rs){
   const L = [];
   const f = x => x === null || x === undefined ? '-' : String(Math.round(x));
-  L.push(['config', 'switch', 'dir', ...COLS.map(c => c[0]), '|', ...PARTS.map(c => c[0]), 'kinds'].join('\t'));
+  const cols = BENCH ? BCOLS : COLS, parts = BENCH ? [] : PARTS;
+  L.push(['config', 'switch', 'dir', ...cols.map(c => c[0]), '|', ...parts.map(c => c[0]), 'kinds'].join('\t'));
   for (const r of rs) for (const [sn, s] of Object.entries(r.switches)) for (const [dn, d] of Object.entries(s.dirs)){
     const v = k => { const pc = k.endsWith('100'), kk = pc ? k.slice(0, -3) : k; const x = kk.startsWith('p90:') ? d.p90[kk.slice(4)] : kk.startsWith('min:') ? (d.min || {})[kk.slice(4)] : d.med[kk]; return pc && x != null ? x * 100 : x; };
     const fold = sn === 'fold';
-    L.push([`${r.dev}/${r.cpu}x/${r.saved}`, sn, dn, ...COLS.map(([, k]) => f(fold && k === 'render1' ? d.med.built : v(k))), '|', ...PARTS.map(([, k]) => f(v(k))), d.kinds + (d.missing ? ` miss${d.missing}` : '')].join('\t'));
+    L.push([`${r.dev}/${r.cpu}x/${r.saved}`, sn, dn, ...cols.map(([, k]) => f(fold && k === 'render1' ? d.med.built : v(k))), '|', ...parts.map(([, k]) => f(v(k))), d.kinds + (d.missing ? ` miss${d.missing}` : '')].join('\t'));
   }
   return L.join('\n');
 }
