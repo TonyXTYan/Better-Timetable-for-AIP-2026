@@ -1,0 +1,46 @@
+# Decisions made while the owner was away (from 30 Nov 2026)
+
+The owner asked for calls in the interest of UI snappiness and wow factor, each written down
+here to review later. Each entry has what was decided, why (with numbers), and how to undo it.
+Engine-specific decisions are also kept in `docs/perf/flip-prototype.md` ("Decisions") on the
+`proto/flip-engine-r47` branch.
+
+Nothing here has gone to `main` or the live site.
+
+## On the dev branch (`claude/quirky-dijkstra-3dmio3`), published as version 35 of the main page
+
+1. **Day tabs have no press shrink.** The shared `:active` scale and filter made the pressed tab
+   a stacking context painted over the sliding highlight: 4-5 wobble frames per press before,
+   0 after, in Morph, Fade and Instant. The slide that starts at the press is the feedback, so
+   no replacement press effect was added. The other switches were measured and are unaffected,
+   so they keep theirs.
+   - Undo: remove `.daytabs.seg-ind>.daytab:active{scale:none;filter:none}` from `src/styles.css`.
+2. **The auto step-down counts only the browser's snapshot time** (old picture plus new
+   picture), not our redraw, and ignores the visit's first morph. On a normal-speed desktop the
+   measure is now 13-90ms, against 51-184ms before. Thresholds are kept at 180ms (2 of 3) and
+   300ms (once): a 4x-slower machine still steps down on All week, while 100/200 would step it
+   down on plain day switches.
+   - Undo: `vxPause` in `src/js/38-tx.js`.
+3. **Step-downs saved under the old measure are forgotten once** (they lack `v: 2`), so devices
+   stepped down wrongly, like the owner's M5 Max, get Morph back and are judged again by the
+   fair measure.
+
+## On the prototype branch (`proto/flip-engine-r47`, preview https://claude.ai/artifact/Jp5bv5Bh8oUt5ZCDGoPGMM)
+
+4. **The CI cross-browser check runs on every push to a `proto/**` branch** (owner approved).
+   Chromium, Firefox and WebKit run on GitHub's runners, keeping this machine's CPU free.
+5. **No fade of the old view at the press.** Tried in d5073fc to make the press feel instant. It
+   put the whole page on a new layer under the toolbar's blur, which made the day highlight
+   stall and catch up, and made the cards wait for the fade. Removed in 4c2c02e.
+6. **Morphs run 1.5x longer at the default speed** (owner: "too quick to be useful"): moves
+   300ms and List <-> Calendar 450ms, on an ease-in-out curve. The highlight and toolbar keep
+   200ms, so the control answers first and then the view travels. Fast, Normal and Slow still
+   scale from these.
+7. **Place keeping will be explicit and the same in every browser,** rather than left to each
+   browser's scroll anchoring. Chromium's anchoring kept the place, but Firefox's chose
+   different anchors and fought the engine (6 place and settle failures in fd51212). The engine
+   records the item being read before the swap and puts it back to the pixel before the first
+   animated frame. In progress.
+8. **A chaos tester** (`tools/perf/chaos.js`) is run after engine changes and before a preview
+   is updated. It presses every control at random with realistic input and reports frame rate,
+   long frames, highlight and card reversals, stuck states and errors. Being built.
