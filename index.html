@@ -6964,7 +6964,10 @@ document.addEventListener('click', e => {
   e.preventDefault();
   // a text field only takes the focus; anything else gets its click
   if (f && f.matches('textarea, select, [contenteditable="true"], input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=file]):not([type=color]):not([type=range])')) return;
-  el.click();
+  // (the control itself, not the icon under the pointer: an SVG inside a button has no click())
+  const t = f || el;
+  if (typeof t.click === 'function') t.click();
+  else t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, composed: true, clientX: e.clientX, clientY: e.clientY }));
 }, true);
 document.addEventListener('keydown', () => { redirectArmed = -1e9; redirectTo = null; }, true);
 // (and a double-click: its second click, landing on the root while the change the first one
