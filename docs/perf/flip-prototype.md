@@ -874,6 +874,59 @@ printed at the end (`tools/perf/out/chaos/*.txt`).
 **Not done:** the one-frame scroll-follow lag (Decision 16). A ghost layer in page coordinates
 would add to the page's scrollable height during a change, which risks the place keeping.
 
+## 12. One object changing form (owner: "morph shape and colour, not just position then fade")
+
+For List <-> Calendar, Horizontal <-> Vertical and All week <-> a day, the 12 paired items nearest
+the middle of the screen (6 on a phone) are each carried by a **surface**, a plain div in the
+ghost layer (`flipSurface`):
+- **The box.** Its size is the larger width and height of the two looks. It sits at the old top
+  left and moves to the new one by `translate` (on the compositor). Its visible shape is a clip,
+  `inset(... round r)`, going from the old size and corner radius to the new.
+- **The colour.** Two colour layers sit in the box: the old fill with its stream edge (the item's
+  background and left border), and the new one over it, fading in between 25% and 65% of the move.
+  The 3px stream line travels with the box's left edge.
+- **The text.** Each look's text rides on the surface at its own size (never scaled), clipped with
+  it. The old text (its ghost, with no fill or border of its own) fades out by 35%; the new text
+  (a bare clone of the new item) fades in from 50% to 90%. In between, only the moving coloured
+  shape shows.
+- **The item itself.** It is hidden until the end, when it shows exactly as the surface has
+  become.
+- **The rest** move as before (translate, or a clip where the size changes, and a ghost fading
+  over the first 40%).
+- **Built before the layer goes on the page.** Its reads of the new item's looks then force no
+  style work on the page. Built after, each surface's reads forced a recalc of the 21,000-node
+  list: All week Calendar -> List at 4x stood still for 250ms.
+
+List -> Calendar (Vertical) at 0, 25, 50, 75 and 100%, every animation paused there:
+
+![List to Calendar](img/surface-layv.jpg)
+
+Horizontal -> Vertical, the same way:
+
+![Horizontal to Vertical](img/surface-orient.jpg)
+
+**Cost** (desktop, saved 50, ms from the press; before = section 7's run):
+
+| switch | first 1x before / now | gap 1x | first 4x before / now | gap 4x | frame p95 1x before / now |
+|---|---|---|---|---|---|
+| layout-day list→cal | 143 / 153 | 52 / 56 | 420 / 403 | 84 / 68 | 38 / 45 |
+| layout-day cal→list | 140 / 146 | 61 / 51 | 433 / 406 | 72 / 68 | 41 / 43 |
+| layout-week list→cal | 169 / 205 | 49 / 66 | 548 / 542 | 95 / 91 | 44 / 59 |
+| layout-week cal→list | 189 / 180 | 70 / 74 | 506 / 571 | 104 / 108 | 51 / 61 |
+
+- The surfaces cost up to ~35ms of first motion at 1x on All week List -> Calendar, and about
+  10ms of frame p95 in this software compositor: their clips are drawn on the CPU here.
+- First motion and stand-still at 4x are unchanged.
+- The cap: 24 surfaces doubled All week's stand-still at 4x (212-250ms); 12 keeps it at 91-108.
+- In Firefox and Safari the clips run on the main thread, which is what the cap bounds. Measure
+  there on real hardware (section 10).
+
+**Checks:**
+- cardjit List <-> Calendar (Horizontal, list) and Horizontal <-> Vertical: 0 reversals.
+- chaos seed 11: d1280 80 reversals (28 clean), 0 errors, 0 invariant failures. p390 71 (2 clean),
+  0 errors, 0 invariant failures.
+- xbrowser Chromium: 24/24.
+
 ## Decisions
 
 Each entry gives what was decided, why, the numbers, and how to reverse it.
@@ -952,3 +1005,8 @@ Each entry gives what was decided, why, the numbers, and how to reverse it.
     section 11, item 4).
 19. **Engine tests run against a generated copy of the page** (`AIP_ENGINE`), not through test
     hooks in the page beyond one global read (`window.__AIP_ENGINE`).
+20. **Surfaces for the 12 nearest pairs (phone 6)**, the rest moving as before. The cap bounds
+    main-thread clip work in Firefox and Safari, and Chromium's software path. Reverse:
+    `FLIP_SURF` (0 turns them off).
+21. **Text is never scaled.** Each look's text cross-fades at its own size on the morphing box,
+    with a short gap mid-way (35% to 50%) where only the shape shows.

@@ -8263,6 +8263,53 @@ function flipUnion(rs, vw, vh){
 // (the outer rect: the viewport, a screen beyond it each way, and the page's scroll since)
 const flipClip = (holes, dy) => { if (!holes.length) return ''; const m = Math.max(innerWidth, innerHeight), x0 = -m, y0 = -m - Math.abs(dy), x1 = innerWidth + m, y1 = innerHeight + m + Math.abs(dy);
   return `path(evenodd, "M${x0} ${y0}H${x1}V${y1}H${x0}Z${holes.map(([l, t, r, b]) => `M${l.toFixed(1)} ${(t + dy).toFixed(1)}H${r.toFixed(1)}V${(b + dy).toFixed(1)}H${l.toFixed(1)}Z`).join('')}")`; };
+// ---- surfaces: one object changing form (List <-> Calendar, Horizontal <-> Vertical, All
+// week <-> a day). For a pair c (its old rect o, new rect n), in the ghost layer:
+// - the surface: a box of the larger width and height of the two, at the old top left,
+//   moving to the new one by translate (the compositor); its visible shape a clip, inset
+//   from that box to the old size and corner radius, then the new (Firefox and Safari: the
+//   main thread, hence the cap, FLIP_SURF); in it, the old fill and stream edge (the item's
+//   background and left border), and the new over them, fading in from 25% to 65%;
+// - the old look's text (its ghost, now with no fill or border of its own) on it, at its
+//   size, clipped with it, fading out by 35%; the new look's (a clone of the new item, as
+//   bare) fading in from 50% to 90%;
+// - the item itself hidden till the end, when it shows as the surface had become.
+const FLIP_SURF = () => PHONE_MQ.matches ? 6 : 12;
+function flipSurface(c, g, L, live, MS){
+  const o = c.o.r, n = c.n.r, W = Math.max(o.width, n.width), H = Math.max(o.height, n.height);
+  const dx = n.left - o.left, dy = n.top - o.top, px = v => v.toFixed(1) + 'px';
+  const cs = getComputedStyle(c.n.el), gs = g.style;
+  const look = (bg, bw, bc) => `position:absolute;inset:0;background:${bg || 'transparent'};border-left:${bw || '0px'} solid ${bc || 'transparent'};box-sizing:border-box`;
+  const rOld = parseFloat(gs.getPropertyValue('border-top-left-radius')) || 0, rNew = parseFloat(cs.borderTopLeftRadius) || 0;
+  const bNew = look(cs.backgroundColor, cs.borderLeftWidth, cs.borderLeftColor);
+  // (the new text: a bare clone of the new item (its looks read now, flipGhost))
+  const ng = flipGhost({ el: c.n.el, r: n }, L.items);
+  const s = document.createElement('div');
+  s.className = 'flip-surface';
+  s.style.cssText = `position:absolute;left:${px(o.left)};top:${px(o.top)};width:${px(W)};height:${px(H)};pointer-events:none;overflow:hidden`;
+  const a = document.createElement('div'), b = document.createElement('div');
+  a.style.cssText = look(gs.getPropertyValue('background-color'), gs.getPropertyValue('border-left-width'), gs.getPropertyValue('border-left-color'));
+  b.style.cssText = bNew;
+  s.append(a, b);
+  L.its.prepend(s);
+  const bare = x => { x.style.setProperty('background', 'transparent', 'important'); x.style.setProperty('border-color', 'transparent', 'important'); x.style.setProperty('box-shadow', 'none', 'important'); x.style.setProperty('outline', 'none', 'important'); };
+  bare(g); bare(ng);
+  return () => {
+    const shape = (w, h, r) => `inset(0px ${px(W - w)} ${px(H - h)} 0px round ${px(r)})`;
+    const opt = { duration: MS, easing: FLIP_EASE, fill: 'forwards' }, lin = { duration: MS, easing: 'linear', fill: 'forwards' };
+    const inner = (ww, hh) => [`inset(0px ${px(Math.max(0, ww - o.width))} ${px(Math.max(0, hh - o.height))} 0px round ${px(rOld)})`, `inset(0px ${px(Math.max(0, ww - n.width))} ${px(Math.max(0, hh - n.height))} 0px round ${px(rNew)})`];
+    live.push(s.animate([{ translate: '0px 0px', clipPath: shape(o.width, o.height, rOld) }, { translate: `${px(dx)} ${px(dy)}`, clipPath: shape(n.width, n.height, rNew) }], opt));
+    live.push(b.animate([{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: 1, offset: .65 }, { opacity: 1 }], lin));
+    const [g0, g1] = inner(o.width, o.height);
+    live.push(g.animate([{ translate: '0px 0px', clipPath: g0 }, { translate: `${px(dx)} ${px(dy)}`, clipPath: g1 }], opt));
+    live.push(g.animate([{ opacity: 1 }, { opacity: 0, offset: .35 }, { opacity: 0 }], lin));
+    const [n0, n1] = inner(n.width, n.height);
+    live.push(ng.animate([{ translate: `${px(-dx)} ${px(-dy)}`, clipPath: n0 }, { translate: '0px 0px', clipPath: n1 }], opt));
+    live.push(ng.animate([{ opacity: 0 }, { opacity: 0, offset: .5 }, { opacity: 1, offset: .9 }, { opacity: 1 }], lin));
+    // (the item itself: hidden till the end, when it shows as the surface has become)
+    live.push(c.n.el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: MS, fill: 'none' }));
+  };
+}
 // (how much an item's shape changes: the larger ratio of its widths or of its heights, as
 // Morph's wild test)
 const flipRatio = (a, b) => Math.max(a.width / (b.width || 1), b.width / (a.width || 1), a.height / (b.height || 1), b.height / (a.height || 1));
@@ -8434,6 +8481,13 @@ function flipStart(kind, fn, opts, R, tb){
       let left = Math.max(0, cap - ghosts.size);
       const mid = vh / 2, dist = r => Math.abs(r.top + r.height / 2 - mid);
       const moves = [...pair.values()].sort((a, b) => (!ghosts.has(a.key)) - (!ghosts.has(b.key)) || dist(a.n.r) - dist(b.n.r));
+      // (one object changing form, the owner's ask (List <-> Calendar first): for the pairs
+      // nearest the middle of the screen, a surface per pair carries the item's box (its
+      // size and corners by a clip, its fill and stream edge cross-fading) along the move,
+      // and each look's text rides on it at its own size, the old fading early and the new
+      // late; the rest as before. Capped: Firefox and Safari run the clip on the main thread)
+      const surfOk = kind === 'lay' || opts.pair === 'orient' || kind === 'dayin' || kind === 'dayout';
+      const surf = new Set(!surfOk ? [] : moves.filter(c => ghosts.has(c.key) && c.o.kind === 'item').sort((a, b) => dist(a.n.r) - dist(b.n.r)).slice(0, FLIP_SURF()).map(c => c.key));
       for (const c of moves){
         if (left <= 0){ held = true; pair.delete(c.key); continue; }
         left--;
@@ -8443,7 +8497,12 @@ function flipStart(kind, fn, opts, R, tb){
         // it that shows: the scroller would clip it on its way; it shows at the end, its
         // ghost (in the layer, not clipped by the scroller) carrying its old look there)
         const box = n.c, out = box && ghosts.has(c.key) && (c.o.r.left < box.left - 1 || c.o.r.right > box.right + 1 || c.o.r.top < box.top - 1 || c.o.r.bottom > box.bottom + 1);
+        // (a surface is in the layer, not in the scroller: nothing clips it on its way)
+        // (built now, while the layer is not yet on the page: its reads of the new item's
+        // looks force no style work on the page; animated with the rest, plan)
+        if (surf.has(c.key)){ const go = flipSurface(c, ghosts.get(c.key).g, L, live, MS); plan.push(go); pairs++; continue; }
         if (out) late.add(c.key);
+        surf.delete(c.key);
         plan.push(() => {
           // (a clip only when the size changes: Firefox and Safari run clip-path animations on
           // the main thread, translate on the compositor)
@@ -8507,6 +8566,7 @@ function flipStart(kind, fn, opts, R, tb){
         rises++;
       }
       for (const [key, { it, g }] of ghosts){
+        if (surf.has(key)) continue;   // (its ghost rides its surface, flipSurface)
         const c = pair.get(key);
         if (c){
           const n = c.n;
