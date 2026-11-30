@@ -7,6 +7,7 @@
 //   node tests/run.js --only a,b       only these tests (names as listed below)
 //   node tests/run.js --no-build       skip the rebuild and the index.html / aip-2026-program.html cmp
 //   node tests/run.js --repo <dir>     test another checkout (default: the folder above tests/)
+//   node tests/run.js --engine flip    against the page with the morph engine forced on (r47)
 //
 // Each test's full output is written to tests/out/run/<name>.log.
 const { spawnSync } = require('child_process');
@@ -18,6 +19,10 @@ const args = process.argv.slice(2);
 const flag = f => args.includes(f);
 const opt = f => { const i = args.indexOf(f); return i >= 0 ? args[i + 1] : undefined; };
 const REPO = path.resolve(opt('--repo') || ROOT);
+// --engine flip: every test against the page with the morph engine forced on (AIP_ENGINE, read
+// by tests/lib/paths.js); logs as <name>.flip.log
+const ENGINE = opt('--engine') || '';
+if (ENGINE) process.env.AIP_ENGINE = ENGINE;
 const LOGS = outDir('run');
 const T = n => path.join(__dirname, n);
 
@@ -144,7 +149,7 @@ function crashNote(r) {
 for (const t of chosen) {
   const t0 = Date.now();
   const r = runOnce(t), j = t.judge(r.out, r.parts, r.codes);
-  fs.writeFileSync(path.join(LOGS, t.name + '.log'), r.out);
+  fs.writeFileSync(path.join(LOGS, t.name + (ENGINE ? '.' + ENGINE : '') + '.log'), r.out);
   report(j.ok, t.name, j.info + crashNote(r), Date.now() - t0);
 }
 

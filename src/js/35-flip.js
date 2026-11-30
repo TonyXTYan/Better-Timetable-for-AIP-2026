@@ -21,7 +21,11 @@
 // and goes on from there. Sticky heads (the morph's covers) are left to the page.
 // Only Web Animations and properties every current browser has: no view-transition-* and no
 // pseudoElement option, so Chromium, Safari and Firefox run the same code.
-const FLIP_Q = (() => { const m = /[?&]engine=(flip|vt)(&|$)/.exec(location.search); return m ? m[1] === 'flip' : null; })();
+const FLIP_Q = (() => {
+  // (window.__AIP_ENGINE: the test suite's copy of the page with the engine forced, tests/run.js --engine)
+  if (window.__AIP_ENGINE === 'flip' || window.__AIP_ENGINE === 'vt') return window.__AIP_ENGINE === 'flip';
+  const m = /[?&]engine=(flip|vt)(&|$)/.exec(location.search); return m ? m[1] === 'flip' : null;
+})();
 const flipOn = () => FLIP_Q !== null ? FLIP_Q : typeof display !== 'undefined' && display.engine === 'flip';
 // (html.flip-on, once the script has run (display is read further on): the day tabs keep
 // their highlight over a pressed tab, styles.css; see docs/perf/flip-prototype.md)
@@ -519,8 +523,8 @@ function flipStart(kind, fn, opts, R, tb){
     // at the latest a while after they should have finished)
     Promise.all(live.map(a => a.finished)).then(() => cur.end(), () => cur.end());
     setTimeout(() => cur.end(), MS * 2 + 1000);
-    } catch (e){ cur.end(); throw e; }
     if (TX_DEBUG) console.log(`[flip] ${kind} redraw ${Math.round(redraw)}ms, ${pairs} move, ${rises} rise, ${ghosts.size} ghosts (${fades} fade), far ${far}${wild ? ' WILD' : ''}, cap ${cap}${held ? ' held' : ''}`);
+    } catch (e){ cur.end(); throw e; }
   };
   if (out && typeof out.then === 'function') out.then(finish, finish); else finish();
   } catch (e){ cur.end(); throw e; }

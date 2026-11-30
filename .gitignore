@@ -10,3 +10,6 @@ node_modules/
 tests/out/
 tools/perf/out/
 tools/perf/base/
+
+# the page with the morph engine forced on, for tests/run.js --engine flip
+index.engine-*.html

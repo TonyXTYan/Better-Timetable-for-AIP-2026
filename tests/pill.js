@@ -44,7 +44,7 @@ const { fileUrl } = require('./lib/paths');
 const fs = require('fs'), path = require('path');
 const P = require('./lib/paths');
 const repo = P.repo(process.argv[2]);
-const page = process.argv[2] && process.argv[2].endsWith('.html') ? repo : path.join(repo, 'index.html');
+const page = process.argv[2] && process.argv[2].endsWith('.html') ? repo : require('./lib/paths').pagePath(repo);
 const out = path.resolve(process.argv[3] || path.join(P.outDir('pill'), path.basename(page, '.html') === 'index' ? path.basename(repo) : path.basename(page, '.html')));
 const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
 const QUICK = !process.env.FULL;
