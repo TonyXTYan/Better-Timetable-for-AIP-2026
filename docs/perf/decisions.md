@@ -41,6 +41,11 @@ Nothing here has gone to `main` or the live site.
    different anchors and fought the engine (6 place and settle failures in fd51212). The engine
    records the item being read before the swap and puts it back to the pixel before the first
    animated frame. In progress.
+9. **A redirected press clicks the control, not the icon under the pointer** (dev branch,
+   dc274d9). The chaos tester found it in both engines: pressing Close 169ms after opening a
+   card's details threw `el.click is not a function`, because the click landed on the button's
+   SVG icon. Undo: the redirect handler near the end of `src/js/32-transitions.js`.
+
 8. **A chaos tester** (`tools/perf/chaos.js`) is run after engine changes and before a preview
    is updated. It presses every control at random with realistic input and reports frame rate,
    long frames, highlight and card reversals, stuck states and errors. Being built.
