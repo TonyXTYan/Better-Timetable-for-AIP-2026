@@ -8266,10 +8266,21 @@ const flipClip = (holes, dy) => !holes.length ? '' : `path(evenodd, "M-4000 -400
 const flipRatio = (a, b) => Math.max(a.width / (b.width || 1), b.width / (a.width || 1), a.height / (b.height || 1), b.height / (a.height || 1));
 function flipStart(kind, fn, opts, R, tb){
   const k = motionK(), main = document.getElementById('main'), root = document.documentElement;
-  const t0 = performance.now(), slide = kind === 'fwd' || kind === 'back';
+  // (a day tab slides the new day in; but under a search or a streams filter, where an empty
+  // day shows other days' matches and the next day may show the same ones elsewhere, it is
+  // a morph like the others: the items both show move between their places)
+  const narrowed = viewQ() || state.cats.size < Object.keys(DATA.cats).length;
+  const t0 = performance.now(), slide = (kind === 'fwd' || kind === 'back') && !narrowed;
   const marks = kind === 'lay' ? true : opts.marks === true || opts.marks === 'dated' ? 'dated' : false;
+  // (?txdebug=1: the change in window.__txlog, as txDbg records a view transition's)
+  if (TX_DEBUG) (window.__txlog = window.__txlog || []).push({ n: ++txDbgN, at: Math.round(t0), asked: kind, kind: 'flip', pair: opts.pair ? opts.pair + ':' + opts.dir : '', level: 'flip', why: '', v: {} });
   // ---- reads: the old view (where its items show now, mid-move included)
   const old = slide ? null : flipScan(null, marks);
+  // (a day tab's slide: the items on the screen, where they are. An item both days show in
+  // about the same place (a search's or a filter's matches from other days, under an empty
+  // day) would be carried 24px and back by the slide (chaos p390 seed 12): then the new day
+  // only fades in)
+  const stay = slide ? flipSeen() : null;
   // ---- an earlier one still moving ends here, its ghosts gone
   // (an earlier one's ghosts, still fading, are kept where and as they show (their animations
   // written down, commitStyles) and fade out over 120ms in this one's layer time, rather than
@@ -8307,6 +8318,7 @@ function flipStart(kind, fn, opts, R, tb){
   }
   const tg = performance.now() - ta;
   if (ghosts.size >= 8) flipGhostMs = flipGhostMs * .7 + tg / ghosts.size * .3;
+  S.script = performance.now() - t0;   // (the engine's own work: the old scan and the ghosts)
   if (R){ R.d.old = performance.now() - t0; R.d.ghost = tg; }
   // ---- the change, drawn in place (the reader's place kept by fn). (Not with
   // overflow-anchor: none, as the prototype had it: the browser's scroll anchoring is part of
@@ -8519,11 +8531,17 @@ function flipStart(kind, fn, opts, R, tb){
     if (ghosts.size || L.cvs.firstChild) document.body.append(L.root);
     for (const f of plan) f();
     // (the page under it all: the old one's ghosts over the new one coming in)
-    live.push(slide ? main.animate([{ opacity: .25, translate: `${kind === 'fwd' ? 24 : -24}px 0px` }, { opacity: 1, translate: '0px 0px' }], { duration: FLIP_SLIDE_MS * k, easing: EASE })
+    const still = stay && flipStill(stay);
+    live.push(slide ? main.animate(still ? [{ opacity: .25 }, { opacity: 1 }] : [{ opacity: .25, translate: `${kind === 'fwd' ? 24 : -24}px 0px` }, { opacity: 1, translate: '0px 0px' }], { duration: FLIP_SLIDE_MS * k, easing: EASE })
       : main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: IN, easing: EASE }));
     root.dataset.flip = kind;
     const stat = S.stat = { kind, pairs, nest, split, fold, rises, fades, far, wild, held, cap, ghosts: ghosts.size, items: pairs + nest + split + fold + rises + ghosts.size, redraw: Math.round(redraw), old: R ? Math.round(R.d.old) : undefined };
     window.__flipStat = stat;
+    // (the engine's own work, with the new scan and the plan; and the wait for its first
+    // frame, past two refresh intervals: what the engine adds to the screen's stand-still
+    // over Fade, judged by the step down at the end, flipJudgeTier)
+    S.script += performance.now() - tn;
+    { const te = performance.now(); requestAnimationFrame(() => { S.first = performance.now() - te; }); }
     if (R){ R.d.plan = performance.now() - tw; Object.assign(R, { pairs, adds: rises, fades, anims: live.length, flipN: stat.items, ghosts: ghosts.size }); txpAt('after1', R); }
     // ---- the reader's scroll meanwhile: the page's, followed (the items' ghosts move with
     // it, their holes, the stuck heads, staying); a scroller's inside the view, by the
@@ -8550,7 +8568,7 @@ function flipStart(kind, fn, opts, R, tb){
     // (ended when all have finished, or one was cancelled by something else (a redraw that
     // cancels #main's animations): never left on, which kept Firefox from settling; and
     // at the latest a while after they should have finished)
-    Promise.all(live.map(a => a.finished)).then(() => cur.end(), () => cur.end());
+    Promise.all(live.map(a => a.finished)).then(() => { S.ranOut = true; cur.end(); }, () => cur.end());
     setTimeout(() => cur.end(), MS * 2 + 1000);
     if (TX_DEBUG) console.log(`[flip] ${kind} redraw ${Math.round(redraw)}ms, ${pairs} move, ${rises} rise, ${ghosts.size} ghosts (${fades} fade), far ${far}${wild ? ' WILD' : ''}, cap ${cap}${held ? ' held' : ''}`);
     } catch (e){ cur.end(); throw e; }
@@ -8566,7 +8584,7 @@ function flipEnd(S, cur){
   if (S.done) return;
   S.done = true;
   for (const f of S.off){ try { f(); } catch (e) {} }
-  if (S.judge && S.stat) S.stat.frames = S.judge(S.held, S.stat.items);
+  if (S.judge && S.stat){ S.stat.frames = S.judge(S.held, S.stat.items); flipJudgeTier(S); }
   for (const a of S.live) a.cancel();
   if (S.L) S.L.root.remove();
   const root = document.documentElement;
@@ -8575,6 +8593,14 @@ function flipEnd(S, cur){
   delete root.dataset.flip;
   if (flipCur === cur) flipCur = null;
 }
+// (the items on the screen now, by key and rect (flipScan's), for a slide: flipStill tells
+// whether any of them shows near the same place after the change)
+function flipSeen(){
+  const m = new Map();
+  for (const it of flipScan(null, false).top.values()) if (it.d === 0 && it.kind === 'item') m.set(it.key, it.r);
+  return m;
+}
+const flipStill = m => { for (const [k, r] of flipSeen()){ const o = m.get(k); if (o && Math.abs(o.left - r.left) < 30 && Math.abs(o.top - r.top) < 30) return true; } return false; };
 // The place, kept by hand: the first item under the toolbar (of a scan's items) and its
 // top; flipAnchorKeep scrolls (at once) so it is there again.
 function flipAnchorAt(items){
@@ -8587,6 +8613,19 @@ function flipAnchorKeep(a){
   if (!a || !a.el.isConnected) return;
   const d = a.el.getBoundingClientRect().top - a.top;
   if (Math.abs(d) > .5) window.scrollTo({ top: scrollY + d, behavior: 'instant' });
+}
+// The step down, for the engine (behind the flag; Morph's own judges its pictures' pause,
+// vxPause): what the engine added to the screen's stand-still over Fade (its scans, ghosts
+// and plan, and its first frame's wait past two refresh intervals), as Morph's pause is
+// judged: over 180ms twice in three changes, or once over 300ms (not the visit's first),
+// steps down to Fade. A change whose frames ran long while it moved (the frame judge, with
+// 32 layers or more) counts as one over 180ms. Only a change that ran to its end is judged.
+function flipJudgeTier(S){
+  if (!S.ranOut || typeof vxPause !== 'function') return;
+  const f = S.stat.frames, ref = f ? f.ref : 17, wait = Math.max(0, (S.first || 0) - 2 * ref);
+  const ms = (S.script || 0) + wait;
+  S.stat.cost = Math.round(ms);
+  vxPause(f && f.bad && S.stat.items >= 32 ? Math.max(ms, Math.min(VX_PAUSE[0] + 1, VX_PAUSE[1])) : ms);
 }
 // (one moving now: the page's idle work that lays out a list's blocks (blockHeightsSoon,
 // mxBlockIdxSoon) waits, as it does for a view transition: it made long frames and moved

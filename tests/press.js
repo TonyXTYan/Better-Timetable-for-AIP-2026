@@ -227,6 +227,10 @@ async function waitTxDone(p, n0) {
   // opens at its top). The tap is sent once the transition's update callback has run and
   // before its first moving frame.
   await mctx.close();
+  // (AIP_ENGINE=flip: the r47 engine takes no snapshots, so there is no window in which the
+  // screen shows the old toolbar while the page has the new one: not run)
+  if (process.env.AIP_ENGINE === 'flip') console.log('SKIP a tap during the snapshots (the engine takes none)');
+  else {
   const lctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
   await lctx.addInitScript(() => {
     // (Morph chosen: the held callbacks would otherwise step the page down to Fade, View
@@ -276,6 +280,7 @@ async function waitTxDone(p, n0) {
   check(moved === lostRuns, 'lost-press setup: the new view lays the switch out elsewhere', `${moved}/${lostRuns}`);
   check(lostOk === lostRuns, 'a tap on a switch during the snapshots goes to the switch the screen showed', `${lostOk}/${lostRuns} reached Full program; phases at the tap ${phases.join(' ')}`);
   await lctx.close();
+  }
   await b.close();
 
   check(errs.length === 0, 'zero page errors', errs.join(' | '));

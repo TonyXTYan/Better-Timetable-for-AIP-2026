@@ -33,6 +33,12 @@ function check(ok, name, detail = '') {
 }
 const errs = [];
 const DESK = { viewport: { width: 1280, height: 800 } };
+// AIP_ENGINE=flip (tests/run.js --engine flip): Morph is the r47 engine. A "morph" is then a
+// change it ran (a txprof record of kind flip), counted where the view-transition run counts
+// startViewTransition calls (svt); window.__hold holds the engine's own work (its two scans,
+// half each), which its step down judges (flipJudgeTier), as it holds the pictures' update
+// callback for a view transition
+const FLIP = process.env.AIP_ENGINE === 'flip';
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 };
 
 // A page with the given display settings stored before its first load (unless some are
@@ -40,7 +46,7 @@ const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch:
 // when window.__hold is set); every Element.animate's target and properties logged.
 async function open(b, { display = null, dev = DESK, reduce = false, hash = `day=${DAY}` } = {}) {
   const ctx = await b.newContext({ ...dev, reducedMotion: reduce ? 'reduce' : 'no-preference' });
-  await ctx.addInitScript(display => {
+  await ctx.addInitScript(([display, flip]) => {
     // (a new context starts with nothing stored: no clearing, and no marker to tell a reload,
     // which on a file page was lost now and then, clearing what the test had stored)
     if (display && !localStorage.getItem('aip2026-display')) localStorage.setItem('aip2026-display', JSON.stringify(display));
@@ -51,6 +57,10 @@ async function open(b, { display = null, dev = DESK, reduce = false, hash = `day
       const h = window.__hold;
       return o.call(this, h && cb ? () => { const t = performance.now(); while (performance.now() - t < h); return cb(); } : cb);
     };
+    if (flip) addEventListener('load', () => {
+      const f = window.flipScan;
+      if (typeof f === 'function') window.flipScan = function (){ const h = window.__hold / 2, t = performance.now(); if (h) while (performance.now() - t < h); return f.apply(this, arguments); };
+    });
     const a = Element.prototype.animate;
     Element.prototype.animate = function (kf, opt) {
       try {
@@ -61,7 +71,7 @@ async function open(b, { display = null, dev = DESK, reduce = false, hash = `day
       } catch (e) {}
       return a.apply(this, arguments);
     };
-  }, display);
+  }, [display, FLIP]);
   const p = await ctx.newPage();
   p.on('pageerror', e => errs.push(e.message));
   await p.goto(`${pageUrl(repo)}?now=${NOW}&txprof=1${hash ? '#' + hash : ''}`);
@@ -71,7 +81,8 @@ async function open(b, { display = null, dev = DESK, reduce = false, hash = `day
 async function settle(p, n0) {
   const t = Date.now();
   while (Date.now() - t < 8000) {
-    const done = await p.evaluate(n0 => { const r = window.__txprof.slice(n0).filter(r => r.sw !== 'fold'); return r.length && r.every(r => r.end !== undefined); }, n0);
+    // (and the engine's change at rest: flipCur gone; none with the flag off)
+    const done = await p.evaluate(n0 => { const r = window.__txprof.slice(n0).filter(r => r.sw !== 'fold'); return r.length && r.every(r => r.end !== undefined) && (typeof flipCur === 'undefined' || !flipCur); }, n0);
     if (done) break;
     await p.waitForTimeout(40);
   }
@@ -84,19 +95,19 @@ async function press(p, sel, phone = false) {
   const l = p.locator(sel).first();
   if (phone) await l.tap(); else await l.click();
   await settle(p, n0);
-  return await p.evaluate(n0 => {
+  return await p.evaluate(([n0, flip]) => {
     const bar = stickyWrap.getBoundingClientRect().bottom;
     const els = [...document.querySelectorAll('#main [data-sid], #main [data-tid], #main [data-s], #main li')].filter(e => { const r = e.getBoundingClientRect(); return r.height && r.top >= bar - 1 && r.top < innerHeight; });
     els.sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top || a.getBoundingClientRect().left - b.getBoundingClientRect().left);
     const e = els[0], recs = window.__txprof.slice(n0).filter(r => r.sw !== 'fold');
     return {
-      svt: window.__svt.length - window.__svt0, anims: window.__anims.slice(window.__a0),
+      svt: flip ? recs.filter(r => r.kind === 'flip').length : window.__svt.length - window.__svt0, anims: window.__anims.slice(window.__a0),
       tier: recs.map(r => r.tier || '-').join(','), kind: recs.map(r => (r.kind || '-') + '/' + (r.level || '-')).join(','),
       view: [state.scope, state.layout, state.day, state.orient, state.programTalks ? 't' : 's'].join('/'),
       ghost: !!document.querySelector('.vt-ghost'),
       y: Math.round(scrollY), first: e ? (e.dataset.sid || e.dataset.tid || e.dataset.s || e.textContent.trim().slice(0, 30)) : null, top: e ? Math.round(e.getBoundingClientRect().top) : null,
     };
-  }, n0);
+  }, [n0, FLIP]);
 }
 // the press series: [label, selector, a view change that fades under Fade]
 const SEQ = [
@@ -141,7 +152,7 @@ const closeDialog = async p => { await p.keyboard.press('Escape'); await p.waitF
   const M = await series(b, null), F = await series(b, 'fade'), I = await series(b, 'instant');
   const mv = M.filter(r => r.svt > 0).length;
   const tiers = R => R.flatMap(r => r.tier.split(',')).filter(t => t !== '-');
-  check(mv >= SEQ.length - 3 && tiers(M).every(t => t === 'morph'), 'Morph (default): view changes are view transitions', `${mv}/${SEQ.length} with one; tiers ${[...new Set(M.map(r => r.tier))].join(' ')}`);
+  check(mv >= SEQ.length - 3 && tiers(M).every(t => t === 'morph'), FLIP ? 'Morph (default, the engine): view changes are the engine\'s' : 'Morph (default): view changes are view transitions', `${mv}/${SEQ.length} with one; tiers ${[...new Set(M.map(r => r.tier))].join(' ')}`);
   for (const [T, R] of [['Fade', F], ['Instant', I]]) {
     const vt = R.filter(r => r.svt > 0);
     check(!vt.length, `${T}: no startViewTransition for any view change`, vt.map(r => r.name + ' x' + r.svt).join(', ') || `${R.length} presses, kinds ${[...new Set(R.map(r => r.kind))].join(' ')}`);
@@ -268,7 +279,7 @@ const closeDialog = async p => { await p.keyboard.press('Escape'); await p.waitF
     for (const l of ['list', 'calendar', 'list']) rs.push(await press(p, LAY(l)));
     const st = await p.evaluate(() => ({ auto: localStorage.getItem('aip2026-vx-auto'), run: vxRun.map(Math.round), recs: window.__txprof.filter(r => r.vt).slice(-3).map(r => ({ cb: Math.round(r.cb - r.svt), ours: Math.round(r.after1 - r.cb), nw: Math.round(r.ready - r.after1) })) }));
     const vts = rs.reduce((n, r) => n + r.svt, 0);
-    check(vts >= 2 && !st.auto && st.recs.some(r => r.ours >= 400) && st.run.every(x => x < 400), 'r48: a slow redraw with quick pictures does not step down', JSON.stringify({ svt: rs.map(r => r.svt), ...st }));
+    check(vts >= 2 && !st.auto && (FLIP || st.recs.some(r => r.ours >= 400)) && st.run.every(x => x < 400), FLIP ? 'engine: a slow redraw with quick scans does not step down' : 'r48: a slow redraw with quick pictures does not step down', JSON.stringify({ svt: rs.map(r => r.svt), ...st }));
     await ctx.close();
   }
   // --- r48: the visit's first morph is not counted, even in two in three ---

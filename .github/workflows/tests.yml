@@ -51,6 +51,12 @@ jobs:
           - name: motion-crash
             only: daytab-slide,anim-leftovers,softclash,crash-listcal,crash-scope
             timeout: 25
+          # (r47: the tests that exercise morphs, against the page with the morph engine forced
+          # on; the flag-off runs above are unchanged)
+          - name: flip
+            only: press,viewtiers,anim-leftovers,crash-listcal,crash-scope
+            engine: flip
+            timeout: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -78,7 +84,7 @@ jobs:
           fi
 
       - name: Run shard (${{ matrix.shard.name }})
-        run: node tests/run.js --only ${{ matrix.shard.only }}
+        run: node tests/run.js --only ${{ matrix.shard.only }} ${{ matrix.shard.engine && format('--engine {0}', matrix.shard.engine) || '' }}
 
       - name: Print failure logs
         if: failure()
@@ -147,3 +153,108 @@ jobs:
           name: test-logs-pill
           path: tests/out/run/
           retention-days: 7
+
+  pill-flip:
+    name: Tests (pill, engine flip)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    if: github.event_name != 'workflow_dispatch' || inputs.include_pill
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright Chromium
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright Chromium
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+            npx playwright install --with-deps chromium
+          else
+            npx playwright install-deps chromium
+          fi
+
+      - name: Run shard (pill, engine flip)
+        run: node tests/run.js --only pill --engine flip
+
+      - name: Print failure logs
+        if: failure()
+        run: |
+          for f in tests/out/run/*.log; do
+            echo "=== $f ==="
+            tail -n 120 "$f"
+          done
+
+      - name: Upload failure logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-logs-pill-flip
+          path: tests/out/run/
+          retention-days: 7
+
+  # (r47: the morph engine under a seeded random walk (tools/perf/chaos.js: page errors and
+  # broken invariants fail it; jitter numbers are reported, not judged) and its fold check)
+  flip-chaos:
+    name: Engine chaos + foldcheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright Chromium
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright Chromium
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" != "true" ]; then
+            npx playwright install --with-deps chromium
+          else
+            npx playwright install-deps chromium
+          fi
+
+      - name: Build
+        run: python3 build_program.py
+
+      - name: Fold destinations (Sessions <-> Talks)
+        run: node tools/perf/foldcheck.js
+
+      - name: Chaos (seeds 11, 12; desktop, phone; 150 steps)
+        run: |
+          rc=0
+          for dev in d1280 p390; do for seed in 11 12; do
+            node tools/perf/chaos.js --engine flip --dev $dev --seed $seed --steps 150 | tail -n 30 || rc=1
+          done; done
+          exit $rc
+
+      - name: Upload chaos reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chaos-flip
+          path: tools/perf/out/chaos/
+          retention-days: 7
+
