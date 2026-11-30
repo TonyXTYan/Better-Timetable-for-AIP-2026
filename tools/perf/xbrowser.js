@@ -66,10 +66,12 @@ const CASES = [
   { name: 'orient', hash: `layout=calendar&day=${DAY}&orient=h`, at: 200, seq: [ORI('v'), ORI('h')] },
   { name: 'level-h', hash: `layout=calendar&day=${DAY}&orient=h`, at: 200, seq: [LEV('talks'), LEV('sessions')] },
   { name: 'level-v', hash: `layout=calendar&day=${DAY}&orient=v`, at: 200, seq: [LEV('talks'), LEV('sessions')] },
+  { name: 'week-cal', hash: `layout=calendar&day=${DAY}&orient=h`, at: 0, seq: [TAB('all'), TAB(2)] },
+  { name: 'week-list', hash: `day=${DAY}`, at: 400, seq: [TAB('all'), TAB(2)] },
 ];
 // (the cases whose switches the engine takes; one with no withTransition record (a change the
 // page applies at once) is not asked to)
-const FLIP_KINDS = new Set(['layout-day', 'layout-day-v', 'layout-week', 'scope-list', 'scope-cal', 'day-tabs', 'day-tabs-list', 'orient', 'level-h', 'level-v']);
+const FLIP_KINDS = new Set(['layout-day', 'layout-day-v', 'layout-week', 'scope-list', 'scope-cal', 'day-tabs', 'day-tabs-list', 'orient', 'level-h', 'level-v', 'week-cal', 'week-list']);
 async function run(b, name, dev, c, engine){
   const phone = dev === 'p390';
   const ctx = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: name !== 'firefox', deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 800 } });
