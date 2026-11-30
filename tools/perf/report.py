@@ -4,12 +4,12 @@ d = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__)
 files = sorted([f for f in glob.glob(os.path.join(d, '*.json')) if not os.path.basename(f).startswith('cast-')], key=lambda f: (('p' in os.path.basename(f)[:1]), f))
 CUM = [('pill', 'pill'), ('wt', 'wt'), ('go', 'go'), ('cb', 'cb'), ('built', 'render1'), ('scans', 'scans'), ('ready', 'ready'), ('motion', 'anim0'), ('p90', 'p90:anim0'), ('paint1', 'evtPaint'),
        ('pMove', 'pMove'), ('pArr', 'pArr'), ('pGap', 'pGap'), ('p90gap', 'p90:pGap'), ('pFi', 'pFi'), ('pFrz%', 'pFrz100'), ('minFrz%', 'min:pFrz100')]
-PARTS = [('inQ', 'input'), ('anch', 'anchor'), ('old', 'old'), ('oSnap', 'oldSnap'), ('rend', 'render'), ('lay', 'layout'), ('place', 'place'), ('nScan', 'newScan'), ('plan', 'plan'), ('nSnap', 'newSnap'), ('start', 'startWait'), ('n0', 'nodes0'), ('n1', 'nodes1'), ('named', 'named'), ('pairs', 'pairs')]
+PARTS = [('inQ', 'input'), ('anch', 'anchor'), ('old', 'old'), ('oSnap', 'oldSnap'), ('rend', 'render'), ('lay', 'layout'), ('place', 'place'), ('nScan', 'newScan'), ('plan', 'plan'), ('nSnap', 'newSnap'), ('pause', 'pause'), ('start', 'startWait'), ('n0', 'nodes0'), ('n1', 'nodes1'), ('named', 'named'), ('pairs', 'pairs')]
 def f(x): return '-' if x is None else str(round(x))
 rows = []
 for fn in files:
     r = json.load(open(fn))
-    cfg = f"{'desk' if r['dev'].startswith('d') else 'phone'} {r['cpu']}x {r['saved']}s" + (f" h{r['hold']}" if r.get('hold') else '')
+    cfg = f"{'desk' if r['dev'].startswith('d') else 'phone'} {r['cpu']}x {r['saved']}s" + (f" h{r['hold']}" if r.get('hold') else '') + (f" {r['vx']}" if r.get('vx') else '')
     for sn, s in r['switches'].items():
         for dn, dd in s['dirs'].items():
             med, p90 = dd['med'], dd['p90']

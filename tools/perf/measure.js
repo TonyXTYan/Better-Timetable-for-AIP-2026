@@ -1,6 +1,11 @@
 // Switch latency harness (scratch, not committed). Uses the page's ?txprof=1 records.
 // node measure.js --repo <dir> --dev d1280|p390 --cpu 1|4 --saved 0|50 [--reps 5] [--warm 1]
 //   [--only a,b] [--out <dir>] [--trace <switch>:<dirIndex>]  (trace: one CDP trace of that press)
+//   [--vx morph|fade|instant|auto]  View changes (Display options), stored before the page
+//               loads: a tier chosen (morph: chosen, so it never steps down), or auto (none
+//               chosen: the default, which may step down; each sample's kind then ends with
+//               its tier, @fade). Omitted: as stored by nobody, i.e. auto, for older pages.
+//               Adds per sample pause (startViewTransition to ready: the screen held still).
 //   [--hold N]  desktop: mouse.down, wait N ms, mouse.up (0: Playwright's click, as before);
 //               phone taps are unchanged
 //   [--cast 1]  pill continuity: a screencast of each press, read by pillcont.py (the pill's
@@ -18,7 +23,7 @@ const { chromium } = require(W + '/tests/lib/pw');
 const { pageUrl } = require(W + '/tests/lib/paths');
 const DEV = arg('dev', 'd1280'), CPU = +arg('cpu', 1), SAVED = +arg('saved', 0), REPS = +arg('reps', 5), WARM = +arg('warm', 1);
 const OUT = arg('out', path.join(__dirname, 'out')), ONLY = arg('only', ''), TRACE = arg('trace', '');
-const HOLD = +arg('hold', 0), CAST = +arg('cast', 0), CPUPRE = +arg('cpupre', 0), R_CPUK = [];
+const VX = arg('vx', ''), HOLD = +arg('hold', 0), CAST = +arg('cast', 0), CPUPRE = +arg('cpupre', 0), R_CPUK = [];
 const { execFileSync } = require('child_process');
 const NOW = '2026-11-26T15:00', DAY = '2026-12-08';
 fs.mkdirSync(OUT, { recursive: true });
@@ -61,6 +66,7 @@ function gaps(r, ev){
   Object.assign(g, {
     input: r.clickRun !== undefined ? r.clickRun - r.click : undefined,   // click event queued -> handler
     anchor: d.anchor, settle: d.settle, old: d.old, render: d.render, layout: d.layout, newScan: d.new, plan: d.plan, animate: d.animate,
+    pause: r.ready !== undefined && r.svt !== undefined ? r.ready - r.svt : undefined,
     oldSnap: r.cb !== undefined && r.svt !== undefined ? r.cb - r.svt : undefined,
     place: r.fn1 !== undefined && r.layout1 !== undefined ? r.fn1 - r.layout1 : undefined,
     newSnap: r.ready !== undefined && r.after1 !== undefined ? r.ready - r.after1 : undefined,
@@ -69,7 +75,7 @@ function gaps(r, ev){
     nodes0: r.nodes0, nodes1: r.nodes1, oldNamed: r.oldNamed, named: r.named, pairs: r.pairs, anims: r.anims,
   });
   for (const k in g) if (g[k] === undefined) delete g[k]; else g[k] = +g[k].toFixed(1);
-  g.kind = (r.kind || r.sw) + '/' + (r.level || '-');
+  g.kind = (r.kind || r.sw) + '/' + (r.level || '-') + (r.tier && VX === 'auto' ? '@' + r.tier : '');
   g._t0 = t0;
   return g;
 }
@@ -91,16 +97,16 @@ async function press(p, sel, b){
 (async () => {
   const b = await chromium.launch({ channel: 'chromium' });
   const ids = await seedIds(b, SAVED);
-  const res = { cpupre: CPUPRE, dev: DEV, cpu: CPU, saved: SAVED, hold: HOLD, cast: CAST, reps: REPS, ua: b.version(), switches: {} };
+  const res = { vx: VX, cpupre: CPUPRE, dev: DEV, cpu: CPU, saved: SAVED, hold: HOLD, cast: CAST, reps: REPS, ua: b.version(), switches: {} };
   const names = ONLY ? ONLY.split(',') : Object.keys(SWITCHES);
   for (const name of names){
     const S = SWITCHES[name];
     const ctx = await b.newContext(ctxOpts);
-    await ctx.addInitScript(ids => {
-      if (!sessionStorage.getItem('__i')){ sessionStorage.setItem('__i', '1'); localStorage.setItem('aip2026-stars', JSON.stringify(ids)); }
+    await ctx.addInitScript(([ids, vx]) => {
+      if (!sessionStorage.getItem('__i')){ sessionStorage.setItem('__i', '1'); localStorage.setItem('aip2026-stars', JSON.stringify(ids)); if (vx && vx !== 'auto') localStorage.setItem('aip2026-display', JSON.stringify({ vx })); }
       window.__evt = [];
       try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.name === 'click' || e.name === 'pointerdown' || e.name === 'pointerup') window.__evt.push({ name: e.name, startTime: e.startTime, duration: e.duration, ps: e.processingStart, pe: e.processingEnd }); }).observe({ type: 'event', durationThreshold: 16, buffered: true }); } catch (e) {}
-    }, ids);
+    }, [ids, VX]);
     const p = await ctx.newPage();
     const errs = []; p.on('pageerror', e => errs.push(e.message));
     // --cpupre 1: the CPU throttle from before the page loads (as on a device that slow
@@ -177,7 +183,7 @@ async function press(p, sel, b){
     if (CAST && !process.env.KEEPCAST) for (const e of fs.readdirSync(OUT)) if (e.startsWith(`cast-${DEV}-${CPU}x-${SAVED}-h${HOLD}-${name}-`) && fs.statSync(path.join(OUT, e)).isDirectory()) fs.rmSync(path.join(OUT, e), { recursive: true, force: true });
   }
   await b.close();
-  const f = path.join(OUT, `${DEV}-${CPU}x-${SAVED}${HOLD ? '-h' + HOLD : ''}.json`);
+  const f = path.join(OUT, `${DEV}-${CPU}x-${SAVED}${HOLD ? '-h' + HOLD : ''}${VX ? '-' + VX : ''}.json`);
   res.cpuk = R_CPUK;
   fs.writeFileSync(f, JSON.stringify(res, null, 1));
   console.log(table([res]));
@@ -223,7 +229,7 @@ async function stopTrace(cdp, file){
   console.error('trace', file, ev.length);
 }
 const COLS = [['pill', 'pill'], ['wt', 'wt'], ['go', 'go'], ['cb', 'cb'], ['built', 'render1'], ['scans', 'scans'], ['ready', 'ready'], ['motion', 'anim0'], ['p90mot', 'p90:anim0'], ['evt', 'evtPaint']].concat(CAST ? [['pMove', 'pMove'], ['pArr', 'pArr'], ['pGap', 'pGap'], ['p90gap', 'p90:pGap'], ['pFi', 'pFi'], ['pFrz%', 'pFrz100'], ['minFrz%', 'min:pFrz100']] : []);
-const PARTS = [['input', 'input'], ['anchor', 'anchor'], ['old', 'old'], ['oSnap', 'oldSnap'], ['rend', 'render'], ['lay', 'layout'], ['place', 'place'], ['nScan', 'newScan'], ['plan', 'plan'], ['nSnap', 'newSnap'], ['start', 'startWait'], ['n0', 'nodes0'], ['n1', 'nodes1'], ['named', 'named'], ['pairs', 'pairs']];
+const PARTS = [['input', 'input'], ['anchor', 'anchor'], ['old', 'old'], ['oSnap', 'oldSnap'], ['rend', 'render'], ['lay', 'layout'], ['place', 'place'], ['nScan', 'newScan'], ['plan', 'plan'], ['nSnap', 'newSnap'], ['pause', 'pause'], ['start', 'startWait'], ['n0', 'nodes0'], ['n1', 'nodes1'], ['named', 'named'], ['pairs', 'pairs']];
 function table(rs){
   const L = [];
   const f = x => x === null || x === undefined ? '-' : String(Math.round(x));
