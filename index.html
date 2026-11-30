@@ -8118,7 +8118,12 @@ function flipStart(kind, fn, opts, R, tb){
   root.style.overflowAnchor = 'none';
   const tr = performance.now();
   if (R){ txpCur = R; txpAt('cb', R); }
-  const out = fn();
+  // (inVT: a scroll the redraw makes (back to the program's top, a day tab) is instant, as
+  // in a view transition's redraw: a smooth one would carry the page, and every item in it,
+  // on under the motion for half a second: the cards' jitter on a day tab, r47 stage 1)
+  let out;
+  inVT = true;
+  try { out = fn(); } finally { inVT = false; }
   if (R) txpAt('fn1', R);
   void document.body.offsetHeight;
   if (R) txpAt('reflow', R);
