@@ -64,6 +64,12 @@ Done:
     kept for a week. Fade's screen pause at 4x: 25-49ms (desktop), 19-33ms (phone), against
     Morph's 60-434 and 32-394ms. See notes.md, r46. `measure.js --vx` picks the tier.
 
+14. r47 (`proto/flip-engine-r47`): a prototype of our own morph engine (FLIP, no snapshots),
+    opt-in by `?engine=flip`; the day tabs' jitter traced to the pressed tab's press scale
+    painting over the highlight; the step-down's pause found to count our own redraw. See
+    `flip-prototype.md`. `measure.js --engine flip|vt --bench 1`, `stress.js`, `xbrowser.js`,
+    `jitter.js`.
+
 Next: full 8-config matrix (`matrix.sh`) if desired before merging to `main`.
 
 Owner preference, which replaces "highlight first" in the plan: the most responsive UI wins.

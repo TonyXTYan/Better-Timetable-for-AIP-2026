@@ -1,0 +1,410 @@
+# r47: our own morph engine (FLIP), a prototype, and why the owner saw jitter and Fade
+
+Branch `proto/flip-engine-r47` (from dev at `cd2d948`). The owner, on an Apple M5 Max, was
+stepped down from Morph to Fade by the page and sees the black highlight jitter on the day
+tabs. Approved: a prototype of our own morph engine (no snapshots), benchmarked before
+deciding on the full build, the same code for Chromium, Safari and Firefox.
+
+All measurements: this container's headless Chromium (157), software compositing, 4 cores
+shared. Headless draws every frame on the CPU, so absolute frame times are worse than on a
+device with a GPU, most of all for view transitions (each named element is a texture) and
+for many composited layers. Compare engines with each other here, not with a device.
+
+## 1. Diagnosis
+
+### (a) The day tabs' highlight jitter
+
+Tool: `tools/perf/jitter.js` (+ `jitter.py`): per day-tab press a CDP screencast (every
+frame, 1 CSS px per pixel) and each rAF's main-thread reading of `#daytabs::before`; the
+pill's two edges are read along one row of each frame. Morph forced (`display.vx='morph'`),
+calendar and list, desktop 1280 (mouse held 100ms) and phone 390 (tap), CPU 1x and 4x,
+presses Tue>Wed>Tue>Thu>Tue.
+
+Two causes, both seen in the frames:
+
+1. **The pressed tab is painted over the sliding highlight.** `:active{scale:.95;filter:var(--press)}`
+   (styles.css, the shared press feedback) makes the pressed tab a stacking context. Its own
+   background layer (`.daytab::before`: the card colour, or the hover colour under the mouse,
+   `z-index:-2/-1`, meant to sit *under* the strip's `::before` highlight at `z-index:0`) is
+   then painted inside the tab, above the highlight. So the highlight's leading edge slides
+   *under* the target tab and vanishes; at the release (and over the 160ms scale-back) the tab
+   stops being a stacking context and the highlight pops out over it. Desktop 1x calendar,
+   a typical press (ms from the press: left, right edge of the black run):
+   `168: 557-732, 185: 571-732, 202: 598-732, 235: 645-820` — the right edge held at 732
+   (the Wed tab's left border) for three frames while the left edge moves, then the full
+   width at once. jitter.py counts it as width wobble (`wob`, frames with the width outside
+   its start/end range: 8-12 per press in the first run, 1-3 in the second) and width
+   reversals (`wrev`: 1 in nearly every desktop press). **Experiment** (`--nopress 1`: the
+   pressed tab without scale and filter): desktop 1x calendar `wob` 3/1/0/1 -> 0/0/0/0,
+   `wrev` 1/1/0/1 -> 0/0/0/0. This does not depend on the tier, the GPU or the browser:
+   it happens in Fade too, which is where the owner is (Fade, desktop 1x calendar: `wob`
+   3/3/1/2, `wrev` 1/1/1/1; without the press scale and filter 0/0/0/0 and 0/0/0/0). It is
+   the likely "jitter" the owner sees. (On the phone the remaining `wob` is the strip scrolling the target tab into view,
+   the pill running into the strip's masked edge: not a defect.)
+2. **Morph's stand-still mid-slide.** Under Morph the slide begins at the press, is held
+   while the browser takes its pictures (`segFreeze`) and goes on from the first moving
+   frame: one stand-still per press of 67-117ms at desktop/phone 1x (`gap`), 350-667ms on
+   the first press at 4x (later presses at 4x take no snapshot: the guards' "heavy"). Seen as
+   stop-and-go, then the remaining travel in larger steps (`jump`, `maxStep` 55-108px).
+
+| config | Morph stand-still (gap, ms, 4 presses) | width wobble frames | width reversals |
+|---|---|---|---|
+| d1280 1x cal | 83, 83, 83, 67 | 3, 1, 0, 1 | 1, 1, 0, 1 |
+| d1280 1x cal, no press scale/filter | 100, 83, 83, 83 | 0, 0, 0, 0 | 0, 0, 0, 0 |
+| d1280 1x list | 117, 83, 67, 100 | 0, 2, 1, 1 | 2, 1, 1, 1 |
+| d1280 4x cal | 350 (first; then no snapshot: 33, 33, 67) | 4, 3, 1, 2 | 1, 1, 1, 1 |
+| d1280 4x list | 483 (first; then 33, 33, 50) | 0, 4, 1, 1 | 2, 1, 1, 1 |
+| p390 1x cal | 83, 83, 67, 67 | strip edge | 0, 0, 1, 0 |
+| p390 4x cal | 667 (first; then 17, 17, 17) | strip edge | 0, 0, 1, 1 |
+
+(The first list press at desktop is also the toolbar folding under the scrolled list: its
+`back`/`dbl` counts are the toolbar moving, not the pill.)
+
+Fix (not applied by default; the prototype applies it with the flag on, `html.flip-on`):
+no press scale or filter on a day tab while the highlight is on
+(`.daytabs.seg-ind>.daytab:active{scale:none;filter:none}`), the highlight's slide from
+pointerdown being the press feedback. One rule; it can ship on its own now, in every tier.
+
+### (b) Why a fast machine can exceed the step-down threshold
+
+`vxPause(ms)` (38-tx.js) is `startViewTransition -> ready`. Broken down with `?txprof=1`,
+desktop 1280 1x, 50 saved, Morph chosen, 5 presses each from a fresh page (ms, per sample):
+
+| switch | pause | old picture (svt->cb) | our redraw (render+layout) | our place (layLand) | our scans+plan | new picture (after1->ready) | ready->first anim |
+|---|---|---|---|---|---|---|---|
+| All week list->cal (21,797 nodes) | 212*, 106, 134, 194, 125 | 16-28 | 117*, 35, 46, 67, 41 | 20-40 | 5-10 | 24-45 | 66-87 |
+| All week cal->list | 230*, 182, 197, 196, 167 | 46-58 | 46*, 44, 37, 36, 35 | 19-28 | 27-46 | 33-42 | 87-124 |
+| day list->cal | 106, 111, 97, 104, 115 | 15-29 | 31-57 | 15-23 | 3-5 | 12-19 | 36-54 |
+| day cal->list | 124, 96, 86, 96, 81 | 22-27 | 13-19 | 11-20 | 20-39 | 11-21 | 22-59 |
+| Full program<->My agenda, list | 60-125 | 7-24 | 13-27 | 6-14 | 8-42 | 6-20 | 34-66 |
+| day tabs (calendar) | 66-134 | 26-39 | 24-62 | 0-1 | 1-10 | 8-18 | 25-64 |
+
+(* the visit's first, drawn from cold.) A CDP trace of All week cal->list (pause 212ms):
+svt->cb 52ms (style recalc 25, paint/prepaint/layerize 15), cb->after1 121ms (our
+function: style 47, layout 21), after1->ready 39ms (style 26, prepaint 6).
+
+Findings:
+- **The threshold counts our own work.** Of the pause, our redraw, place keeping and scans
+  are 45-60% (All week cal->list: about 100 of 180-230ms), the same work Fade does too.
+  Only the two pictures (svt->cb, after1->ready: 40-100ms here) are what Fade saves.
+- **It counts the cold first switch** in the two-in-three rule (only the over-300ms rule
+  skips the visit's first): the first All week switch pays a cold redraw (117 vs 35-67ms).
+- **It misses part of the stand-still.** After ready the screen still shows the old picture
+  until the transition's first animation frame: 22-124ms more here (`start`), uncounted.
+  (Those `start` figures were taken with txprof's own frame watch on, which inflated them;
+  see the next point. The screencast benchmark below, with it off, still shows Morph's
+  stand-still well over its `pause` at 4x.)
+  (`?txprof=1`'s own watch for that frame, `txpMotion`, called `document.getAnimations()`
+  every frame and cost 30-50ms a frame on the All week list in a view transition, slowing
+  what it measured: off with `&txmo=0`, used by the r47 benchmarks.)
+- Why a fast Mac can still go over 180ms twice in three: the pictures are taken at the
+  device's pixel ratio (a Retina screen has 4x the pixels of DPR 1, and every named item
+  is a texture of its own); our redraw of the All week list is 35-120ms even at 1x here; a
+  busy moment (another tab, GC) adds to the same number. Two All week switches in a row at
+  ~190ms is enough. (Safari's view transitions, if the owner uses Safari, have their own
+  snapshot costs we have not measured: no WebKit here.)
+
+Recommended now, independent of the engine decision (small, in 38-tx.js):
+1. Count only the pictures: `vxPause` takes `pause - redraw - after` (svt->cb plus
+   after1->ready, both already timed in txStart), which is what Fade would save; keep 180
+   and 300ms against that, or lower them (100/200) since the redraw is out.
+2. Skip the visit's first morph in the two-in-three rule too, as the over-300 rule does.
+3. Optionally add the wait from ready to the first moving frame (one rAF after ready) to the
+   picture time, as it is screen stand-still too.
+With (1) the measured All week pauses here (100-130ms of pictures at 1x) stay under 180.
+
+## 2. The prototype engine
+
+`src/js/35-flip.js` (~200 lines), hooks in `38-tx.js` (`txStart`, `txFreezes`,
+`txSlideFirst`), `display.engine` in `88-display-move.js`, one CSS rule. Opt-in:
+`?engine=flip` (or a stored `display.engine:'flip'`; `?engine=vt` forces it off). With the
+flag off nothing in it runs (`flipFor()` is false, `flipCut()` a no-op).
+
+Covers, under the Morph tier: List <-> Calendar (day Horizontal and Vertical, All week),
+Full program <-> My agenda (list and calendar), and day tabs within the days. Other changes
+keep their view transitions; reduced motion is Instant as before.
+
+How a change runs (reads, then writes):
+1. **Read the old view.** `mxScan` (the morph's own keys, `MX_ITEM`, `mxSafe`, block index,
+   margins: the screen plus half a screen, the old keys a screen and a half) gives each
+   item's rect; nested items (a talk in its card) go with their outermost item.
+2. **Ghosts.** The old items on screen (at most 160, phone 60) are cloned (`cloneNode`), ids
+   removed, `position:fixed` at their old rects, each inside shallow copies of its ancestors
+   set to `display:contents` (so the page's descendant rules still style it, nothing lays it
+   out), under a root carrying the old `body` classes; added to the page only once the new
+   view is measured.
+3. **Draw** the new view in place: the switch's own `fn` (layPrep/showView/layLand,
+   scopeGo, rerender), so place keeping and the saved-view caches are exactly as before.
+   `overflow-anchor:none` meanwhile.
+4. **Read the new view** (`mxScan` again, the old keys kept).
+5. **Animate** (Web Animations only): an item in both views moves from its old rect by
+   `translate` (from the old top left to its own) with an `inset()` clip from the old size
+   to its own (never `scale`: text keeps its size); its ghost goes the same way at its old
+   size, clipped to the new size, fading out (120ms x speed). Old-only items: the ghost
+   fades where it was. New-only items in sight rise into place (a short `translate`,
+   staggered). `#main` fades in under it all (opacity), so the grid, headings and rulers
+   come in with the page. List time blocks holding a moving item are drawn whole meanwhile
+   (`content-visibility:visible`, as `mxShow` does), restored at the end. Day tabs: no pairs,
+   `#main` slides 24px and fades in.
+6. **Interruption.** A new change measures items where they show (a running `translate` is in
+   their rects) before ending the last one (its ghosts removed), so it goes on from there.
+7. The switch's highlight is never frozen: `txFreezes` is false, so it slides on the
+   compositor from the press (the Fade path), and with the flag on the pressed day tab keeps
+   no scale or filter (1a).
+
+Not done in the prototype: covers (stuck heads, lane names) and time marks are not
+cross-faded on their own (marks pair as items in List <-> Calendar; heads come in with
+`#main`); ghosts are drawn above the calendar's own stuck heads (z-index 49, under the
+toolbar); a page scrolled by the reader during a change leaves the ghosts where they were
+(fixed); per-ghost costs (below).
+
+## 3. Benchmarks
+
+Tools: `measure.js --engine flip|vt --bench 1` (real page; a screencast of each press,
+read by `frames.py`); `stress.js` + `stress.html` (N items, all on screen, both layouts).
+Columns (ms from the press, medians of 4 presses after 1 warm-up, 50 saved):
+- **first**: the page's first visible change below the toolbar (press -> first motion).
+- **screen pause**: the longest time nothing on the screen moved, from the press until the
+  switch is at rest (the highlight's slide counts as movement), median (p90).
+- **frame p50/p95/max**: intervals between changed frames while the view moves.
+- **items**: flip: items moved + rising + ghosts; morph: named elements.
+- f / m / fd: the prototype (flip, under Morph) / Morph (view transitions) / Fade.
+
+#### Desktop 1280, CPU 1x
+
+| switch | dir | first f/m/fd | screen pause f/m/fd (p90) | frame p50 f/m/fd | frame p95 f/m/fd | max f/m/fd | items f/m | redraw f/m/fd |
+|---|---|---|---|---|---|---|---|---|
+| layout-day | list→cal | 152/213/127 | 53 (58)/85 (90)/86 (92) | 21/24/26 | 35/50/61 | 38/69/86 | 16/7 | 26/30/32 |
+| layout-day | cal→list | 126/196/146 | 51 (63)/144 (154)/50 (52) | 24/24/28 | 35/34/42 | 51/144/44 | 14/6 | 10/15/14 |
+| layout-week | list→cal | 170/294/149 | 51 (62)/170 (182)/56 (71) | 25/47/30 | 38/84/52 | 43/127/56 | 84/66 | 33/48/38 |
+| layout-week | cal→list | 192/370/149 | 78 (96)/160 (180)/56 (97) | 29/54/27 | 52/108/47 | 78/122/53 | 106/28 | 23/35/24 |
+| scope-list | prog→agenda | 119/185/125 | 58 (67)/114 (125)/44 (53) | 20/33/19 | 34/71/24 | 37/114/26 | 13/4 | 6/15/8 |
+| scope-list | agenda→prog | 147/215/133 | 58 (72)/97 (131)/45 (50) | 21/27/22 | 31/62/26 | 58/97/28 | 14/5 | 10/13/10 |
+| scope-cal | prog→agenda | 100/170/100 | 49 (52)/98 (105)/45 (48) | 23/25/28 | 31/56/35 | 32/98/36 | 10/10 | 14/25/14 |
+| scope-cal | agenda→prog | 100/178/116 | 51 (70)/57 (58)/48 (52) | 23/22/29 | 31/28/40 | 36/30/43 | 11/5 | 18/25/18 |
+| day-h | next | 96/181/123 | 53 (76)/54 (57)/65 (73) | 21/24/25 | 49/32/47 | 53/34/65 | 0/10 | 16/30/18 |
+| day-h | prev | 107/188/95 | 69 (73)/50 (60)/68 (71) | 26/24/26 | 42/35/44 | 69/41/65 | 0/9 | 22/30/17 |
+
+#### Desktop 1280, CPU 4x
+
+| switch | dir | first f/m/fd | screen pause f/m/fd (p90) | frame p50 f/m/fd | frame p95 f/m/fd | max f/m/fd | items f/m | redraw f/m/fd |
+|---|---|---|---|---|---|---|---|---|
+| layout-day | list→cal | 487/494/322 | 87 (100)/263 (296)/88 (96) | 23/23/22 | 43/56/70 | 57/102/78 | 16/7 | 99/93/118 |
+| layout-day | cal→list | 402/562/345 | 74 (86)/338 (350)/71 (80) | 29/26/28 | 63/39/54 | 63/147/60 | 14/6 | 63/41/59 |
+| layout-week | list→cal | 568/739/531 | 90 (108)/513 (564)/74 (120) | 28/41/26 | 45/62/62 | 51/70/66 | 84/10 | 153/165/183 |
+| layout-week | cal→list | 621/1257/392 | 155 (236)/878 (931)/62 (67) | 34/55/27 | 56/99/34 | 66/105/35 | 106/28 | 111/126/104 |
+| scope-list | prog→agenda | 320/512/287 | 70 (76)/336 (437)/68 (79) | 22/31/18 | 35/69/27 | 38/97/41 | 13/4 | 32/38/32 |
+| scope-list | agenda→prog | 420/605/361 | 67 (70)/365 (376)/61 (67) | 22/28/20 | 37/69/27 | 65/125/30 | 14/5 | 38/36/33 |
+| scope-cal | prog→agenda | 224/452/216 | 63 (90)/203 (236)/80 (100) | 22/31/24 | 31/68/35 | 36/117/36 | 10/10 | 70/100/68 |
+| scope-cal | agenda→prog | 270/529/239 | 63 (84)/332 (430)/70 (78) | 21/28/23 | 35/36/39 | 40/40/46 | 11/5 | 128/160/89 |
+| day-h | next | 268/273/238 | 87 (95)/90 (193)/85 (98) | 24/22/25 | 39/54/52 | 53/74/72 | 0/10 | 93/94/88 |
+| day-h | prev | 259/341/255 | 76 (89)/128 (357)/93 (110) | 22/25/27 | 36/37/42 | 57/44/52 | 0/9 | 77/130/86 |
+
+#### Phone 390, CPU 1x
+
+| switch | dir | first f/m/fd | screen pause f/m/fd (p90) | frame p50 f/m/fd | frame p95 f/m/fd | max f/m/fd | items f/m | redraw f/m/fd |
+|---|---|---|---|---|---|---|---|---|
+| layout-day | list→cal | 110/145/114 | 51 (62)/57 (69)/83 (84) | 16/16/17 | 21/21/32 | 51/32/83 | 7/4 | 23/22/29 |
+| layout-day | cal→list | 109/147/101 | 51 (71)/97 (97)/68 (91) | 17/16/17 | 21/21/48 | 51/97/68 | 7/6 | 11/11/10 |
+| layout-week | list→cal | 143/214/136 | 39 (39)/109 (132)/98 (100) | 17/17/17 | 32/26/36 | 34/70/98 | 23/9 | 43/49/36 |
+| layout-week | cal→list | 150/198/118 | 40 (41)/105 (122)/86 (94) | 17/17/17 | 21/24/34 | 28/48/86 | 28/9 | 22/26/22 |
+| scope-list | prog→agenda | 105/129/83 | 85 (86)/94 (125)/76 (85) | 17/17/17 | 39/33/46 | 85/94/76 | 5/1 | 8/7/7 |
+| scope-list | agenda→prog | 116/186/102 | 69 (69)/165 (166)/69 (96) | 17/17/17 | 21/20/19 | 69/165/69 | 5/0 | 10/22/10 |
+| scope-cal | prog→agenda | 100/138/96 | 150 (166)/81 (97)/125 (154) | 17/16/16 | 19/30/23 | 150/81/125 | 4/11 | 22/25/22 |
+| scope-cal | agenda→prog | 109/147/87 | 39 (46)/62 (67)/39 (40) | 17/17/16 | 19/19/18 | 20/20/19 | 4/8 | 26/33/23 |
+| day-h | next | 75/140/76 | 36 (42)/49 (50)/132 (136) | 16/17/17 | 20/20/33 | 23/28/132 | 0/10 | 18/25/20 |
+| day-h | prev | 70/129/80 | 39 (40)/45 (52)/92 (102) | 17/17/16 | 19/33/27 | 26/36/92 | 0/9 | 15/22/15 |
+
+#### Phone 390, CPU 4x
+
+| switch | dir | first f/m/fd | screen pause f/m/fd (p90) | frame p50 f/m/fd | frame p95 f/m/fd | max f/m/fd | items f/m | redraw f/m/fd |
+|---|---|---|---|---|---|---|---|---|
+| layout-day | list→cal | 415/452/390 | 68 (68)/330 (354)/255 (283) | 17/16/16 | 23/27/196 | 67/34/255 | 7/4 | 117/105/131 |
+| layout-day | cal→list | 394/426/399 | 78 (85)/296 (311)/262 (281) | 16/17/17 | 22/24/199 | 77/110/262 | 7/6 | 48/36/54 |
+| layout-week | list→cal | 660/637/549 | 199 (284)/490 (569)/277 (282) | 16/16/17 | 31/32/213 | 34/75/277 | 23/9 | 220/172/244 |
+| layout-week | cal→list | 585/733/398 | 168 (334)/534 (577)/282 (293) | 17/16/17 | 22/26/210 | 58/47/282 | 28/9 | 149/120/116 |
+| scope-list | prog→agenda | 334/417/274 | 60 (65)/251 (267)/66 (75) | 17/16/17 | 20/24/19 | 23/136/50 | 5/1 | 29/37/42 |
+| scope-list | agenda→prog | 489/528/348 | 101 (203)/341 (444)/54 (61) | 17/16/17 | 36/30/18 | 85/192/19 | 5/0 | 75/43/60 |
+| scope-cal | prog→agenda | 276/472/267 | 71 (77)/292 (428)/166 (206) | 17/16/16 | 23/39/79 | 64/113/166 | 4/11 | 108/110/116 |
+| scope-cal | agenda→prog | 378/562/280 | 92 (102)/417 (519)/55 (67) | 17/16/17 | 33/22/18 | 92/27/19 | 4/8 | 138/194/129 |
+| day-h | next | 226/274/244 | 84 (87)/143 (227)/140 (148) | 17/17/17 | 19/75/69 | 26/127/140 | 0/10 | 86/115/85 |
+| day-h | prev | 252/238/248 | 98 (136)/108 (191)/106 (115) | 17/17/16 | 20/50/61 | 21/98/106 | 0/9 | 86/89/110 |
+
+### Stress: N items all moving (stress.html)
+
+The same technique in a page of its own (flip: N moved + up to N ghosts; vt: every item
+named, the browser's own group animations; fade: swap and fade). `busy` is the main thread
+held by the change; `vt pause` is startViewTransition -> ready. VT at N=400 took 1.3-5.9s to
+show anything, past the recording window (its `first` reads the highlight, not the view).
+
+| config | N | engine | items | press->first | screen pause (gap) med/p90 | frame p50 | frame p95 | frame max | main thread held | vt pause |
+|---|---|---|---|---|---|---|---|---|---|---|
+| d1280 1x | 50 | vt | 50 | 186 | 125/133 | 83 | 111 | 117 | 0 | 62 |
+| d1280 1x | 50 | flip | 100 | 77 | 33/45 | 17 | 33 | 33 | 6 | - |
+| d1280 1x | 50 | fade | 0 | 45 | 29/29 | 17 | 17 | 17 | 0 | - |
+| d1280 1x | 100 | vt | 100 | 320 | 192/247 | 75 | 105 | 108 | 0 | 165 |
+| d1280 1x | 100 | flip | 200 | 102 | 33/45 | 21 | 33 | 33 | 9 | - |
+| d1280 1x | 100 | fade | 0 | 61 | 29/32 | 17 | 17 | 17 | 0 | - |
+| d1280 1x | 200 | vt | 200 | 712 | 500/605 | 133 | 156 | 158 | 0 | 414 |
+| d1280 1x | 200 | flip | 400 | 232 | 67/78 | 33 | 56 | 67 | 19 | - |
+| d1280 1x | 200 | fade | 0 | 62 | 29/29 | 17 | 17 | 17 | 0 | - |
+| d1280 1x | 400 | vt | 400 | 12 | 76/145 | 17 | 83 | 150 | 1 | 1660 |
+| d1280 1x | 400 | flip | 800 | 368 | 158/225 | 33 | 100 | 133 | 38 | - |
+| d1280 1x | 400 | fade | 0 | 87 | 31/33 | 17 | 17 | 17 | 1 | - |
+| d1280 4x | 50 | vt | 50 | 520 | 350/585 | 75 | 120 | 125 | 1 | 311 |
+| d1280 4x | 50 | flip | 100 | 185 | 67/67 | 33 | 48 | 58 | 41 | - |
+| d1280 4x | 50 | fade | 0 | 67 | 26/55 | 17 | 17 | 17 | 2 | - |
+| d1280 4x | 100 | vt | 100 | 785 | 583/705 | 117 | 218 | 233 | 0 | 462 |
+| d1280 4x | 100 | flip | 200 | 228 | 83/112 | 33 | 60 | 83 | 41 | - |
+| d1280 4x | 100 | fade | 0 | 92 | 24/26 | 17 | 17 | 17 | 2 | - |
+| d1280 4x | 200 | vt | 200 | 2048 | 1825/1937 | 204 | 306 | 325 | 2 | 1378 |
+| d1280 4x | 200 | flip | 400 | 400 | 175/265 | 33 | 93 | 142 | 75 | - |
+| d1280 4x | 200 | fade | 0 | 142 | 44/53 | 17 | 17 | 17 | 2 | - |
+| d1280 4x | 400 | vt | 400 | 6 | 77/107 | 17 | 50 | 67 | 2 | 5898 |
+| d1280 4x | 400 | flip | 800 | 876 | 633/755 | 33 | 130 | 142 | 143 | - |
+| d1280 4x | 400 | fade | 0 | 198 | 57/72 | 17 | 17 | 17 | 3 | - |
+| p390 1x | 50 | vt | 50 | 179 | 67/78 | 33 | 47 | 50 | 0 | 49 |
+| p390 1x | 50 | flip | 100 | 95 | 45/45 | 17 | 17 | 17 | 4 | - |
+| p390 1x | 50 | fade | 0 | 62 | 45/46 | 17 | 17 | 17 | 0 | - |
+| p390 1x | 100 | vt | 100 | 303 | 150/167 | 46 | 68 | 75 | 0 | 116 |
+| p390 1x | 100 | flip | 200 | 120 | 45/46 | 17 | 18 | 33 | 8 | - |
+| p390 1x | 100 | fade | 0 | 62 | 46/46 | 17 | 17 | 17 | 0 | - |
+| p390 1x | 200 | vt | 200 | 562 | 342/373 | 67 | 189 | 217 | 0 | 326 |
+| p390 1x | 200 | flip | 400 | 178 | 45/49 | 17 | 25 | 33 | 17 | - |
+| p390 1x | 200 | fade | 0 | 79 | 46/46 | 17 | 17 | 17 | 0 | - |
+| p390 1x | 400 | vt | 400 | 4 | 45/73 | 17 | 47 | 83 | 1 | 1265 |
+| p390 1x | 400 | flip | 800 | 335 | 117/117 | 17 | 62 | 108 | 34 | - |
+| p390 1x | 400 | fade | 0 | 95 | 45/47 | 17 | 17 | 17 | 0 | - |
+| p390 4x | 50 | vt | 50 | 356 | 183/207 | 33 | 88 | 100 | 1 | 164 |
+| p390 4x | 50 | flip | 100 | 149 | 41/48 | 17 | 20 | 33 | 19 | - |
+| p390 4x | 50 | fade | 0 | 83 | 41/43 | 17 | 17 | 17 | 1 | - |
+| p390 4x | 100 | vt | 100 | 719 | 508/562 | 50 | 140 | 142 | 1 | 392 |
+| p390 4x | 100 | flip | 200 | 239 | 62/118 | 17 | 36 | 58 | 41 | - |
+| p390 4x | 100 | fade | 0 | 107 | 42/42 | 17 | 17 | 17 | 1 | - |
+| p390 4x | 200 | vt | 200 | 2016 | 1775/1942 | 54 | 188 | 208 | 2 | 1390 |
+| p390 4x | 200 | flip | 400 | 428 | 192/252 | 17 | 39 | 133 | 76 | - |
+| p390 4x | 200 | fade | 0 | 140 | 48/57 | 17 | 17 | 17 | 2 | - |
+| p390 4x | 400 | vt | 400 | - | 85/118 | - | - | - | 2 | - |
+| p390 4x | 400 | flip | 800 | 867 | 617/645 | 17 | 140 | 175 | 137 | - |
+| p390 4x | 400 | fade | 0 | 228 | 55/77 | 17 | 17 | 17 | 2 | - |
+
+What costs in flip at large N (desktop 4x, N=200/400): gap 175/633ms with everything,
+175->67ms / 633->133ms without ghosts, ~same without clips (`--extra clip=0`:
+167/450ms). Ghosts (clone, style, one layer each) are the cost; clips are not. The real
+engine caps ghosts at 160 (phone 60); the page shows 10-110 items a screen.
+
+### Reading it
+
+- **Screen pause** (the longest time nothing moved): the prototype has no snapshot, so its
+  stand-still is its own main-thread work and the first frame's raster. Desktop 1x 49-78ms
+  (Morph 50-170, Fade 44-86); desktop 4x 63-155 (Morph 90-878, Fade 61-93); phone 1x 36-150
+  (Morph 45-165, Fade 39-132); phone 4x 60-199 (Morph 108-534, Fade 54-282). Morph's worst
+  cases (All week, Full program <-> My agenda at 4x) are 3-6x the prototype's.
+- **Press -> first motion**: the prototype comes with Fade, not Morph. Desktop 1x 96-192ms
+  (Morph 170-370, Fade 95-149); phone 1x 70-150 (Morph 129-214, Fade 76-136). At 4x it pays
+  its scans and ghosts: desktop 4x 224-621 (Morph 273-1257, Fade 216-531), up to 230ms after
+  Fade on All week; phone 4x 226-660 (Morph 238-733, Fade 244-549).
+- **Frames while moving**: p50 at the frame rate in every config (16-34ms; headless); p95
+  desktop 1x 31-52ms (Morph 28-108), desktop 4x 31-63 (Morph 36-99), phone 19-39 (Morph
+  20-75; Fade's lay at phone 4x 196-213: its fade overlaps the redraw).
+- **Items**: the prototype moves 7-28 items a screen on the phone and 10-106 on the desktop
+  (All week), counting ghosts (none for day tabs); Morph names 0-66 (it caps names: `mxCap`, the pair levels).
+- **Scaling** (stress): the prototype's frame p95 stays within 60ms to N=100 at desktop 4x
+  and within 25ms to N=200 on the phone at 1x (Fade: 17ms throughout); N=400 with 400 ghosts stalls 600ms at 4x, where a view transition
+  of 400 names takes 1.3-5.9s to show anything. Its cost is the ghosts.
+- **The highlight**: never frozen (the Fade path): the day tabs' slide under the prototype
+  (jitter.js, desktop 1x calendar) moves every frame at a constant width (175px), its longest
+  stand-still 33-50ms (the frame interval here), against Morph's 67-117ms freeze.
+- Caveat: headless Chromium composites in software; a GPU makes VT's textures and the
+  prototype's layers cheaper. VT's two pictures and its first-frame wait stay.
+
+## 4. Cross-browser
+
+- The engine uses `getBoundingClientRect`, `cloneNode`, `Element.animate` with `translate`,
+  `clip-path: inset()` and `opacity`, `display:contents`, `inert`, `queueMicrotask`: all in
+  current Chrome/Edge, Safari and Firefox. It uses no `startViewTransition`, no
+  `view-transition-name/class`, no `pseudoElement` option and no CSS features only some
+  browsers have. In Safari and Firefox `clip-path` animations run on the main thread (only
+  `translate` and `opacity` are composited there); the clip's timing then depends on the
+  main thread being free after the change, which it mostly is (the redraw is done before
+  the animations start).
+- The current code's browser-specific features (for the record): `startViewTransition`,
+  `viewTransitionClass` and `::view-transition-*` `pseudoElement` animations (all of Morph;
+  absent in older Safari and Firefox, where the page falls back to a fade), `long-animation-frame`
+  (Chromium only; a rAF fallback exists), `interpolate-size` (Chromium), `animation-timeline:
+  scroll()` (the day strip's edge fades, behind `@supports`), `requestIdleCallback`
+  (Safari lacks it; a timeout fallback exists), `transition-behavior: allow-discrete` /
+  `overlay` (DLG_JS falls back to scripted dialog closes).
+- `tools/perf/xbrowser.js`: for each installed browser, device (d1280, p390) and case
+  (List <-> Calendar day H and V and week, Full program <-> My agenda list and calendar,
+  day tabs calendar and list) the switches run with the flag on and off, checking no page
+  or console errors, the engine ran (a txprof record of kind flip) and left nothing behind
+  (no ghost layer, no script animation 1.6s on), the place kept as with the flag off (first
+  item under the toolbar and its top, scroll, within 2px), the longest rAF gap and a rough
+  fps. Locally (Chromium only, 14 cases): pass; the longest rAF gap flip 17-200ms against
+  67-183ms off, fps while moving 38-60 against 29-60. (One run found a list's scroll 193px
+  apart with the same item at the same screen top: blocks above it at their estimated
+  heights. The check compares the item and its top, the scroll only when no item shows.)
+- `.github/workflows/xbrowser.yml`: `workflow_dispatch` (inputs browsers, devs), ubuntu-latest,
+  `npx playwright install --with-deps chromium firefox webkit`, build, run, upload
+  `xbrowser-report` (JSON). GitHub dispatches only workflows on the default branch, so on
+  this branch it needs either a merge of the file to main or a `push` trigger for
+  `proto/**` (proposed; awaiting the owner's approval). Run locally:
+  `node tools/perf/xbrowser.js [--browsers chromium,firefox,webkit] [--devs d1280,p390]`.
+  Firefox and WebKit results: not yet run (no browsers here).
+
+## 5. Recommendation
+
+**Go, for a staged full build**, with two small fixes shipped first, independent of it.
+
+Why: with no snapshots, the prototype removes Morph's stand-still (screen pause at desktop
+4x 63-155ms against Morph's 90-878ms; at 1x 49-78 against 50-170), its first motion comes
+with Fade's (within 45ms at 1x; 4-230ms later at desktop 4x, the scans and ghosts), and
+the highlight never freezes. Its frame times stay smooth (p95 within 60ms) up to about 100
+moving items at 4x (200 on the phone at 1x), which covers a screen of this page (10-110
+items, ghosts included). The same
+code needs nothing Safari or Firefox lack. What it does not yet do (heads, marks, folding
+talks into bars, the other morphs) is listed below; none of it needs view transitions.
+
+Ship now, whatever is decided:
+1. The day tabs' press fix (1a): no press scale or filter on a day tab while the highlight
+   is on. One CSS rule; it removes the jitter the owner sees in Fade too.
+2. The step-down's measurement (1b): count only the two pictures (pause minus our redraw and
+   scans), and skip the visit's first morph in the two-in-three rule.
+
+Scope of the full build, as steps (each with its own Verify/Stop, as plan.md):
+1. Engine core: ghosts under the calendar's stuck heads (clipped to the area below them),
+   heads and time marks cross-faded as covers, a reader's scroll during a change (end it,
+   or move the ghosts with the page), ghost budget by measured cost per device (as the pair
+   levels do now), `wild` shape changes (a day's cards into a week's thin blocks: fade).
+2. Talks folding into their session's bar or card and growing out of it (port `into` and
+   `layLanes` from mxBegin's plan: fold/grow/emerge/sink as ghost or clip moves).
+3. Port the other morphs: Sessions <-> Talks, Horizontal <-> Vertical, All week <-> a day
+   (the band grow/shrink as a clip on #main), the streams filter (glide/collapse), My agenda
+   removals, Undo, Show full sessions, the details dialog's grow.
+4. Tiers: Morph becomes the engine; Fade and Instant stay; the step-down judges the
+   engine's own main-thread time (redraw + scans) and frame times, not snapshots; the
+   highlight's freeze (`segFreeze`/`segThaw`), `txSeenAt` and the snapshot guards go.
+5. Remove the view-transition path (mx names, rules, `::view-transition` CSS), keeping the
+   dialog's own CSS transitions.
+6. Tests: port pill, press, viewtiers, anim-leftovers, crash-* to the engine; xbrowser.js in
+   CI for all three browsers (the workflow on main, or the push trigger for proto/**).
+7. Measure on real hardware: the owner's Mac (Chrome and Safari), an iPhone, a mid Android,
+   headed (measure.js needs a `--headed` option), against Morph and Fade.
+
+## 6. Open risks
+
+- Ghost fidelity: a clone styled by descendant rules in a copied ancestor chain is right for
+  this page's cards, bars and rows (checked by screenshots), but rules with `>`, `:nth-*`,
+  `:has()` or sibling combinators that reach the item, or styles from a body class the new
+  view changes, could style a ghost differently; it shows for 120ms x speed.
+- Ghosts sit above the calendar's own stuck heads (Morph draws heads above moving items).
+- Items moving inside a scroller (a Horizontal day's canvas) are clipped by it, as the
+  page's own overflow would; Morph's groups could leave it.
+- Layers: each moving item and ghost is a composited layer for 300-600ms; on a weak GPU
+  with 160 ghosts that is the cost to watch (stress at N>=200).
+- Firefox/Safari: clip animations on the main thread; not yet measured there.
+- Scaled ancestors (none on this page now) would break rect-to-translate maths (the
+  Vue #6108 issue); if one comes, measure with offsets.
+- Headless numbers: the GPU case needs a run on real hardware (the owner's Mac; measure.js
+  would need a `--headed` option and a browser other than the bundled Chromium for Safari).

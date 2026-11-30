@@ -10,8 +10,10 @@
 //   engine   flip: the engine ran (a txprof record of kind flip for each change of the kinds
 //            it takes), and left nothing behind (no ghost layer, no script animation running
 //            in #main 1.6s on; the page's own CSS animations, a star's, are not its)
-//   place    the place kept: the first item under the toolbar (its key and screen top) and
-//            the page's scroll after each switch are the same with the flag on as off (2px)
+//   place    the place kept: the first item under the toolbar (its key and screen top) after
+//            each switch is the same with the flag on as off (2px); with no item, the page's
+//            scroll. (A list's scroll itself can differ while the item stays put: time blocks
+//            above it are at their estimated heights until drawn, seen once, 193px)
 //   frames   from the press to 1.2s on, by requestAnimationFrame: the longest frame gap
 //            (gapMax) and a rough fps while the view moves (the first 600ms after the press)
 // Exits 1 if any check failed in a browser that ran. Writes a JSON report (--out).
@@ -98,7 +100,7 @@ async function run(b, name, dev, c, engine){
         const z = off.steps[i];
         if (FLIP_KINDS.has(c.name) && s.tx && !s.tx.includes('flip')) checks.push(`#${i} flip did not run (${s.tx})`);
         if (s.layers || s.running.length) checks.push(`#${i} left behind: ${s.layers} layers, animations ${s.running.join(' ')}`);
-        if (z && (s.view !== z.view || s.first !== z.first || Math.abs(s.top - z.top) > 2 || Math.abs(s.y - z.y) > 2)) checks.push(`#${i} place: flip ${s.view} ${s.first}@${s.top} y${s.y} / off ${z.view} ${z.first}@${z.top} y${z.y}`);
+        if (z && (s.view !== z.view || s.first !== z.first || Math.abs(s.top - z.top) > 2 || (s.first === null && Math.abs(s.y - z.y) > 2))) checks.push(`#${i} place: flip ${s.view} ${s.first}@${s.top} y${s.y} / off ${z.view} ${z.first}@${z.top} y${z.y}`);
       });
       const gap = Math.max(...on.steps.map(s => s.gapMax || 0)), gapOff = Math.max(...off.steps.map(s => s.gapMax || 0));
       const fps = on.steps.map(s => s.fps).filter(Boolean).sort((a, b) => a - b), fpsOff = off.steps.map(s => s.fps).filter(Boolean).sort((a, b) => a - b);
