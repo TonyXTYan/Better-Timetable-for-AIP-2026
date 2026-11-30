@@ -131,19 +131,24 @@ function txStart(kind, fn, from, opts){
   let rect = kind === 'dayin' ? txBandRect(opts.band) : null;
   const mx = mxBegin(kind, from, opts), pr = opts.pair ? txPairRec(opts) : null;
   if (R){ txpAt('old1', R); txpAdd('old', to, R); R.oldNamed = mxNamed.length; R.seen = mxStat.seen; }
-  let ran = false, done, redraw = 0, sh = null, after = 0;
+  // (the browser's own part of the pause, for the step down, vxPause: the old picture,
+  // startViewTransition to the update callback, oldMs, and the new one, the end of our
+  // update, ours1, to ready; our redraw, place keeping and scans between them are not
+  // counted: Fade does them too. The same phases as ?txprof=1's svt, cb, after1, ready)
+  let ran = false, done, redraw = 0, sh = null, after = 0, oldMs = 0, ours1 = 0;
   const run = () => {
     if (ran) return done;
     ran = true;
     const pv = txpCur;
     if (R){ txpCur = R; txpAt('cb', R); }
-    txCapMs = txCapMs * .6 + Math.min(200, performance.now() - svt0) * .4;
+    oldMs = performance.now() - svt0;
+    txCapMs = txCapMs * .6 + Math.min(200, oldMs) * .4;
     // (the old picture is taken: a selection sliding meanwhile is held, segFreeze)
     segFreeze(Math.min(80, 16 + txCapMs));
     mxClear();
     // (the toolbar's own change is set out once the new view's items are measured: the page
     // under the bar is not moved by it, and its parts start from where they showed)
-    const finish = target => { const t1 = performance.now(); mx.after(target || null, rect); if (tb) sh = tbShiftGo(tb, true); root.dataset.viewTxNew = ''; after = performance.now() - t1; if (R) txpAt('after1', R); };
+    const finish = target => { const t1 = performance.now(); mx.after(target || null, rect); if (tb) sh = tbShiftGo(tb, true); root.dataset.viewTxNew = ''; ours1 = performance.now(); after = ours1 - t1; if (R) txpAt('after1', R); };
     const t0 = performance.now(), y0 = window.scrollY;
     inVT = true;
     let out;
@@ -183,8 +188,9 @@ function txStart(kind, fn, from, opts){
   // cost the next change (back to Sessions) its morph)
   vt.ready.then(() => {
     shown();
-    // (the screen stood still from here to now: Morph's cost, for its step down, vxPause)
-    vxPause(performance.now() - svt0);
+    // (the screen stood still from svt0 to now; the browser's pictures in it, what Fade
+    // saves: Morph's own cost, for its step down, vxPause)
+    vxPause(oldMs + (ours1 ? performance.now() - ours1 : 0));
     const named = mxNamed.length;
     const ta = R ? txpAt('ready', R) : 0;
     if (R){ R.named = named; txpFrame(R, 'raf1'); }
@@ -218,17 +224,24 @@ function txStart(kind, fn, from, opts){
 // without a pair (a removal, Undo) take no fade, only their redraw; the details dialog, dlg,
 // opens and closes by its own transition.)
 // While the reader has chosen none, Morph steps down by itself on a device too slow for it:
-// to Fade once a morph's pause (startViewTransition to its new picture, ready: the screen
-// still throughout) is over VX_PAUSE[0] in two of the last three (a slow phone can take
-// turns, one way quick, the other slow), or over VX_PAUSE[1] once (but the visit's first,
-// drawn from cold); from Fade to Instant after two redraws in a row over
-// VX_REDRAW. The step is kept on this device for VX_KEEP (localStorage VX_KEY), so a slow
-// phone starts in Fade on its next visit; choosing a tier, or Reset, forgets it.
+// to Fade once a morph's pause for its pictures is over VX_PAUSE[0] in two of the last three
+// (a slow phone can take turns, one way quick, the other slow), or over VX_PAUSE[1] once;
+// the visit's first morph, drawn from cold, is not counted. The pause counted is the
+// browser's alone (txStart: startViewTransition to the update callback, the old picture,
+// plus the end of our update to ready, the new one), not our redraw, place keeping and
+// scans between them, which Fade does too (r48: they were 45-60% of the whole pause).
+// From Fade to Instant after two redraws in a row over VX_REDRAW. The step is kept on this
+// device for VX_KEEP (localStorage VX_KEY, with the measure's version, VX_V: one taken by an
+// older measure is forgotten once), so a slow phone starts in Fade on its next visit;
+// choosing a tier, or Reset, forgets it.
 const VX_TIERS = ['morph', 'fade', 'instant'], VX_KEY = 'aip2026-vx-auto';
-const VX_PAUSE = [180, 300], VX_REDRAW = 500, VX_KEEP = 7 * 864e5;
+const VX_PAUSE = [180, 300], VX_REDRAW = 500, VX_KEEP = 7 * 864e5, VX_V = 2;
 let vxAuto = (() => {
   try {
     const a = JSON.parse(localStorage.getItem(VX_KEY) || 'null');
+    // (r48: a step down by the old measure, which counted our redraw, is dropped: a fast
+    // device stepped down by it gets Morph back, and steps down again only by the new one)
+    if (a && a.v !== VX_V){ localStorage.removeItem(VX_KEY); return null; }
     return a && (a.tier === 'fade' || a.tier === 'instant') && Date.now() - a.at < VX_KEEP && Date.now() >= a.at ? a : null;
   } catch (e){ return null; }
 })();
@@ -237,7 +250,7 @@ let vxRun = [], vxSlowN = 0, vxN = 0;
 const vxChosen = () => display.vx || (vxAuto ? vxAuto.tier : 'morph');
 const vxTier = () => motionReduced() ? 'instant' : vxChosen();
 function vxStep(tier, ms, why){
-  vxAuto = { tier, ms: Math.round(ms), why, at: Date.now() };
+  vxAuto = { tier, ms: Math.round(ms), why, at: Date.now(), v: VX_V };
   vxRun = []; vxSlowN = 0;
   try { localStorage.setItem(VX_KEY, JSON.stringify(vxAuto)); } catch (e) {}
   if (TX_DEBUG) console.log(`[tx] view changes step down to ${tier}: ${why} ${Math.round(ms)}ms`);
@@ -247,14 +260,15 @@ function vxForget(){
   vxRun = []; vxSlowN = 0;
   try { localStorage.removeItem(VX_KEY); } catch (e) {}
 }
-// (a morph's pause, ms; each counts only while Morph is the page's own choice)
+// (a morph's pause for its pictures, ms; each counts only while Morph is the page's own
+// choice, and the visit's first not at all)
 function vxPause(ms){
   if (display.vx || vxTier() !== 'morph') return;
-  const first = !vxN++;
+  if (!vxN++) return;
   vxRun = [...vxRun.slice(-2), ms];
   const over = vxRun.filter(x => x > VX_PAUSE[0]);
   if (over.length >= 2) vxStep('fade', Math.max(...over), 'pause');
-  else if (!first && ms > VX_PAUSE[1]) vxStep('fade', ms, 'pause');
+  else if (ms > VX_PAUSE[1]) vxStep('fade', ms, 'pause');
 }
 // (a fade's redraw, ms)
 function vxRedraw(ms){
