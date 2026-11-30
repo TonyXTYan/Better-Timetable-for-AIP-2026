@@ -267,6 +267,10 @@ function flipStart(kind, fn, opts, R, tb){
   // take the edge's change in (their new places are measured at rest), and a slide of #main
   // as well put two motions on every item, down then back up (chaos.js: 125 reversals a
   // press, My agenda -> Full program in the list))
+  // (scroll anchoring off from here to the end (see finish): before the toolbar's change too,
+  // whose translate of the page under it WebKit's anchoring follows (+32px, My agenda on
+  // the phone))
+  if (!(out && typeof out.then === 'function')) root.style.overflowAnchor = 'none';
   if (tb){
     const sh = tbShiftGo(tb);
     if (sh){ for (const el of sh.below) el.style.translate = ''; sh.below = []; }
