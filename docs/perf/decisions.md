@@ -54,6 +54,17 @@ Nothing here has gone to `main` or the live site.
     users would need to reload within milliseconds of tapping the toggle on a starved machine,
     and even then the toggle only falls back to its default.
 
+11. **Cross-browser check: Chromium referees one narrow case** (proto branch, 6433652). The
+    last two Safari failures (List <-> Calendar on a single day, the 4th press, desktop and
+    phone) turned out to be today's page (engine off) landing in the wrong place in Safari. The
+    new engine lands where Chromium does, with the engine on and off. A step is noted rather
+    than failed only if all of these hold: the browser isn't Chromium, its new-engine result
+    matches Chromium's, Chromium's on and off agree, and only the browser's engine-off result
+    differs. Undo: drop the REF branch in `tools/perf/xbrowser.js`.
+    - **Side finding for the live site:** in Safari, today's engine can return from Calendar to
+      List a few hundred pixels away from where you were. The new engine fixes this. If it
+      matters before the new engine ships, it can be fixed on its own in `layLand`.
+
 8. **A chaos tester** (`tools/perf/chaos.js`) is run after engine changes and before a preview
    is updated. It presses every control at random with realistic input and reports frame rate,
    long frames, highlight and card reversals, stuck states and errors. Being built.
