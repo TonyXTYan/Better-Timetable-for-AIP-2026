@@ -6,7 +6,7 @@
 - **Dev branch** (`claude/quirky-dijkstra-3dmio3`, version 35 of the main Claude page, tests green):
   the day-tab jitter fix, the fairer step-down, the redirected-press fix, and a test-only race
   fix. Ready for `main` when you say.
-- **New engine** (`proto/flip-engine-r47` at 21d6802, preview v8:
+- **New engine** (`proto/flip-engine-r47` at cf10266, preview v9:
   https://claude.ai/artifact/Jp5bv5Bh8oUt5ZCDGoPGMM):
   - **Covers:** List <-> Calendar, Full program <-> My agenda, day tabs, Horizontal <->
     Vertical, Sessions <-> Talks (talk by talk), All week <-> a day, filters and search, and
@@ -18,10 +18,16 @@
   - **Speed:** 15-162ms sooner to first motion than today's Morph. Level with Fade on day tabs
     and Sessions <-> Talks, and up to 62ms behind Fade on All week, probably from the first
     frame's layers. That needs measuring on a real GPU.
-  - **Engine decisions:** in `docs/perf/flip-prototype.md` on that branch (Decisions 1-16).
+  - **Stage 4 preparation (cf10266, all CI green):**
+    - the morph tests and the slow highlight test also run with the engine on, in CI;
+    - CI runs chaos and foldcheck;
+    - the engine has its own step-down;
+    - `measure.js --headed` with Mac instructions is in section 10 of the engine doc.
+  - **Engine decisions:** in `docs/perf/flip-prototype.md` on that branch (Decisions 1-19).
 
 **Before the new engine becomes the default Morph (stage 4), your input is needed:**
-1. **Try preview v8 on your Mac,** in Chrome and Safari. It's the only real-hardware check so
+1. **Try preview v9 on your Mac,** in Chrome and Safari, and if you can, run the measurement
+   commands in section 10 of the engine doc. It's the only real-hardware check so
    far, and the one thing the remaining numbers depend on.
 2. **Talks in the whole-day strip:** should the strip draw individual talks in Talks view? It
    would be a new feature (engine Decision 13).
