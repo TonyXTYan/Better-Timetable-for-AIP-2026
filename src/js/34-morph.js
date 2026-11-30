@@ -149,7 +149,7 @@ function mxBlockIdxSoon(){
   const run = () => {
     mxBlockIdxJob = 0;
     if (state.layout !== 'list' || state.scope === 'participants') return;
-    if (viewTx){ mxBlockIdxJob = setTimeout(run, 150); return; }
+    if (viewTx || flipBusy()){ mxBlockIdxJob = setTimeout(run, 150); return; }
     mxBlockIdxBuild(listIdxGen);
   };
   const idle = window.requestIdleCallback || (f => setTimeout(f, 80));

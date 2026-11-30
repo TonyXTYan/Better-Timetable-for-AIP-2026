@@ -327,7 +327,7 @@ function blockHeightsSoon(){
   const step = dl => {
     if (gen !== heightsGen) return;
     // (never while the page scrolls or a view change animates)
-    if (performance.now() - lastScrollAt < 500 || viewTx){ heightsJob = setTimeout(() => idle(step), 500); return; }
+    if (performance.now() - lastScrollAt < 500 || viewTx || flipBusy()){ heightsJob = setTimeout(() => idle(step), 500); return; }
     const t0 = performance.now();
     do {
       const b = blocks[i++];

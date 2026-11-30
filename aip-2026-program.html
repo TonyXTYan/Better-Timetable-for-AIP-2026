@@ -4884,7 +4884,7 @@ function blockHeightsSoon(){
   const step = dl => {
     if (gen !== heightsGen) return;
     // (never while the page scrolls or a view change animates)
-    if (performance.now() - lastScrollAt < 500 || viewTx){ heightsJob = setTimeout(() => idle(step), 500); return; }
+    if (performance.now() - lastScrollAt < 500 || viewTx || flipBusy()){ heightsJob = setTimeout(() => idle(step), 500); return; }
     const t0 = performance.now();
     do {
       const b = blocks[i++];
@@ -7135,7 +7135,7 @@ function mxBlockIdxSoon(){
   const run = () => {
     mxBlockIdxJob = 0;
     if (state.layout !== 'list' || state.scope === 'participants') return;
-    if (viewTx){ mxBlockIdxJob = setTimeout(run, 150); return; }
+    if (viewTx || flipBusy()){ mxBlockIdxJob = setTimeout(run, 150); return; }
     mxBlockIdxBuild(listIdxGen);
   };
   const idle = window.requestIdleCallback || (f => setTimeout(f, 80));
@@ -8315,7 +8315,7 @@ function flipStart(kind, fn, opts, R, tb){
     const MS = (kind === 'lay' || opts.pair === 'orient' ? FLIP_LAY_MS : FLIP_MS) * k, FADE = MS * .4, IN = MS * .5;
     const px = x => x.toFixed(1) + 'px', ins = (r, b) => `inset(0px ${px(Math.max(0, r))} ${px(Math.max(0, b))} 0px)`, NO = 'inset(0px 0px 0px 0px)';
     const plan = [], late = new Set();
-    let pairs = 0, rises = 0, fades = 0, wild = false, far = 0;
+    let pairs = 0, nest = 0, rises = 0, fades = 0, wild = false, far = 0;
     if (!slide){
       // (a list's time blocks holding an item that may move are drawn whole first, and the
       // new view's items measured again: drawn whole, a block can take another height than
@@ -8382,6 +8382,19 @@ function flipStart(kind, fn, opts, R, tb){
         });
         pairs++;
       }
+      // (an item inside one that moves (a talk in its session's card or bar) that both views
+      // have: carried by its parent's move, it would start at its new place in the parent,
+      // not its old one (a jump, then back: H -> V, 118px); its own move makes up the
+      // difference, on the same timing, so its path runs straight from where it was)
+      for (const [key, n] of now.all){
+        if (now.top.has(key) || !n.p || !pair.has(n.p) || left <= 0) continue;
+        const o = old.all.get(key), P = pair.get(n.p);
+        if (!o || o.kind !== 'item') continue;
+        const rx = (o.r.left - P.o.r.left) - (n.r.left - P.n.r.left), ry = (o.r.top - P.o.r.top) - (n.r.top - P.n.r.top);
+        if (Math.abs(rx) < .5 && Math.abs(ry) < .5) continue;
+        left--; nest++;
+        plan.push(() => live.push(n.el.animate([{ translate: `${px(rx)} ${px(ry)}` }, { translate: '0px 0px' }], { duration: MS, easing: FLIP_EASE })));
+      }
       let ri = 0;
       for (const [key, n] of now.top){
         if (pair.has(key) || n.d > 0 || n.kind !== 'item') continue;
@@ -8420,7 +8433,7 @@ function flipStart(kind, fn, opts, R, tb){
     live.push(slide ? main.animate([{ opacity: .25, translate: `${kind === 'fwd' ? 24 : -24}px 0px` }, { opacity: 1, translate: '0px 0px' }], { duration: FLIP_SLIDE_MS * k, easing: EASE })
       : main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: IN, easing: EASE }));
     root.dataset.flip = kind;
-    const stat = { kind, pairs, rises, fades, far, wild, held, cap, ghosts: ghosts.size, items: pairs + rises + ghosts.size, redraw: Math.round(redraw), old: R ? Math.round(R.d.old) : undefined };
+    const stat = { kind, pairs, nest, rises, fades, far, wild, held, cap, ghosts: ghosts.size, items: pairs + nest + rises + ghosts.size, redraw: Math.round(redraw), old: R ? Math.round(R.d.old) : undefined };
     window.__flipStat = stat;
     if (R){ R.d.plan = performance.now() - tw; Object.assign(R, { pairs, adds: rises, fades, anims: live.length, flipN: stat.items, ghosts: ghosts.size }); txpAt('after1', R); }
     // ---- the reader's scroll meanwhile: the page's, followed (the items' ghosts move with
@@ -8481,6 +8494,10 @@ function flipAnchorKeep(a){
   const d = a.el.getBoundingClientRect().top - a.top;
   if (Math.abs(d) > .5) window.scrollTo({ top: scrollY + d, behavior: 'instant' });
 }
+// (one moving now: the page's idle work that lays out a list's blocks (blockHeightsSoon,
+// mxBlockIdxSoon) waits, as it does for a view transition: it made long frames and moved
+// the page under the motion)
+function flipBusy(){ return !!flipCur; }
 // (anything else that changes the view ends one still moving)
 function flipCut(){ if (flipCur) flipCur.end(); }
 // The pressed control (opts.press) shows its new state in the very next frame: the

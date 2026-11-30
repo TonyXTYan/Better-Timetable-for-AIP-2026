@@ -27,7 +27,7 @@ const DAY = arg('day', '2026-12-08');
   await ctx.addInitScript(([vx, ids]) => { if (!sessionStorage.getItem('__c')){ sessionStorage.setItem('__c', '1'); localStorage.setItem('aip2026-display', JSON.stringify({ vx })); localStorage.setItem('aip2026-stars', JSON.stringify(ids)); } }, [VX, ids]);
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
-  const hash = VIEW === 'list' ? `day=${DAY}` : `layout=calendar&day=${DAY}&orient=${VIEW}`;
+  const hash = (VIEW === 'list' ? `day=${DAY}` : `layout=calendar&day=${DAY}&orient=${VIEW}`) + (+arg('talks', 0) ? '&talks=1' : '');
   await p.goto(`${pageUrl(W)}?now=2026-11-26T15:00&engine=${ENGINE}#${hash}`);
   await p.waitForTimeout(1500);
   await p.evaluate(v => window.scrollTo({ top: programTop() + (v === 'list' ? 400 : 0), behavior: 'instant' }), VIEW);
