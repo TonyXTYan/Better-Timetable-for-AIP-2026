@@ -666,6 +666,68 @@ are the only real-hardware data so far.
   - The earlier flip-heavier runs (555 against 265ms) were run-to-run variance in the same
     work, which is the page's list layout.
 
+## 8. Stage 2 (rest) and stage 3
+
+**Stage 2, Sessions <-> Talks talk by talk** (9113440):
+- **Split.** A talk only the new view has, inside a session both views have, comes out of the
+  session's old box. It starts at the place in the old box that matches its place in the new
+  one (scaled), fades in over the first 60%, and rides the session's own move and clip.
+- **Fold.** A talk only the old view had goes, inside the session's ghost, to the matching place
+  in the session's new box and fades out. That session's ghost stays to 60% of the move, so the
+  fold reads.
+- **Counts.** Day calendar, d1280: Horizontal 20 talks split and 8 fold; Vertical 50 and 48.
+  cardjit level h/v: 0 reversals.
+- **The minimap strip** (owner comment): its ticks are sessions in both Sessions and Talks (it
+  draws the day's sessions either way). So the morph holds it still under its held cover (85% of
+  the fade-in), with no blink and no change to show. A minimap of talks in Talks would be a
+  feature change to the minimap, not a morph; left for the owner to decide.
+
+**Stage 3** (e8f8731). The engine now also takes:
+- All week <-> a day: calendar `dayin`/`dayout`, list `zoom`/`zoomout`.
+- Streams filter and search (`filt`).
+- Single-item morphs (`mx`): Show full sessions, My agenda removals, Undo.
+
+The details dialog keeps its own CSS grow. It is not a view change, and moving it to the engine
+would buy nothing.
+
+The generic pairing does the work: a day's bars grow out of their week blocks by their clip
+(7-21 pairs a switch), and the rest fade out and rise in. There is no band grow/shrink clip on
+#main as Morph has (txBandAnim); the pairs carry the motion.
+
+Desktop 1x, saved 50, ms from the press (flip / Fade / Morph):
+
+| switch | first | gap | frame p95 |
+|---|---|---|---|
+| week-cal day→week | 146 / 109 / 182 | 54 / 83 / 61 | 40 / 47 / 46 |
+| week-cal week→day | 123 / 102 / 252 | 51 / 53 / 100 | 35 / 34 / 63 |
+| week-list day→week | 173 / 111 / 188 | 62 / 76 / 101 | 33 / 40 / 30 |
+| week-list week→day | 109 / 106 / 175 | 49 / 42 / 61 | 31 / 33 / 39 |
+| level sess→talks | 143 / 129 / 231 | 53 / 60 / 105 | 38 / 42 / 55 |
+| level talks→sess | 127 / 128 / 222 | 47 / 55 / 89 | 38 / 37 / 68 |
+
+- **Where flip is later than Fade, and why:**
+  - Day → All week: 37ms behind in the calendar, 62ms in the list. That is the first frame of the
+    week: up to 59 rising items and ghosts as layers. In the list it is also the measuring of the
+    week list's blocks newly in sight (the scan forces that layout before the first frame; Fade
+    pays it inside the frame).
+  - Week → day is level with Fade (+3 to +21ms).
+- **Against Morph:** flip is earlier on every switch, by 15-129ms.
+- **Stand-still:** at or below Fade's on 5 of 6.
+
+**Chaos on e8f8731** (150 steps, Chromium, no errors, no invariant failures):
+
+| run | frames > 50ms | > 100ms | worst frame | card reversals (clean) | pill jumps |
+|---|---|---|---|---|---|
+| d1280 seed 11 | 55 | 13 | 350ms | 74 (5) | 3 |
+| p390 seed 11 | 62 | 37 | 567ms | 132 (6) | 0 |
+| d1280 seed 12 | 40 | 5 | 150ms | 65 (4) | — |
+
+For comparison, vt on d1280 seed 11 (9113440's walk) had 84 frames over 50ms, 32 over 100ms and
+2 pill jumps.
+
+**Cross-browser.** 6433652: 60/60 in all three browsers, with 3 WebKit notes (Decision 10).
+Stage 2 and stage 3 commits are not yet run in CI.
+
 ## Decisions
 
 Each entry gives what was decided, why, the numbers, and how to reverse it.
@@ -718,3 +780,14 @@ Each entry gives what was decided, why, the numbers, and how to reverse it.
       means to do.
     - Reverse: drop the REF branch in xbrowser.js; the check then compares with the same
       browser's flag-off page only.
+11. **Stage 3 without a band clip.** All week <-> a day morphs by pairs (each bar from its week
+    block), not by Morph's grow and shrink of the day's band.
+    - Why: it is the engine's generic path, with no snapshot and no clip on #main (main-thread
+      clip in Firefox and Safari).
+    - Cost: what has no pair fades and rises rather than being swept by the band edge.
+    - Reverse: add a clip-path animation on #main from the band rect (txBandRect) in flipStart
+      for dayin/dayout.
+12. **The details dialog stays off the engine.** Its grow is a CSS transition of one element, with
+    no stand-still to remove.
+13. **The minimap is held still through Sessions <-> Talks** (its content is the same both ways).
+    Drawing talks in it under Talks is a product question, so it is the owner's decision.
