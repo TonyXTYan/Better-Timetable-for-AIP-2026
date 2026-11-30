@@ -57,6 +57,13 @@ Done:
     after (`segFreeze`/`segThaw`); a press during the snapshots reaches the switch the screen
     showed (`txSeenAt`, the CI lost-press flake). See notes.md, r45.
 
+13. r46 (`disp/view-changes-r46`): view changes in three tiers chosen in Display options, Morph
+    (the default, as before), Fade (no snapshot: the new view drawn in place, #main fading in)
+    and Instant; an unchosen page steps down from Morph to Fade when its snapshot pause
+    (startViewTransition -> ready) is over 180ms in two of three changes or over 300ms once,
+    kept for a week. Fade's screen pause at 4x: 25-49ms (desktop), 19-33ms (phone), against
+    Morph's 60-434 and 32-394ms. See notes.md, r46. `measure.js --vx` picks the tier.
+
 Next: full 8-config matrix (`matrix.sh`) if desired before merging to `main`.
 
 Owner preference, which replaces "highlight first" in the plan: the most responsive UI wins.

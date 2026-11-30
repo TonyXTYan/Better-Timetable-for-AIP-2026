@@ -32,19 +32,15 @@ const errs = [];
 const DESK = { viewport: { width: 1280, height: 800 } };
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 };
 
-// A page with the given display settings stored before its first load (kept across reloads
-// of the same context); startViewTransition counted (and its update callback held `hold` ms
+// A page with the given display settings stored before its first load (unless some are
+// stored by then); startViewTransition counted (and its update callback held `hold` ms
 // when window.__hold is set); every Element.animate's target and properties logged.
 async function open(b, { display = null, dev = DESK, reduce = false, hash = `day=${DAY}` } = {}) {
   const ctx = await b.newContext({ ...dev, reducedMotion: reduce ? 'reduce' : 'no-preference' });
   await ctx.addInitScript(display => {
-    // (a marker in localStorage, not sessionStorage: a file page's sessionStorage can come
-    // back empty on a reload)
-    if (!localStorage.getItem('__vti')) {
-      localStorage.clear();
-      localStorage.setItem('__vti', '1');
-      if (display) localStorage.setItem('aip2026-display', JSON.stringify(display));
-    }
+    // (a new context starts with nothing stored: no clearing, and no marker to tell a reload,
+    // which on a file page was lost now and then, clearing what the test had stored)
+    if (display && !localStorage.getItem('aip2026-display')) localStorage.setItem('aip2026-display', JSON.stringify(display));
     window.__svt = []; window.__hold = 0; window.__anims = [];
     const o = Document.prototype.startViewTransition;
     if (o) Document.prototype.startViewTransition = function (cb) {
@@ -110,6 +106,9 @@ const SEQ = [
 ];
 async function series(b, vx) {
   const { ctx, p } = await open(b, { display: vx ? { vx } : null });
+  // (the default, unchosen: no step down here, which a busy machine's pauses could set off;
+  // the step down has its own checks below)
+  if (!vx) await p.evaluate(() => { VX_PAUSE[0] = VX_PAUSE[1] = 1e9; });
   await p.evaluate(() => window.scrollTo({ top: programTop() + 900, behavior: 'instant' }));
   await p.waitForTimeout(500);
   const out = [];
@@ -127,10 +126,8 @@ async function dialogState(p) {
   }));
   return st;
 }
-// (a reload once what the page has just stored has reached the browser's storage: Chromium
-// commits a page's localStorage writes some seconds later, and a reload can start in a new
-// renderer that reads the store as it was; a slow machine showed it)
-const reload = async p => { await p.waitForTimeout(5500); await p.reload(); };
+// (a reload, a moment after the page's last writes to its storage)
+const reload = async p => { await p.waitForTimeout(1500); await p.reload(); };
 const closeDialog = async p => { await p.keyboard.press('Escape'); await p.waitForTimeout(400); };
 
 (async () => {

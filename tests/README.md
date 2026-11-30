@@ -51,6 +51,10 @@ machine otherwise quiet, as several tests time animations.
 | `buildfull.js` | Build my agenda's expand button: at desktop sizes the pop-up opens at its usual size, the button fills the screen (more columns, nothing overlapping the title or the close button), reopening keeps it, the same button goes back, Enter works and Escape closes; on a phone or a short landscape window there is no button. The change is a morph of the named dialog (a `bdlg` group animation); with reduced motion only the page fades. | ~30 s |
 | `pill.js` | The segmented switches' sliding pill, frame by frame on screen (screencast) and in the page, over many presses: never vanishes, doubles, jumps, goes back or ends misaligned. Known older symptoms are reported as KNOWN, not FAIL. Only with `--full` or `--only pill`. | ~15-25 min |
 
+`press.js`, `pill.js`, `crash-listcal.js` and `crash-scope.js` store View changes: Morph
+before the page loads: what they test is the morph's snapshot, and a page left to choose
+steps down to Fade on a slow pause (as their held callbacks and slowed CPU make).
+
 `pill.js` needs the full Chromium build (it launches with `channel: 'chromium'`; the headless
 shell shows fewer of these glitches, `SHELL_ONLY=1` uses it anyway). It is slow: the default is a
 chosen set of 24 scenarios, 372 presses (15 to 25 minutes); `FULL=1` runs every scenario (about an hour) and

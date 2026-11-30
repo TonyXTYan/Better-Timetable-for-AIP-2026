@@ -823,3 +823,172 @@ Reading it:
   mid-slide (pill gap up to 120-400ms at 4x, frz% 0-90%), then goes on from where it
   stopped, slightly ahead, never back; base had the pill arrive before the freeze (frz% ~
   80-100) at the cost of the view's start. No JUMP or BACK in any pill test.
+
+## r46: view changes in three tiers, Morph, Fade, Instant, with an automatic step down (branch disp/view-changes-r46)
+
+Owner decision: view changes get three tiers in Display options. Morph (default) keeps the
+view transitions and their morphs, whose cost is the screen standing still while the browser
+takes its two pictures; Fade takes no picture (the new view drawn in place, fading in on the
+compositor); Instant animates nothing of the view. While no tier is chosen, a device too slow
+for the pictures steps down by itself.
+
+What changed:
+- `src/js/38-tx.js`: the tier is the policy over the guards. `vxTier()` (reduced motion:
+  instant; else `display.vx`, else the page's own step down `vxAuto`, else morph). `txGuards`
+  returns `none` for Fade and Instant (`enter` for Fade, but not for an in-place `mx` change
+  without a pair (removal, Undo, keep one) nor the details dialog, `dlg`, which opens and
+  closes by its own CSS transition); the pair levels, `txSlowNow`, `pageHeavy` and
+  `TX_PAIR_NOSNAP` now sit under Morph only. `txStart`'s no-snapshot path: Fade calls
+  `viewEnter()` with no zoom (#main's opacity .4 -> 1, MO_S x speed) and keeps `tbShift`;
+  Instant skips `tbShiftBegin`. `txFreezes` therefore answers false for Fade and Instant, so
+  the pressed switch slides on the compositor from the press (the existing no-snapshot path:
+  `segPlace`, the labels' copy), and `txSlideFirst` takes the redraw alone as the wait.
+  `vxPause(ms)` at each view transition's `ready` (ms = ready - startViewTransition: the whole
+  time the screen stood still, redraw included, as that is what Fade removes); `vxRedraw(ms)`
+  after each Fade redraw. txprof records `tier`.
+- `src/js/54-vertical.js`: a Vertical day's slide (no snapshot) stays under Fade, goes under
+  Instant. `src/js/70-build.js`: Build my agenda's expand follows: Fade its cross-fade (the
+  reduced-motion one, `bdfade`), Instant at once; reduced motion unchanged.
+- `src/page.html`, `src/js/88-display-move.js`: "View changes" segmented radios (Morph
+  Default, Fade "No pause", Instant) after Animation speed, with `dsVxNote`; `DISPLAY_VALUES.vx`
+  ('morph' stored means chosen, so it never steps down); a change or a click on the radio the
+  page chose for itself stores it and forgets the step down (`vxForget`); Reset forgets it too;
+  the issue report's display summary names the tier (`issueDisplay`). The inline `<head>`
+  `applyDisplay` needs nothing (the tier changes no styles).
+
+Step down, with the evidence (pause = startViewTransition -> ready, per switch, base page,
+5 samples each of 14 switch directions, this container's headless Chromium):
+
+| config | pauses (min-max of samples) | redraws |
+|---|---|---|
+| desktop 1280, 1x | 47-150ms (medians 60-118) | 8-74ms |
+| phone 390, 1x | 38-122ms (medians 46-86) | 10-37ms |
+| desktop 1280, 4x | 116-530ms (medians 169-358) | 8-222ms |
+| phone 390, 4x | 106-526ms (medians 152-310) | 14-368ms |
+
+- To Fade: over 180ms in two of the last three morphs, or over 300ms once (not the visit's
+  first morph, drawn from cold). The owner's ~100ms would fire on a desktop at full speed here
+  (19 of its 70 base samples are over 100ms); over 210 desktop 1x samples (base and two auto
+  runs) the two worst were 157 and 167ms, so two over 180 in three does not happen. "Two in
+  a row" was tried first: on the phone at 4x, All week <-> a day in the list took turns (227,
+  124, 238, 149, 220, 145, 201, 241ms) and never stepped down, hence two in three.
+- To Instant (from Fade only): two redraws in a row over 500ms. No measured config gets
+  there (the slowest redraw is 368ms on the phone at 4x), so a fade, which costs one
+  compositor animation, is kept wherever it was measured; it is for a device slower still.
+- Kept on the device for a week (`aip2026-vx-auto`: tier, ms, why, time), so a slow phone
+  starts in Fade on its next visit instead of paying two or three more frozen switches each
+  time it is opened (as at a congress, many short visits). A week bounds a wrong verdict
+  (a busy moment, a hot phone); choosing any tier or Reset forgets it at once. The note says
+  so: "This device paused for about 230ms during a morph, so view changes fade on it, for a
+  week. Choose Morph to keep morphs."
+
+Auto step down measured (`measure.js --vx auto`, a fresh visit per switch, warm-up round of 2
+presses then 10; m: a morph with its pause, f: a fade):
+- desktop 1280 1x: 140 of 140 presses morph, in each of two runs (pauses 45-167ms); never
+  steps down.
+- phone 390 4x: steps down in the warm-up round for 5 of 7 switches; day tabs after 3
+  morphs (176, 227ms), All week <-> a day in the list after 1 (317ms); every later press fades.
+- desktop 1280 4x (first run, two-in-a-row rule): steps down in the warm-up round for 6 of 7,
+  day tabs after its first morph over 300ms (339ms).
+
+Measured, base 3e44314 (Morph) against this branch's Fade and Instant (`measure.js --vx`),
+`--reps 5 --warm 1 --cast 1 --saved 0`, desktop `--hold 100`, phone taps, the same session.
+Medians, ms from the press. view shown: the first frame after the change (raf1); motion: the
+first animation of the view starting (anim0; Instant has none); screen pause: the longest
+stand-still of the sliding selection on screen between its first move and 95% of its travel
+(pGap, from the screencast: during a snapshot nothing on screen moves, so this is the
+snapshot's freeze as seen); snapshot pause: startViewTransition -> ready (Morph only); redraw:
+the new view's render. The pill gap's floor is the screencast's frame interval here (pFi,
+medians 16-24ms; headless software compositing), so 20-50ms in Fade and Instant is frames,
+not a pause.
+
+| config | switch | dir | view shown m/f/i | motion m/f/i | screen pause (pill gap) m/f/i | snapshot pause m | pill m/f/i | redraw m/f/i | kind f |
+|---|---|---|---|---|---|---|---|---|---|
+| d1280-1x | day-h | next | 232/154/149 | 256/159/- | 51/35/38 | 88 | 4/4/4 | 30/17/17 | none/fade only×5 |
+| d1280-1x | day-h | prev | 224/155/154 | 232/165/- | 49/31/26 | 71 | 4/4/4 | 26/22/21 | none/fade only×5 |
+| d1280-1x | layout-day | list→cal | 243/170/173 | 283/181/- | 82/42/35 | 101 | 3/2/2 | 36/26/24 | none/fade only×5 |
+| d1280-1x | layout-day | cal→list | 249/149/149 | 288/188/- | 72/40/35 | 118 | 3/2/2 | 16/10/9 | none/fade only×5 |
+| d1280-1x | level | sess→talks | 249/160/161 | 299/167/- | 91/39/33 | 106 | 4/2/3 | 48/37/28 | none/fade only×5 |
+| d1280-1x | level | talks→sess | 230/148/144 | 259/153/- | 73/33/33 | 74 | 4/4/4 | 26/16/15 | none/fade only×5 |
+| d1280-1x | orient | h→v | 229/147/148 | 253/150/- | 52/28/34 | 65 | 3/2/3 | 21/11/13 | none/fade only×5 |
+| d1280-1x | orient | v→h | 212/138/148 | 238/148/- | 58/31/29 | 71 | 2/2/2 | 23/17/16 | none/fade only×5 |
+| d1280-1x | scope-cal | prog→agenda | 207/154/148 | 227/182/- | 40/47/37 | 68 | 4/3/3 | 14/9/7 | none/fade only×5 |
+| d1280-1x | scope-cal | agenda→prog | 179/156/155 | 198/171/- | 47/36/30 | 60 | 2/2/2 | 18/17/25 | none/fade only×5 |
+| d1280-1x | week-cal | day→week | 221/154/142 | 248/166/- | 64/40/28 | 81 | 5/5/4 | 37/26/20 | none/fade only×5 |
+| d1280-1x | week-cal | week→day | 263/149/144 | 306/162/- | 92/43/26 | 106 | 4/3/4 | 28/23/16 | none/fade only×5 |
+| d1280-1x | week-list | day→week | 252/154/158 | 279/176/- | 76/55/35 | 112 | 4/3/3 | 32/29/29 | none/fade only×5 |
+| d1280-1x | week-list | week→day | 245/149/147 | 258/163/- | 59/51/27 | 81 | 5/3/4 | 23/21/16 | none/fade only×5 |
+| d1280-4x | day-h | next | 342/316/316 | 386/363/- | 118/36/37 | 176 | 16/27/26 | 78/107/112 | none/fade only×5 |
+| d1280-4x | day-h | prev | 346/265/263 | 390/291/- | 146/38/42 | 192 | 19/20/24 | 72/113/100 | none/fade only×5 |
+| d1280-4x | layout-day | list→cal | 562/335/430 | 628/390/- | 336/49/40 | 354 | 14/17/12 | 110/102/115 | none/fade only×5 |
+| d1280-4x | layout-day | cal→list | 599/294/263 | 656/408/- | 322/25/48 | 358 | 20/17/19 | 44/42/35 | none/fade only×5 |
+| d1280-4x | level | sess→talks | 577/342/364 | 696/394/- | 434/37/31 | 358 | 16/17/16 | 202/148/156 | none/fade only×5 |
+| d1280-4x | level | talks→sess | 478/247/290 | 530/273/- | 60/43/46 | 254 | 16/17/19 | 84/67/86 | none/fade only×5 |
+| d1280-4x | orient | h→v | 366/229/242 | 410/240/- | 138/40/33 | 169 | 15/15/17 | 64/54/59 | none/fade only×5 |
+| d1280-4x | orient | v→h | 380/299/278 | 444/334/- | 200/32/40 | 191 | 11/13/10 | 81/114/99 | none/fade only×5 |
+| d1280-4x | scope-cal | prog→agenda | 368/244/220 | 392/276/- | 116/39/34 | 173 | 12/17/19 | 28/29/28 | none/fade only×5 |
+| d1280-4x | scope-cal | agenda→prog | 445/386/278 | 501/463/- | 292/34/27 | 280 | 9/13/12 | 107/97/111 | none/fade only×5 |
+| d1280-4x | week-cal | day→week | 454/275/385 | 497/301/- | 231/33/33 | 263 | 21/21/29 | 141/85/118 | none/fade only×5 |
+| d1280-4x | week-cal | week→day | 657/281/289 | 726/301/- | 373/30/34 | 350 | 17/23/23 | 121/90/88 | none/fade only×5 |
+| d1280-4x | week-list | day→week | 544/300/380 | 596/426/- | 318/35/34 | 357 | 15/18/22 | 114/118/154 | none/fade only×5 |
+| d1280-4x | week-list | week→day | 491/276/256 | 525/404/- | 178/35/31 | 255 | 18/22/25 | 65/91/69 | none/fade only×5 |
+| p390-1x | day-h | next | 100/49/49 | 112/45/- | 32/18/19 | 60 | 21/21/20 | 24/15/15 | none/fade only×5 |
+| p390-1x | day-h | prev | 97/47/48 | 96/45/- | 21/19/20 | 52 | 24/20/24 | 20/15/15 | none/fade only×5 |
+| p390-1x | layout-day | list→cal | 113/70/80 | 128/79/- | 22/21/20 | 72 | 17/18/18 | 24/21/28 | none/fade only×5 |
+| p390-1x | layout-day | cal→list | 131/51/52 | 146/77/- | 22/20/19 | 86 | 18/18/18 | 11/8/9 | none/fade only×5 |
+| p390-1x | level | sess→talks | 114/49/62 | 129/45/- | 55/19/20 | 74 | 20/19/20 | 34/17/28 | none/fade only×5 |
+| p390-1x | level | talks→sess | 98/52/50 | 112/62/- | 40/18/20 | 51 | 20/20/20 | 20/19/17 | none/fade only×5 |
+| p390-1x | orient | h→v | 85/46/45 | 95/46/- | 20/22/20 | 46 | 20/19/20 | 14/12/10 | none/fade only×5 |
+| p390-1x | orient | v→h | 96/46/46 | 105/45/- | 21/21/20 | 55 | 19/18/19 | 21/12/13 | none/fade only×5 |
+| p390-1x | scope-cal | prog→agenda | 91/57/46 | 96/61/- | 20/18/20 | 53 | 19/20/19 | 11/11/9 | none/fade only×5 |
+| p390-1x | scope-cal | agenda→prog | 113/79/69 | 113/79/- | 20/22/21 | 68 | 18/18/18 | 23/24/28 | none/fade only×5 |
+| p390-1x | week-cal | day→week | 112/51/51 | 128/58/62 | 68/31/31 | 63 | 23/21/21 | 32/19/19 | none/fade only×5 |
+| p390-1x | week-cal | week→day | 114/48/54 | 130/46/- | 56/21/22 | 66 | 22/21/23 | 27/14/17 | none/fade only×5 |
+| p390-1x | week-list | day→week | 114/62/57 | 129/79/- | 60/31/30 | 70 | 20/21/20 | 28/28/24 | none/fade only×5 |
+| p390-1x | week-list | week→day | 83/48/52 | 112/63/- | 57/20/21 | 47 | 22/21/21 | 19/16/17 | none/fade only×5 |
+| p390-4x | day-h | next | 267/174/226 | 307/201/- | 177/23/27 | 182 | 40/43/80 | 78/93/104 | none/fade only×5 |
+| p390-4x | day-h | prev | 216/148/221 | 239/173/- | 32/20/23 | 162 | 43/45/62 | 80/69/114 | none/fade only×5 |
+| p390-4x | layout-day | list→cal | 356/240/354 | 390/258/- | 270/22/31 | 273 | 28/30/34 | 80/94/165 | none/fade only×5 |
+| p390-4x | layout-day | cal→list | 412/154/160 | 458/284/- | 322/19/21 | 310 | 34/38/32 | 42/38/42 | none/fade only×5 |
+| p390-4x | level | sess→talks | 366/197/174 | 421/222/- | 283/20/21 | 266 | 35/43/35 | 128/120/118 | none/fade only×5 |
+| p390-4x | level | talks→sess | 304/118/157 | 339/150/- | 214/21/21 | 209 | 43/30/37 | 88/62/90 | none/fade only×5 |
+| p390-4x | orient | h→v | 244/121/148 | 274/139/- | 129/20/21 | 158 | 38/39/44 | 41/52/56 | none/fade only×5 |
+| p390-4x | orient | v→h | 256/111/144 | 286/123/- | 178/22/20 | 184 | 31/26/33 | 94/62/76 | none/fade only×5 |
+| p390-4x | scope-cal | prog→agenda | 260/152/174 | 274/171/- | 141/27/32 | 183 | 34/33/49 | 43/39/61 | none/fade only×5 |
+| p390-4x | scope-cal | agenda→prog | 330/247/321 | 374/290/- | 308/21/32 | 280 | 27/29/33 | 113/111/182 | none/fade only×5 |
+| p390-4x | week-cal | day→week | 328/184/226 | 373/221/304 | 236/30/33 | 221 | 51/39/54 | 142/100/130 | none/fade only×5 |
+| p390-4x | week-cal | week→day | 353/184/213 | 404/232/- | 217/32/31 | 208 | 51/47/70 | 92/101/87 | none/fade only×5 |
+| p390-4x | week-list | day→week | 468/180/203 | 618/263/- | 394/33/30 | 272 | 58/39/48 | 142/117/133 | none/fade only×5 |
+| p390-4x | week-list | week→day | 255/149/193 | 389/262/- | 255/33/31 | 152 | 49/47/57 | 89/68/99 | none/fade only×5 |
+
+Reading it:
+- Fade has no snapshot pause: screen pause desktop 4x 60-434 -> 25-49ms, phone 4x 32-394 ->
+  19-33ms, desktop 1x 40-92 -> 28-55ms, phone 1x 20-68 -> 18-31ms; no Fade or Instant
+  sample has a view transition (kind none/fade only, none/instant x5 in every row).
+- The view shows sooner: view shown desktop 4x 342-657 -> 229-386ms, phone 4x 216-468 ->
+  111-247ms, desktop 1x 179-263 -> 138-170ms, phone 1x 83-131 -> 46-79ms. Motion starts
+  sooner too (desktop 4x 386-726 -> 240-463, phone 4x 239-618 -> 123-290).
+- The press -> highlight time (pill) is unchanged in every tier.
+- Instant shows the view at about the same time as Fade (it is the same redraw); at 4x a few
+  rows read later (phone layout list->cal 240 vs 354ms) within the 4x noise, as nothing in it
+  differs from Fade but the fade itself. The one Instant motion reading (week-cal day->week)
+  is the week scroller's edge shades fading in (`sx-fade`, a CSS opacity transition of 300ms),
+  not a view animation.
+- Open: Fade still has `sx-fade` and the toolbar's own changes; Build my agenda's expand under
+  Fade is its reduced-motion cross-fade, which does take a snapshot (a dialog, not a view
+  change; the owner's suggestion); the details dialog opens by its own CSS transition in Fade
+  and Instant.
+
+Tests: `tests/viewtiers.js` (new; core shard): 33 pass, 0 fail; under three copies at once
+3/3 pass (its default-Morph series sets the step down out of reach, which a busy machine's
+pauses otherwise set off: the auto step down working, not a fault; the step down has its own
+checks with a held update callback). The held callback in `press.js` (400ms) stepped an
+unchosen page down to Fade on its second tap, so the lost-press check found no snapshot to
+press into: `press.js`, `pill.js`, `crash-listcal.js` and `crash-scope.js` now store Morph
+before load. A reload in viewtiers once found its stored settings cleared by the test's own
+"first load" marker (lost on a file page now and then, as the sessionStorage one was): the
+marker is gone. `node tests/run.js --full`: every test passed (audit 36 pages 0 failures,
+t1-build 31, softclash 11, anim-leftovers 4 views 0 named, func 76, press 22, viewcache 11,
+buildfull 28, chips 63, func29 132, sw 54, errors 0, footer, daytab-slide 19/19, crash-listcal
+3 views, crash-scope 5 views, pill 372 presses 0 failing, 18 KNOWN) but viewtiers, which failed
+once on that reload and passed after the fix (`--only viewtiers,press`: both pass).
