@@ -409,6 +409,12 @@ function flipStart(kind, fn, opts, R, tb){
     const clip = flipClip(holes, 0);
     if (clip) L.its.style.clipPath = clip;
     if (ghosts.size || L.cvs.firstChild) document.body.append(L.root);
+    // (no scroll anchoring while things move: the place is set, and the page's own layout
+    // work waits (flipBusy). WebKit anchors on where items show, their running translate
+    // included (Chromium and Firefox leave transforms out): an item's move made it scroll
+    // the page by as much, 798 -> 1493px on List -> Calendar. Back on before the blocks are
+    // let go at the end, so that is anchored as with the engine off)
+    root.style.overflowAnchor = 'none';
     for (const f of plan) f();
     // (the page under it all: the old one's ghosts over the new one coming in)
     live.push(slide ? main.animate([{ opacity: .25, translate: `${kind === 'fwd' ? 24 : -24}px 0px` }, { opacity: 1, translate: '0px 0px' }], { duration: FLIP_SLIDE_MS * k, easing: EASE })
@@ -444,11 +450,10 @@ function flipStart(kind, fn, opts, R, tb){
         stat.frames = judge(held, stat.items);
         for (const a of live) a.cancel();
         L.root.remove();
-        if (shown.length){
-          const a = anchor && anchor.el.isConnected ? { el: anchor.el, top: anchor.el.getBoundingClientRect().top } : null;
-          for (const b of shown){ b._flipH = 0; b.style.contentVisibility = ''; b.style.height = ''; b.style.boxSizing = ''; }
-          flipAnchorKeep(a);
-        }
+        root.style.overflowAnchor = '';
+        // (the blocks let go as the page would: no hand-kept place here (Firefox: the page
+        // with the engine off takes the same shift, and a correction made the two differ))
+        for (const b of shown){ b._flipH = 0; b.style.contentVisibility = ''; b.style.height = ''; b.style.boxSizing = ''; }
         delete root.dataset.flip;
         if (flipCur === cur) flipCur = null;
       },

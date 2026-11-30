@@ -71,8 +71,8 @@ async function run(b, name, dev, c, engine){
   const ctx = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: name !== 'firefox', deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 800 } });
   await ctx.addInitScript(st => { if (!sessionStorage.getItem('__x')){ sessionStorage.setItem('__x', '1'); localStorage.setItem('aip2026-stars', JSON.stringify(st)); localStorage.setItem('aip2026-display', JSON.stringify({ vx: 'morph' })); } }, STARS);
   if (TRACE) await ctx.addInitScript(() => {
-    const T = window.__pt = [], now = () => Math.round(performance.now()), who = () => (new Error().stack || '').split('\n').slice(2, 5).map(l => (l.match(/(?:at |^)([\w$.<>]+)[ @(]/) || [])[1] || '?').join('<');
-    const log = (...a) => { if (T.length < 400) T.push(now() + ' ' + a.join(' ')); };
+    window.__pt = []; const now = () => Math.round(performance.now()), who = () => (new Error().stack || '').split('\n').slice(2, 5).map(l => (l.match(/(?:at |^)([\w$.<>]+)[ @(]/) || [])[1] || '?').join('<');
+    const log = (...a) => { const t = window.__pt; if (t.length < 400) t.push(now() + ' ' + a.join(' ')); };
     for (const [o, ks] of [[window, ['scrollTo', 'scrollBy']], [Element.prototype, ['scrollIntoView', 'scrollTo', 'scrollBy']]]) for (const k of ks){ const f = o[k]; o[k] = function(...a){ const y = scrollY; const r = f.apply(this, a); log(k, JSON.stringify(a).slice(0, 60), this === window ? 'win' : (this.id || this.className || '').toString().slice(0, 20), 'y' + Math.round(y) + '->' + Math.round(scrollY), who()); return r; }; }
     const d = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollTop');
     Object.defineProperty(Element.prototype, 'scrollTop', { configurable: true, get(){ return d.get.call(this); }, set(v){ const y = scrollY; d.set.call(this, v); if (this === document.scrollingElement || this === document.documentElement) log('scrollTop=', Math.round(v), 'y' + Math.round(y) + '->' + Math.round(scrollY), who()); } });
@@ -102,7 +102,7 @@ async function run(b, name, dev, c, engine){
       const tick = t => { window.__rf.push(t - t0); if (t - t0 < 1200) requestAnimationFrame(tick); };
       requestAnimationFrame(tick);
     });
-    const r0 = await p.evaluate(() => { window.__flipStat = null; if (window.__pt) window.__pt.length = 0; return window.__txprof.length; });
+    const r0 = await p.evaluate(() => { window.__flipStat = null; if (window.__pt) window.__pt = []; return window.__txprof.length; });
     const l = p.locator(sel).first();
     if (phone) await l.tap(); else await l.click();
     await sleep(1600);
@@ -112,7 +112,9 @@ async function run(b, name, dev, c, engine){
     const settled = await p.evaluate(lim => new Promise(ok => {
       const t0 = performance.now();
       const busy = () => (typeof viewTx !== 'undefined' && viewTx) || (typeof flipCur !== 'undefined' && flipCur) || document.documentElement.dataset.flip !== undefined
-        || document.getElementById('main').getAnimations({ subtree: true }).some(a => a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity);
+        // (script animations only, the engine's and the page's own: a CSS animation (a star's
+        // pop) can stay 'running' at 0 in Firefox while its element is not drawn)
+        || document.getElementById('main').getAnimations({ subtree: true }).some(a => a.playState === 'running' && a.effect && a.animationName === undefined && a.transitionProperty === undefined && a.effect.getComputedTiming().iterations !== Infinity);
       let quiet = 0;
       const tick = () => {
         quiet = busy() ? 0 : quiet + 1;
