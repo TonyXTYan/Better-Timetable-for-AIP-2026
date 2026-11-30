@@ -571,7 +571,21 @@ Reading it:
 
 Desktop 4x, same build (flip / Fade, ms):
 
-FOUR_X_TABLE
+| switch | dir | first flip / Fade | gap flip / Fade | frame p95 flip / Fade | prototype first / gap (section 3) |
+|---|---|---|---|---|---|
+| layout-day | list→cal | 420 / 374 | 84 / 83 | 35 / 60 | 487 / 87 |
+| layout-day | cal→list | 433 / 355 | 72 / 85 | 44 / 38 | 402 / 74 |
+| layout-week | list→cal | 548 / 537 | 95 / 93 | 47 / 28 | 568 / 90 |
+| layout-week | cal→list | 506 / 467 | 104 / 75 | 53 / 36 | 621 / 155 |
+| scope-list | prog→agenda | 338 / 258 | 88 / 76 | 30 / 24 | 320 / 70 |
+| scope-list | agenda→prog | 439 / 354 | 81 / 65 | 29 / 23 | 420 / 67 |
+| orient | h→v | 237 / 209 | 80 / 74 | 39 / 40 | (VT then) |
+| orient | v→h | 336 / 268 | 77 / 78 | 35 / 37 | (VT then) |
+
+At 4x, flip is 11-85ms behind Fade on first motion, and its stand-still is within 30ms of Fade's.
+Against the prototype, All week Calendar -> List is 115ms sooner with a 51ms shorter stand-still
+(the binary-search scans and the idle layout waiting). The longer motion (450ms) adds no
+stand-still.
 
 Real-device behaviour (GPU compositing, Safari) is not measured here. The owner's M5 Max reports
 are the only real-hardware data so far.
@@ -601,7 +615,18 @@ are the only real-hardware data so far.
   case. Firefox: place and "did not settle" failures, from the layout the engine changed under
   anchoring and a change left running when an animation was cancelled; both fixed in 4e3bb78.
   WebKit: place failures.
-- ee92772: XBROWSER_EE92772
+- ee92772 (run 46444505508): 52 pass, 8 fail.
+  - Chromium: everything passes.
+  - Firefox: "did not settle" on d1280 layout-day-v #1, and on layout-week #1 on d1280 and p390.
+    Place is 28px off on d1280 scope-list #0 and #2, 52px off on p390 scope-list #0, and on
+    d1280 #1 it lands on a different item (tc187610 at y2561 against ss187737 at y693).
+  - WebKit: List <-> Calendar lands on a different item on d1280 layout-day (hundreds to
+    thousands of px). Also failing: p390 layout-day #2 and #3, and p390 scope-list on every press.
+    These are unchanged by the rework.
+  - tests.yml (flag off): 5/6. softclash failed in motion-crash ("off survives reload"). That
+    failure has been seen on dev before, unrelated to the engine, and is being looked at there.
+  - 9e818ac adds `--trace-place` to the CI run (each failing case's scroll and anchor trail).
+    The next run should say where Firefox and WebKit leave the page's place.
 
 ### Remaining risks
 - First motion is up to ~60ms behind Fade at 1x headless on All week List <-> Calendar: the cost of
