@@ -3,7 +3,8 @@ name: Cross-browser check (prototype engine)
 # The r47 prototype morph engine (?engine=flip, src/js/35-flip.js) in Chromium, Firefox and
 # WebKit: tools/perf/xbrowser.js (no page errors, the place kept as with the flag off, frame
 # gaps, a rough fps). Runs on every push to a proto/** branch, or by hand (Actions > this
-# workflow > Run workflow); its JSON report is uploaded as an artifact. See docs/perf/flip-prototype.md.
+# workflow > Run workflow), on Linux, macOS and Windows runners; each JSON report is uploaded
+# as an artifact. See docs/perf/flip-prototype.md.
 on:
   push:
     branches: ['proto/**']
@@ -23,8 +24,21 @@ permissions:
 
 jobs:
   xbrowser:
-    runs-on: ubuntu-latest
+    # (one job per runner OS and browser, all in parallel, so the whole check takes about as long
+    # as its slowest pair: Linux renders in software; macOS has Apple's WebKit build closest to
+    # Safari; Windows has its own font and compositor paths. Firefox and WebKit jobs also run
+    # Chromium first, as the referee where a browser's own flag-off page is the outlier)
+    name: xbrowser (${{ matrix.browser }}, ${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        browser: [chromium, firefox, webkit]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
 
@@ -33,26 +47,37 @@ jobs:
           node-version: 22
           cache: npm
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Install dependencies
         run: npm ci
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium firefox webkit
+        env:
+          PW: ${{ matrix.browser == 'chromium' && 'chromium' || format('chromium {0}', matrix.browser) }}
+        run: npx playwright install --with-deps $PW
 
       - name: Build the page
-        run: python3 build_program.py
+        run: python build_program.py
 
       - name: Run the cross-browser check
-        # (the inputs reach the script as variables, never pasted into it)
+        # (the inputs reach the script as variables, never pasted into it; a manual run can narrow
+        # the browsers, and a job whose browser is left out does nothing)
         env:
-          BROWSERS: ${{ inputs.browsers || 'chromium,firefox,webkit' }}
+          WANT: ${{ inputs.browsers || 'chromium,firefox,webkit' }}
           DEVS: ${{ inputs.devs || 'd1280,p390' }}
-        run: node tools/perf/xbrowser.js --browsers "$BROWSERS" --devs "$DEVS" --out tools/perf/out/xbrowser.json --trace-place
+          B: ${{ matrix.browser }}
+        run: |
+          case ",$WANT," in *",$B,"*) ;; *) echo "$B not asked for"; exit 0;; esac
+          if [ "$B" = chromium ]; then LIST=chromium; else LIST="chromium,$B"; fi
+          node tools/perf/xbrowser.js --browsers "$LIST" --devs "$DEVS" --out tools/perf/out/xbrowser.json --trace-place
 
       - name: Upload the report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: xbrowser-report
+          name: xbrowser-report-${{ matrix.browser }}-${{ matrix.os }}
           path: tools/perf/out/xbrowser.json
           retention-days: 14
