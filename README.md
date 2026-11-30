@@ -152,7 +152,7 @@ user site's `404.html` that keeps `?query` and `#hash`).
   Sessions and Talks), which on a slow device holds the screen still while the browser takes
   its pictures; Fade draws the new view in place and fades it in, with no pause; Instant shows
   it at once. Left at Morph, the page steps down to Fade by itself when morphs pause the
-  screen too long (over 180 ms twice running, or over 300 ms once), and to Instant when even a
+  screen too long (over 180 ms in two of three changes, or over 300 ms once), and to Instant when even a
   fade's redraw takes over 500 ms twice; it keeps that on the device for a week
   (`aip2026-vx-auto`) and says so under the control. Reduce motion makes every change instant. Beside Colour sits the colour key: the spectral rule,
   400 to 700 nm, with each stream's line at its wavelength (point at it or touch it to name a

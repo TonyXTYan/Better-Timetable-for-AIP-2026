@@ -8,8 +8,8 @@
 //   - Instant animates nothing of the view, and a Vertical day comes in without its slide
 //   - the reader's place is kept in every tier as in Morph (the first item under the
 //     toolbar, its top on the screen and the scroll, after each press)
-//   - auto step down: with the update callback held (a slow device's pause), two morphs in a
-//     row step it down to Fade, which the Display options show with the measured pause; it
+//   - auto step down: with the update callback held (a slow device's pause), two slow morphs
+//     (in a row, or in three, taking turns with a quick one) step it down to Fade, which the Display options show with the measured pause; it
 //     is kept for the next visit; a slow redraw twice under Fade steps on to Instant
 //   - a tier chosen by hand turns the step down off (and hides the note), as does choosing
 //     the tier the page stepped down to; Reset forgets it
@@ -183,7 +183,7 @@ const closeDialog = async p => { await p.keyboard.press('Escape'); await p.waitF
     check(a0.svt === 1 && a0.tier === 'morph', 'auto: a quick morph keeps Morph', JSON.stringify({ svt: a0.svt, tier: a0.tier }));
     // (a pause between the two thresholds: the single-strike one set out of reach here)
     // (and the run so far forgotten: the quick one's pause, on a busy machine, may be over)
-    const P = await p.evaluate(() => { VX_PAUSE[1] = 1e9; vxRun = 0; return VX_PAUSE[0]; });
+    const P = await p.evaluate(() => { VX_PAUSE[1] = 1e9; vxRun = []; return VX_PAUSE[0]; });
     await p.evaluate(h => { window.__hold = h; }, P + 20);
     const a1 = await press(p, LAY('list'));
     const mid = await p.evaluate(() => localStorage.getItem('aip2026-vx-auto'));
@@ -222,6 +222,21 @@ const closeDialog = async p => { await p.keyboard.press('Escape'); await p.waitF
     await closeDialog(p);
     await ctx.close();
   }
+  // --- auto step down: slow and quick taking turns, two slow in three ---
+  {
+    const { ctx, p } = await open(b);
+    const P = await p.evaluate(() => { VX_PAUSE[1] = 1e9; return VX_PAUSE[0]; });
+    const hold = h => p.evaluate(h => { window.__hold = h; }, h);
+    await press(p, LAY('calendar'));
+    await p.evaluate(() => { vxRun = []; });
+    await hold(P + 20); const t1 = await press(p, LAY('list'));
+    await hold(0); const t2 = await press(p, LAY('calendar'));
+    const mid = await p.evaluate(() => localStorage.getItem('aip2026-vx-auto'));
+    await hold(P + 20); const t3 = await press(p, LAY('list'));
+    const st = await p.evaluate(() => JSON.parse(localStorage.getItem('aip2026-vx-auto') || 'null'));
+    check(t1.svt + t2.svt + t3.svt === 3 && !mid && st && st.tier === 'fade', 'auto: slow, quick, slow steps down to Fade', JSON.stringify({ mid, st }));
+    await ctx.close();
+  }
   // --- auto step down: one pause over the higher threshold, but not the visit's first ---
   {
     const { ctx, p } = await open(b);
@@ -231,7 +246,7 @@ const closeDialog = async p => { await p.keyboard.press('Escape'); await p.waitF
     const f1 = await press(p, LAY('calendar'));
     await p.evaluate(() => { window.__hold = 0; });
     await press(p, LAY('list'));
-    await p.evaluate(() => { vxRun = 0; });
+    await p.evaluate(() => { vxRun = []; });
     const st1 = await p.evaluate(() => localStorage.getItem('aip2026-vx-auto'));
     await p.evaluate(h => { window.__hold = h; }, P + 20);
     const f2 = await press(p, LAY('calendar'));

@@ -219,8 +219,9 @@ function txStart(kind, fn, from, opts){
 // opens and closes by its own transition.)
 // While the reader has chosen none, Morph steps down by itself on a device too slow for it:
 // to Fade once a morph's pause (startViewTransition to its new picture, ready: the screen
-// still throughout) is over VX_PAUSE[0] twice in a row, or over VX_PAUSE[1] once (but the
-// visit's first, drawn from cold); from Fade to Instant after two redraws in a row over
+// still throughout) is over VX_PAUSE[0] in two of the last three (a slow phone can take
+// turns, one way quick, the other slow), or over VX_PAUSE[1] once (but the visit's first,
+// drawn from cold); from Fade to Instant after two redraws in a row over
 // VX_REDRAW. The step is kept on this device for VX_KEEP (localStorage VX_KEY), so a slow
 // phone starts in Fade on its next visit; choosing a tier, or Reset, forgets it.
 const VX_TIERS = ['morph', 'fade', 'instant'], VX_KEY = 'aip2026-vx-auto';
@@ -231,28 +232,28 @@ let vxAuto = (() => {
     return a && (a.tier === 'fade' || a.tier === 'instant') && Date.now() - a.at < VX_KEEP && Date.now() >= a.at ? a : null;
   } catch (e){ return null; }
 })();
-let vxRun = 0, vxRunMs = 0, vxSlowN = 0, vxN = 0;
+let vxRun = [], vxSlowN = 0, vxN = 0;
 // (the tier chosen, or stepped to, or Morph: what the Display options show)
 const vxChosen = () => display.vx || (vxAuto ? vxAuto.tier : 'morph');
 const vxTier = () => motionReduced() ? 'instant' : vxChosen();
 function vxStep(tier, ms, why){
   vxAuto = { tier, ms: Math.round(ms), why, at: Date.now() };
-  vxRun = vxSlowN = 0;
+  vxRun = []; vxSlowN = 0;
   try { localStorage.setItem(VX_KEY, JSON.stringify(vxAuto)); } catch (e) {}
   if (TX_DEBUG) console.log(`[tx] view changes step down to ${tier}: ${why} ${Math.round(ms)}ms`);
 }
 function vxForget(){
   vxAuto = null;
-  vxRun = vxSlowN = 0;
+  vxRun = []; vxSlowN = 0;
   try { localStorage.removeItem(VX_KEY); } catch (e) {}
 }
 // (a morph's pause, ms; each counts only while Morph is the page's own choice)
 function vxPause(ms){
   if (display.vx || vxTier() !== 'morph') return;
   const first = !vxN++;
-  vxRun = ms > VX_PAUSE[0] ? vxRun + 1 : 0;
-  vxRunMs = vxRun > 1 ? Math.max(vxRunMs, ms) : ms;
-  if (vxRun >= 2) vxStep('fade', vxRunMs, 'pause');
+  vxRun = [...vxRun.slice(-2), ms];
+  const over = vxRun.filter(x => x > VX_PAUSE[0]);
+  if (over.length >= 2) vxStep('fade', Math.max(...over), 'pause');
   else if (!first && ms > VX_PAUSE[1]) vxStep('fade', ms, 'pause');
 }
 // (a fade's redraw, ms)
