@@ -127,6 +127,10 @@ async function dialogState(p) {
   }));
   return st;
 }
+// (a reload once what the page has just stored has reached the browser's storage: Chromium
+// commits a page's localStorage writes some seconds later, and a reload can start in a new
+// renderer that reads the store as it was; a slow machine showed it)
+const reload = async p => { await p.waitForTimeout(5500); await p.reload(); };
 const closeDialog = async p => { await p.keyboard.press('Escape'); await p.waitForTimeout(400); };
 
 (async () => {
@@ -198,7 +202,7 @@ const closeDialog = async p => { await p.keyboard.press('Escape'); await p.waitF
     check(d.shown && d.checked === 'fade' && !d.vx && m && +m[1] === st.ms, 'auto: Display options show Fade and the pause measured', JSON.stringify(d));
     await closeDialog(p);
     // kept for the next visit
-    await p.reload();
+    await reload(p);
     await p.waitForTimeout(900);
     const a4 = await press(p, LAY('calendar'));
     d = await dialogState(p);
@@ -258,7 +262,7 @@ const closeDialog = async p => { await p.keyboard.press('Escape'); await p.waitF
   {
     const { ctx, p } = await open(b);
     await p.evaluate(() => { localStorage.setItem('aip2026-vx-auto', JSON.stringify({ tier: 'fade', ms: 333, why: 'pause', at: Date.now() })); });
-    await p.reload(); await p.waitForTimeout(900);
+    await reload(p); await p.waitForTimeout(900);
     let d = await dialogState(p);
     check(d.checked === 'fade' && /about 333ms/.test(d.note), 'stored step down read at load', JSON.stringify(d));
     await p.click('#dsVxGroup label:has(input[value="fade"])');
@@ -268,7 +272,7 @@ const closeDialog = async p => { await p.keyboard.press('Escape'); await p.waitF
     await closeDialog(p);
     // an old step down (over a week) is not used
     await p.evaluate(() => { localStorage.removeItem('aip2026-display'); localStorage.setItem('aip2026-vx-auto', JSON.stringify({ tier: 'fade', ms: 333, why: 'pause', at: Date.now() - 8 * 864e5 })); });
-    await p.reload(); await p.waitForTimeout(900);
+    await reload(p); await p.waitForTimeout(900);
     const o = await press(p, LAY('calendar'));
     check(o.svt === 1 && o.tier === 'morph', 'a step down over a week old is forgotten', JSON.stringify({ svt: o.svt, tier: o.tier }));
     await ctx.close();
@@ -277,7 +281,7 @@ const closeDialog = async p => { await p.keyboard.press('Escape'); await p.waitF
   {
     const { ctx, p } = await open(b);
     await p.evaluate(() => { localStorage.setItem('aip2026-vx-auto', JSON.stringify({ tier: 'fade', ms: 300, why: 'pause', at: Date.now() })); });
-    await p.reload(); await p.waitForTimeout(900);
+    await reload(p); await p.waitForTimeout(900);
     await p.evaluate(() => { const f = window.showView; window.showView = function () { const t = performance.now(); while (performance.now() - t < 560); return f.apply(this, arguments); }; });
     const s1 = await press(p, LAY('calendar')), s2 = await press(p, LAY('list'));
     const st = await p.evaluate(() => JSON.parse(localStorage.getItem('aip2026-vx-auto') || 'null'));

@@ -229,6 +229,9 @@ async function waitTxDone(p, n0) {
   await mctx.close();
   const lctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
   await lctx.addInitScript(() => {
+    // (Morph chosen: the held callbacks would otherwise step the page down to Fade, View
+    // changes' auto step down, and later taps would take no snapshot to press into)
+    try { localStorage.setItem('aip2026-display', JSON.stringify({ vx: 'morph' })); } catch (e) {}
     const svt = Document.prototype.startViewTransition;
     if (!svt) return;
     window.__vtPhase = 'none';

@@ -19,7 +19,7 @@ const step = pr => Promise.race([pr, new Promise((_, no) => setTimeout(() => no(
   const ids = await sp.evaluate(n => { const o = [], days = DATA.days.filter(d => d.slots.length > 2); for (let i = 0; i < n; i++) { const d = days[i % days.length], k = Math.floor(i / days.length); const slots = d.slots.filter(s => s.talks.length); const s = slots[(k * 7 + 3) % slots.length]; o.push(i % 2 ? s.talks[k % s.talks.length].id : s.id); } return [...new Set(o)]; }, +seedN);
   await sctx.close();
   const ctx = await b.newContext(prof === 'phone' ? { ...devices['Pixel 7'] } : { viewport: { width: 1280, height: 800 } });
-  await ctx.addInitScript(([ids, ori]) => { if (sessionStorage.getItem('__i')) return; sessionStorage.setItem('__i', '1'); localStorage.setItem('aip2026-display', JSON.stringify({ speed: 'fast', motion: 'full' })); localStorage.setItem('aip2026-stars', JSON.stringify(ids)); localStorage.setItem('aip2026-orient', ori); }, [ids, ori]);
+  await ctx.addInitScript(([ids, ori]) => { if (sessionStorage.getItem('__i')) return; sessionStorage.setItem('__i', '1'); localStorage.setItem('aip2026-display', JSON.stringify({ speed: 'fast', motion: 'full', vx: 'morph' })); localStorage.setItem('aip2026-stars', JSON.stringify(ids)); localStorage.setItem('aip2026-orient', ori); }, [ids, ori]);
   const p = await ctx.newPage(); let crashed = false; p.on('crash', () => { crashed = true; console.log('CRASHED'); });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   await p.goto(`${pageUrl(W)}?now=2026-12-08T11:40&txdebug=1#layout=${layout}&day=${day || '2026-12-08'}&orient=${ori}`);

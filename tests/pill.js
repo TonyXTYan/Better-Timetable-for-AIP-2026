@@ -290,7 +290,7 @@ const SEL = { scope: '#scheduleScope', layout: '#scheduleLayout', orient: '#prog
 async function scenario(b, dec, sc){
   const ctx = await b.newContext({ ...sc.dev, colorScheme: 'light', reducedMotion: 'no-preference', forcedColors: sc.forced ? 'active' : 'none' });
   await ctx.addInitScript(INIT);
-  await ctx.addInitScript(({ disp }) => { if (!sessionStorage.getItem('__init')){ sessionStorage.setItem('__init', 1); localStorage.clear(); localStorage.setItem('aip2026-display', JSON.stringify(disp)); } }, { disp: sc.disp || {} });
+  await ctx.addInitScript(({ disp }) => { if (!sessionStorage.getItem('__init')){ sessionStorage.setItem('__init', 1); localStorage.clear(); localStorage.setItem('aip2026-display', JSON.stringify(disp)); } }, { disp: { vx: 'morph', ...(sc.disp || {}) } });
   const p = await ctx.newPage();
   const errors = [];
   p.on('pageerror', e => errors.push(e.message));
