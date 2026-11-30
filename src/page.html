@@ -155,10 +155,6 @@ try{if(document.documentElement.getAttribute('data-font')==='archivo'){var F=doc
       </div>
     </div>
   </div>
-  <div class="undo-bar" id="undoBar" hidden>
-    <span id="undoMsg" role="status"></span>
-    <span class="undo-actions"><button type="button" class="toggle" id="undoBtn" aria-describedby="undoMsg" title="Undo (Ctrl+Z)">Undo</button><button type="button" class="toggle" id="undoDismiss" aria-label="Dismiss">&#10005;</button></span>
-  </div>
   <div class="clash-box" id="clashBox" hidden></div>
   <p class="export-status" id="exportStatus" role="status"></p>
   <div class="ics-note" id="copyNote" hidden>
@@ -193,11 +189,17 @@ try{if(document.documentElement.getAttribute('data-font')==='archivo'){var F=doc
     <div id="peopleList"></div>
     <nav class="pp-rail" id="ppRail" aria-label="Jump to a letter" hidden><div class="pp-rail-in"><ol class="pp-letters" id="ppLetters"></ol><div class="pp-panel" id="ppPanel" hidden></div></div></nav>
   </div>
-  <div class="pp-bubble" id="ppBubble" aria-hidden="true" hidden></div>
 </section>
 <div id="agenda" class="agenda"></div>
 <div class="empty-note" id="emptyNote">Nothing matches your search or filters. Try clearing them or browsing another day.</div>
 </main>
+<!-- (fixed to the screen: outside <main>, so a motion of the view (a transform or opacity on
+     #main) never becomes their containing block) -->
+<div class="undo-bar" id="undoBar" hidden>
+  <span id="undoMsg" role="status"></span>
+  <span class="undo-actions"><button type="button" class="toggle" id="undoBtn" aria-describedby="undoMsg" title="Undo (Ctrl+Z)">Undo</button><button type="button" class="toggle" id="undoDismiss" aria-label="Dismiss">&#10005;</button></span>
+</div>
+<div class="pp-bubble" id="ppBubble" aria-hidden="true" hidden></div>
 
 <dialog id="eventDialog" aria-labelledby="eventTitle">
   <form method="dialog"><button class="toggle dlg-x" aria-label="Close" title="Close" autofocus><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 3.5l9 9m0-9l-9 9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></form>
