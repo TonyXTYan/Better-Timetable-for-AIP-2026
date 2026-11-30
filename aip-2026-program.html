@@ -8334,7 +8334,7 @@ function flipStart(kind, fn, opts, R, tb){
     const MS = (kind === 'lay' || opts.pair === 'orient' ? FLIP_LAY_MS : FLIP_MS) * k, FADE = MS * .4, IN = MS * .5;
     const px = x => x.toFixed(1) + 'px', ins = (r, b) => `inset(0px ${px(Math.max(0, r))} ${px(Math.max(0, b))} 0px)`, NO = 'inset(0px 0px 0px 0px)';
     const plan = [], late = new Set();
-    let pairs = 0, nest = 0, rises = 0, fades = 0, wild = false, far = 0;
+    let pairs = 0, nest = 0, split = 0, fold = 0, rises = 0, fades = 0, wild = false, far = 0;
     if (!slide){
       // (a list's time blocks holding an item that may move are drawn whole first, and the
       // new view's items measured again: drawn whole, a block can take another height than
@@ -8414,6 +8414,34 @@ function flipStart(kind, fn, opts, R, tb){
         left--; nest++;
         plan.push(() => live.push(n.el.animate([{ translate: `${px(rx)} ${px(ry)}` }, { translate: '0px 0px' }], { duration: MS, easing: FLIP_EASE })));
       }
+      // (stage 2: talks splitting out of their session's bar or card, and folding back into
+      // it, one by one (Sessions <-> Talks). One the new view alone has, inside a session
+      // both views have: it comes out of the session's old box, from the place in it that
+      // matches its place in the new one, fading in, while the session's own move carries
+      // it. One the old view alone had: its look, in the session's ghost, goes into the
+      // matching place in the session's new box, fading out, and that ghost stays longer)
+      const both = new Map(cand.filter(c => !drop.has(c.key)).map(c => [c.key, c]));
+      const pTr = k => { const c = pair.get(k); return c ? [c.dx, c.dy] : [0, 0]; };
+      const into = (r, from, to) => [to.left + (r.left - from.left) / (from.width || 1) * to.width, to.top + (r.top - from.top) / (from.height || 1) * to.height];
+      const folding = new Map();
+      for (const [key, n] of now.all){
+        if (now.top.has(key) || old.all.has(key) || !n.p || !both.has(n.p) || n.kind !== 'item' || left <= 0) continue;
+        const P = both.get(n.p), [sx, sy] = into(n.r, P.n.r, P.o.r), [px0, py0] = pTr(n.p);
+        const tx = sx - n.r.left - px0, ty = sy - n.r.top - py0;
+        left--; split++;
+        plan.push(() => live.push(n.el.animate([{ translate: `${px(tx)} ${px(ty)}`, opacity: 0 }, { opacity: 1, offset: .6 }, { translate: '0px 0px', opacity: 1 }], { duration: MS, easing: FLIP_EASE })));
+      }
+      for (const [key, o] of old.all){
+        if (old.top.has(key) || now.all.has(key) || !o.p || !both.has(o.p) || !ghosts.has(o.p) || o.kind !== 'item' || left <= 0) continue;
+        const P = both.get(o.p), g = ghosts.get(o.p).g, id = key.startsWith('t-') ? key.slice(2) : null;
+        const ge = id && [...g.querySelectorAll('[data-tid]')].find(e => mxSafe('t-' + e.dataset.tid) === key);
+        if (!ge) continue;
+        const [ex, ey] = into(o.r, P.o.r, P.n.r), [px0, py0] = pTr(o.p);
+        const tx = ex - o.r.left - px0, ty = ey - o.r.top - py0;
+        left--; fold++;
+        folding.set(o.p, true);
+        plan.push(() => live.push(ge.animate([{ translate: '0px 0px', opacity: 1 }, { translate: `${px(tx)} ${px(ty)}`, opacity: 0 }], { duration: MS * .8, easing: FLIP_EASE, fill: 'forwards' })));
+      }
       let ri = 0;
       for (const [key, n] of now.top){
         if (pair.has(key) || n.d > 0 || n.kind !== 'item') continue;
@@ -8430,7 +8458,9 @@ function flipStart(kind, fn, opts, R, tb){
           const n = c.n;
           const gw = it.r.width - n.r.width, gh = it.r.height - n.r.height, sz = Math.abs(gw) >= 1 || Math.abs(gh) >= 1;
           live.push(g.animate(sz ? [{ translate: '0px 0px', clipPath: NO }, { translate: `${px(-c.dx)} ${px(-c.dy)}`, clipPath: ins(gw, gh) }] : [{ translate: '0px 0px' }, { translate: `${px(-c.dx)} ${px(-c.dy)}` }], { duration: MS, easing: FLIP_EASE, fill: 'forwards' }));
-          live.push(g.animate(late.has(key) ? [{ opacity: 1 }, { opacity: 1, offset: .6 }, { opacity: 0 }] : [{ opacity: 1 }, { opacity: 0 }], late.has(key) ? { duration: MS, easing: 'linear', fill: 'forwards' } : { duration: FADE, easing: 'linear', fill: 'forwards' }));
+          // (a session folding its talks in: its old look stays while they go into it)
+          const hold = late.has(key) || folding.has(key);
+          live.push(g.animate(hold ? [{ opacity: 1 }, { opacity: 1, offset: .6 }, { opacity: 0 }] : [{ opacity: 1 }, { opacity: 0 }], hold ? { duration: MS, easing: 'linear', fill: 'forwards' } : { duration: FADE, easing: 'linear', fill: 'forwards' }));
         } else {
           live.push(g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, easing: EASE, fill: 'forwards' }));
           fades++;
@@ -8452,7 +8482,7 @@ function flipStart(kind, fn, opts, R, tb){
     live.push(slide ? main.animate([{ opacity: .25, translate: `${kind === 'fwd' ? 24 : -24}px 0px` }, { opacity: 1, translate: '0px 0px' }], { duration: FLIP_SLIDE_MS * k, easing: EASE })
       : main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: IN, easing: EASE }));
     root.dataset.flip = kind;
-    const stat = { kind, pairs, nest, rises, fades, far, wild, held, cap, ghosts: ghosts.size, items: pairs + nest + rises + ghosts.size, redraw: Math.round(redraw), old: R ? Math.round(R.d.old) : undefined };
+    const stat = { kind, pairs, nest, split, fold, rises, fades, far, wild, held, cap, ghosts: ghosts.size, items: pairs + nest + split + fold + rises + ghosts.size, redraw: Math.round(redraw), old: R ? Math.round(R.d.old) : undefined };
     window.__flipStat = stat;
     if (R){ R.d.plan = performance.now() - tw; Object.assign(R, { pairs, adds: rises, fades, anims: live.length, flipN: stat.items, ghosts: ghosts.size }); txpAt('after1', R); }
     // ---- the reader's scroll meanwhile: the page's, followed (the items' ghosts move with
