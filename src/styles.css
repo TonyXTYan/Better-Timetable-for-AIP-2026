@@ -3021,6 +3021,10 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-moti
   .agenda-views.seg-fill>.seg-ink .seg-ink-r{background:var(--accent)}
   .seg-ink-in{display:flex;position:absolute;inset:0;box-sizing:content-box;width:auto;height:auto;margin:0;border:0}
   .agenda-views>.seg-ink .seg-ink-in>button{background:transparent;color:var(--accent-ink)}
+  /* (the indicator drawn so while the labels change colour, segInkBox: the copy's edges shown,
+     its labels not, all under the options' own labels) */
+  .agenda-views.seg-ind.seg-fill:not(.seg-inked)>.seg-ink{visibility:visible;z-index:0}
+  .agenda-views.seg-fill:not(.seg-inked)>.seg-ink .seg-ink-in{visibility:hidden}
 }
 /* (none in forced colours, where no indicator slides) */
 .seg-ink{display:none}

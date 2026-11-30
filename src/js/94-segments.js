@@ -24,14 +24,12 @@ function segInkOn(g){ return !(segInkOn.fc ??= matchMedia('(forced-colors: activ
 function segInkUse(g){ return segInkOn(g) && !(viewTx && viewTx.freeze === false); }
 // (the options of a group, without its labels' copy)
 function segOpts(g){ return [...g.children].filter(c => c !== g._segInkEl); }
-// A toolbar switch that changes the view (Sessions/Talks, Horizontal/Vertical, List/
-// Calendar, the scope) slides only once the new view shows: until then the page is busy
-// redrawing (or frozen under a view transition's snapshot), and a slide started at the
-// press would be over before a frame of it is drawn (but for a change slow to show, which
-// waits for the slide instead: txSlideFirst). Meanwhile (seg-hold) the indicator
-// and the labels' colours stay as they were; then they move, alongside the view's own
-// change. (viewTx: a change pressed and waiting for its frame, or a transition not yet
-// showing)
+// A switch whose option changes inside a view change it did not start (Back, Forward, a
+// change made by the page) slides only once the new view shows: until then the page is busy
+// redrawing (or frozen under a view transition's snapshot). Meanwhile (seg-hold) the
+// indicator and the labels' colours stay as they were; then they move, alongside the view's
+// own change. (A press slides at once, its slide held while the screen stands still,
+// segFreeze. viewTx: a transition not yet showing.)
 function segWait(g){
   if (TXP) txpAt('hold');
   g._segHold = true;
@@ -120,9 +118,9 @@ function segPlace(g, snap, now){
   segAt(g, on, snap && !retarget);
 }
 // Highlight on pointerdown (mouse and pen only): the pill starts sliding at pointerdown
-// without changing aria-pressed, state or the view. The view still commits on click, and
-// txPending measures the lead from t0 so the hold time counts toward it. Dragging off,
-// cancelling, blur, Escape, or pointerup without a click slides the pill back.
+// without changing aria-pressed, state or the view. The view still commits on click, at once,
+// the slide going on under it (segFreeze). Dragging off, cancelling, blur, Escape, or
+// pointerup without a click slides the pill back.
 function segSpecClear(g, revert){
   const sp = g && g._segSpec;
   if (!sp) return;
@@ -177,7 +175,8 @@ function segLate(g, vt){
 function segMoving(g){
   g.classList.add('seg-moving');
   clearTimeout(g._segT);
-  g._segT = setTimeout(() => g.classList.remove('seg-moving'), 200 * motionK() + 60);
+  // (a slide held, segFreeze: until it has gone on and ended, segThawG)
+  if (!g._segFrz) g._segT = setTimeout(() => g.classList.remove('seg-moving'), 200 * motionK() + 60);
 }
 // The option's box in the group: offsets from the group itself (it is the option's
 // offset parent only once seg-ind makes it the indicator's containing block, so that goes
@@ -208,7 +207,7 @@ function segAt(g, on, snap, keep, box){
   const from = !snap && had ? segNow(g) : null, prev = from && g._segSlide;
   // (the labels' copy is laid out as the options are: measured now, while the page is
   // still, or with the box at the press, segPlace)
-  if (from && !box && !motionReduced() && segInkUse(g)) g._segInkM = segInkM(g);
+  if (from && !box && !motionReduced() && segInkOn(g)) g._segInkM = segInkM(g);
   segStop(g);
   if (snap && keep){ /* (under the option it was under: the colours are left to go on) */ }
   else if (snap){
@@ -257,7 +256,7 @@ const segEase = (() => {
 function segNow(g){
   const sl = g._segSlide, to = g._segBox;
   if (!sl || !to) return to;
-  return segPos(sl, performance.now());
+  return segPos(sl, g._segFrz ? g._segFrz.now : performance.now());
 }
 // When a slide began: as the compositor began it once the page has heard (it may be later
 // than the press, the page busy meanwhile), else when it was made.
@@ -301,12 +300,17 @@ function segSlide(g, from, to, was, wasBox, live, prev){
   g.classList.add('seg-slide');
   const ov = segInkUse(g) && segInkCopy(g, live, dur);
   if (ov) g.classList.add('seg-inked');
+  // (a toolbar switch whose labels change colour instead, the page redrawn at once under it
+  // (segInkUse): the copy still draws the indicator along one row, by moves, its labels
+  // unseen and under the options' own. A clip that runs falls behind the moves when the
+  // device is short of time to draw, its far edge then catching up against the way.)
+  const bx = ov || (segInkOn(g) && segInkBox(g));
   // (the copy moves as the indicator does (.seg-ink-mv), and its labels back by as much
   // (.seg-ink-in): moves, which the compositor draws in the same frame as the indicator's
   // own, where a clip alone would be drawn a frame behind it. Its box (.seg-ink) clips what
   // moves in it, so a copy moved past the group's edge never widens the page. Each is set
   // at the slide's start too, for a frame drawn before any has begun.)
-  const M = ov && g._segInkM, OW = ov && M.w + M.pad[1] + M.pad[3], OH = ov && M.h + M.pad[0] + M.pad[2];
+  const M = bx && g._segInkM, OW = bx && M.w + M.pad[1] + M.pad[3], OH = bx && M.h + M.pad[0] + M.pad[2];
   const ko = { duration: dur, easing: n === 1 ? EASE : 'linear', fill: 'both' };
   const run = (el, f) => { el.style.transform = f(pts[0]); return el.animate(pts.map(b => ({ transform: f(b) })), ko); };
   // (along one row, its height and corners the same all the way: the copy draws the
@@ -316,15 +320,19 @@ function segSlide(g, from, to, was, wasBox, live, prev){
   // corners; the indicator itself is unseen meanwhile, seg-fill. A clip that runs, as the
   // indicator's own would, has the page paint it again in every frame it draws while it
   // runs, and the page draws frames when it is busy.)
-  const flat = ov && pts.every(b => b.y === pts[0].y && b.h === pts[0].h && b.r.every((v, i) => v === pts[0].r[i]));
+  const flat = bx && pts.every(b => b.y === pts[0].y && b.h === pts[0].h && b.r.every((v, i) => v === pts[0].r[i]));
+  if (flat && !ov){
+    if (was && wasBox) segInk(sl, was, wasBox, from, to, true, live);
+    segInk(sl, g._segOn, to, from, to, false, live);
+  }
   if (flat){
-    const { y, h, r } = pts[0], B = OH - h, m = ov._mv, e = ov._r;
+    const { y, h, r } = pts[0], B = OH - h, m = bx._mv, e = bx._r;
     m.style.clipPath = `inset(0px 0px ${B}px 0px round ${r[0]}px 0px 0px ${r[3]}px)`;
     e.style.clipPath = `inset(0px 0px ${B}px 0px round 0px ${r[1]}px ${r[2]}px 0px)`;
     g.classList.add('seg-fill');
     sl.a = run(m, b => `translate(${b.x}px,${y}px)`);
     sl.c = run(e, b => `translate(${b.w - OW}px,0px)`);
-    sl.k = [run(ov._in, b => `translate(${OW - b.x - b.w}px,${-y}px)`)];
+    sl.k = ov ? [run(ov._in, b => `translate(${OW - b.x - b.w}px,${-y}px)`)] : [];
   } else {
     if (ov){
       // (else its clip, at the copy's corner, sizes it, as the indicator's does)
@@ -345,9 +353,68 @@ function segSlide(g, from, to, was, wasBox, live, prev){
   // (its time runs from when it was made, however late it is first drawn)
   if (sl.prev){ sl.a.startTime = sl.c.startTime = t0; for (const k of sl.k || []) k.startTime = t0; }
   g._segSlide = sl;
+  segSliding.add(g);
   sl.a.onfinish = () => { if (g._segSlide === sl){ segInkDone(g); segStop(g); } };
   // (the chosen option's fill stays aside for as long as this slide, however late it began)
   if (g.classList.contains('seg-moving')) segMoving(g);
+  // (begun while the screen stands still for a view transition's snapshots: held from its
+  // start until the first moving frame, segFreeze)
+  if (segFrozen) segFreezeG(g);
+}
+// A view transition holds the screen still from its old picture until its first moving frame
+// (ready, segThaw), while the page redraws and takes the new picture. A slide on its way
+// meanwhile (the selection's, begun at the press, or at the pointer's press before it) would
+// go on by the clock, unseen, and show further on, or ended, in that frame: a jump. So each
+// is held (its animations paused, the labels' copy and colour changes with them) once the old
+// picture is taken (its update callback), and goes on from there as the new picture moves:
+// the change starts at once, and the selection never jumps.
+// Where: the compositor runs the slide by the clock while the page is busy, and goes on drawing
+// it for a frame or few after the old picture is taken (more on a slow device); the pause
+// reaches it only with the new picture. So the slide is held `ahead` ms on from now, a little
+// past where the screen stops: it goes on from there, never a step back.
+const segSliding = new Set();
+let segFrozen = null;
+function segFreeze(ahead = 0){
+  if (segFrozen || motionReduced()) return;
+  segFrozen = { now: performance.now() + ahead };
+  for (const g of segSliding) segFreezeG(g);
+}
+function segFreezeG(g){
+  if (g._segFrz || !g._segSlide) return;
+  const as = g.getAnimations({ subtree: true }).filter(a => a.playState === 'running' && a.timeline === document.timeline);
+  // (held at once: a pause alone is made in the next frame, by its time. One the compositor
+  // has begun but not yet told the page of has no start time yet: it began about as it was made)
+  const t0 = g._segSlide.t0, now = Math.max(segFrozen.now, t0);
+  for (const a of as){
+    const end = a.effect ? a.effect.getComputedTiming().endTime : Infinity;
+    const c = Math.max(0, Math.min(end, (now - (a.startTime ?? t0)) * (a.playbackRate || 1)));
+    a.pause();
+    a.currentTime = c;
+  }
+  // (the chosen option's own fill stays aside until the slide, held, has ended)
+  clearTimeout(g._segT);
+  g._segFrz = { as, now };
+}
+function segThaw(){
+  if (!segFrozen) return;
+  segFrozen = null;
+  // (from the next frame on, by its own time: the timeline's time now is still that of the
+  // last frame drawn before the snapshots, and a start time given by it would have the slide
+  // as far on as the snapshots took; this frame, the first moving one, shows it held)
+  const gs = [...segSliding].filter(g => g._segFrz);
+  if (gs.length) requestAnimationFrame(() => { for (const g of gs) segThawG(g); });
+}
+function segThawG(g){
+  const z = g._segFrz;
+  if (!z || segFrozen) return;
+  g._segFrz = null;
+  const t = document.timeline.currentTime, now = performance.now(), sl = g._segSlide;
+  for (const a of z.as) if (a.playState === 'paused') a.startTime = t - (a.currentTime || 0);
+  // (the slide's own clock, by which a new choice mid-slide goes on from where it shows)
+  const dt = now - z.now;
+  for (let s = sl; s; s = s.prev){ if (s.s !== undefined) s.s += dt; s.t0 += dt; }
+  if (sl && sl.a.startTime !== null) sl.s = +sl.a.startTime;
+  if (sl && g.classList.contains('seg-moving')){ clearTimeout(g._segT); g._segT = setTimeout(() => g.classList.remove('seg-moving'), Math.max(0, segT0(sl) + sl.dur - now) + 60); }
 }
 // The two options' labels change colour, with the slide's own ease and length, as the
 // indicator passes the middle of each: half-way through the slide's move to a neighbour,
@@ -387,6 +454,8 @@ function segStop(g){
   const sl = g._segSlide;
   if (!sl) return;
   g._segSlide = null;
+  segSliding.delete(g);
+  g._segFrz = null;
   // (its start kept: a slide that takes over from it goes on along its way)
   sl.s = segT0(sl);
   sl.a.cancel(); sl.c.cancel();
@@ -450,6 +519,11 @@ function segInkMake(g){
   if (ov.parentNode !== g){ g.append(ov); ov._src = null; }
   segInkSync(g);
   return ov;
+}
+// (the copy as the indicator's two moving edges alone, segSlide)
+function segInkBox(g){
+  g._segInkM ??= segInkM(g);
+  return segInkMake(g);
 }
 // live: measured just now (segInkM); else at the press. dur: the slide's length.
 function segInkCopy(g, live, dur){

@@ -3147,6 +3147,10 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-moti
   .agenda-views.seg-fill>.seg-ink .seg-ink-r{background:var(--accent)}
   .seg-ink-in{display:flex;position:absolute;inset:0;box-sizing:content-box;width:auto;height:auto;margin:0;border:0}
   .agenda-views>.seg-ink .seg-ink-in>button{background:transparent;color:var(--accent-ink)}
+  /* (the indicator drawn so while the labels change colour, segInkBox: the copy's edges shown,
+     its labels not, all under the options' own labels) */
+  .agenda-views.seg-ind.seg-fill:not(.seg-inked)>.seg-ink{visibility:visible;z-index:0}
+  .agenda-views.seg-fill:not(.seg-inked)>.seg-ink .seg-ink-in{visibility:hidden}
 }
 /* (none in forced colours, where no indicator slides) */
 .seg-ink{display:none}
@@ -6851,10 +6855,38 @@ function txpRender(f, self, args){
     }
   }
 }
+// A press on the page's root while a transition runs: the option of a switch under it as the
+// screen showed it at the press. Until the transition's first moving frame (tx.shown, its
+// time), the screen stands still on the old picture, and the switches are where they were
+// when it began (tx.seen, read then); the page under it may already be the new view, laid out
+// elsewhere (a view that opens at its top, the toolbar no longer stuck), so its own hit test
+// would find something else. (The browser holds a press made meanwhile until that frame, so
+// it is told by its own time, not by when it comes.) null: none there; undefined: not known
+// (the new view showed: the page's own places hold).
+function txSeenAt(tx, e){
+  if (!tx || !tx.seen || typeof e.clientX !== 'number' || (tx.shown && e.timeStamp >= tx.shown)) return undefined;
+  const x = e.clientX, y = e.clientY;
+  for (const [b, r] of tx.seen) if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return b;
+  return null;
+}
+// (the toolbar's switches and day tabs, each cut to its strip's box: a day tab scrolled out
+// of the strip shows nowhere)
+function txSeenRects(){
+  const seen = [];
+  for (const b of stickyWrap.querySelectorAll('.agenda-views > button, .daytabs > .daytab')){
+    if (b.hidden) continue;
+    const a = b.getBoundingClientRect(), c = b.parentElement.getBoundingClientRect();
+    const r = { left: Math.max(a.left, c.left), right: Math.min(a.right, c.right), top: Math.max(a.top, c.top), bottom: Math.min(a.bottom, c.bottom) };
+    if (r.right > r.left && r.bottom > r.top) seen.push([b, r]);
+  }
+  return seen;
+}
 function txHitPress(tx, e){
   if (!tx || !tx.press || !e) return false;
   if (e.target instanceof Element && tx.press.contains(e.target)) return true;
   if (e.target === document.documentElement && typeof e.clientX === 'number'){
+    const b = txSeenAt(tx, e);
+    if (b !== undefined) return !!b && tx.press.contains(b);
     const r = tx.press.getBoundingClientRect();
     return r.width > 0 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
   }
@@ -6882,13 +6914,17 @@ function settleTransition(e){
 }
 // While a transition shows, a pointer lands on the page root (the ::view-transition
 // overlay). Such a press settles the change, and its click goes on to whatever is under
-// the pointer now, focused as a real press would focus it. Only a press that began on the
-// root is forwarded, and only by the click that ends it.
-let redirectArmed = -1e9;
+// the pointer now, focused as a real press would focus it; or, pressed while the screen
+// still showed the old picture, to the switch it showed there (txSeenAt), wherever the
+// settled page has it now: the browser hit-tests a tap's click itself, on the new view's
+// layout, and would give it to whatever lies there instead. Only a press that began on
+// the root is forwarded, and only by the click that ends it.
+let redirectArmed = -1e9, redirectTo = null;
 document.addEventListener('pointerdown', e => {
-  redirectArmed = viewTx && e.isTrusted && !txHitPress(viewTx, e)
-    && (e.target === document.documentElement || (viewTx.group && e.target instanceof Element && viewTx.group.contains(e.target)))
-    ? performance.now() : -1e9;
+  const arm = viewTx && e.isTrusted && !txHitPress(viewTx, e)
+    && (e.target === document.documentElement || (viewTx.group && e.target instanceof Element && viewTx.group.contains(e.target)));
+  redirectArmed = arm ? performance.now() : -1e9;
+  redirectTo = arm && e.target === document.documentElement ? txSeenAt(viewTx, e) || null : null;
 }, true);
 // (and the focus stays where it is until that click, rather than going to the page for the
 // frames between: the press on the root would otherwise blur it)
@@ -6897,21 +6933,24 @@ document.addEventListener('mousedown', e => {
 }, true);
 for (const type of ['pointerdown', 'click', 'keydown', 'input']) document.addEventListener(type, settleTransition, true);
 document.addEventListener('click', e => {
-  const armed = redirectArmed;
+  const armed = redirectArmed, to = redirectTo && redirectTo.isConnected && !redirectTo.hidden && !redirectTo.disabled ? redirectTo : null;
   redirectArmed = -1e9;
-  if (!e.isTrusted || e.target !== document.documentElement || performance.now() - armed > 1000) return;
-  const el = document.elementFromPoint(e.clientX, e.clientY);
+  redirectTo = null;
+  if (!e.isTrusted || performance.now() - armed > 1000) return;
+  if (e.target !== document.documentElement && !(to && e.target instanceof Node && !to.contains(e.target))) return;
+  const el = to || document.elementFromPoint(e.clientX, e.clientY);
   const f = el && el.closest('input, textarea, select, button, a[href], summary, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]');
   // (a press on nothing that takes the focus leaves it with the page, as a real press would)
   if (f && !f.disabled) f.focus({ preventScroll: true });
   else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   if (!el || el === document.documentElement || el === document.body) return;
   e.stopImmediatePropagation();
+  e.preventDefault();
   // a text field only takes the focus; anything else gets its click
   if (f && f.matches('textarea, select, [contenteditable="true"], input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=file]):not([type=color]):not([type=range])')) return;
   el.click();
 }, true);
-document.addEventListener('keydown', () => { redirectArmed = -1e9; }, true);
+document.addEventListener('keydown', () => { redirectArmed = -1e9; redirectTo = null; }, true);
 // (and a double-click: its second click, landing on the root while the change the first one
 // started still shows, went on to the element under the pointer; so does the double-click,
 // as a stream chip's "only")
@@ -7975,16 +8014,17 @@ function withTransition(kind, fn, from, opts = {}){
   // closing (a guard: rare renderer crashes in testing came with dialogs and transitions).
   if ([...document.querySelectorAll('dialog[open]')].some(d => kind !== 'dlg' || d !== eventDialog)){ if (R) R.kind = 'dialog'; txPre(opts); fn(); if (R) txpFrame(R, 'raf1', true); return; }
   if (opts.press){
-    // (a change with no snapshot never waits for the slide: the slide runs at the press, on
-    // the compositor, while the page redraws, segPlace; were it slow to show, it starts two
-    // frames on, lead, once the compositor has the slide going: else the slide can stall a
-    // while as the page redraws)
-    const o = { ...opts, press: null, pressEl: opts.press }, freeze = txFreezes(kind, o), first = txSlideFirst(o, opts.press);
-    const pg = opts.press.parentElement, spec = pg && pg._segSpec && pg._segSpec.on === opts.press;
-    const slide = freeze && (first > 0 || (spec && !txFastSnap(o)));
+    // (a change with snapshots starts at once, its slide begun at the press (or at the
+    // pointer's press before it, segSpecStart) going on under it: held where the old
+    // picture has it while the screen stands still for the snapshots, it goes on from there
+    // in the first moving frame, segFreeze. A change with none redraws while its slide runs
+    // on the compositor, segPlace; were it slow to show, it starts two frames on, lead, once
+    // the compositor has the slide going: else the slide can stall a while as the page
+    // redraws)
+    const o = { ...opts, press: null, pressEl: opts.press }, freeze = txFreezes(kind, o), first = freeze ? 0 : txSlideFirst(o, opts.press);
     const go = () => { txPre(o); txStart(kind, fn, from, o); }, run = txTimed(fn, o), now = () => { txPre(o); run(); };
-    if (R){ R.slideWait = slide ? (first || 1) : 0; R.freezes = freeze; }
-    txPending(opts.press, go, now, slide ? txLead(o) : null, freeze, !freeze && first > 0);
+    if (R) R.freezes = freeze;
+    txPending(opts.press, go, now, freeze, first > 0);
     return;
   }
   txPre(opts);
@@ -7999,22 +8039,13 @@ function txPre(o){
   o.pre = null;
   f(o);
 }
-// A toolbar switch (or a day tab crossing All week) whose change takes snapshots
-// (txFreezes) and will take a while to show (its redraw and the wait for its first moving
-// frame, as last time or guessed, over TX_SLIDE_FIRST): its selection slides at the press,
-// and the change starts early enough (txLead) that its old-snapshot freeze lands once the
-// pill has reached TX_PILL_P of its travel (0: the slide waits for the change instead and
-// runs alongside it, segWait).
-const TX_SLIDE_FIRST = 250, TX_PILL_P = 0.95, TX_FAST_SNAP = 100;
-// At normal speed, a switch whose last measured snapshot pause was short (< TX_FAST_SNAP)
-// can start on release without waiting for a speculative pointerdown slide to reach 95%.
-function txFastSnap(o){
-  if (motionK() > 2) return false;
-  const p = o.pair ? txPairRec(o) : null;
-  return !!(p && p.last && p.last.freeze < TX_FAST_SNAP);
-}
-// (a pair's first change, with no wait of its own seen yet: its snapshots are guessed to
-// take about as long as its redraw, as they do)
+// A toolbar switch (or a day tab crossing All week) whose change takes no snapshot but will
+// take a while to show (its redraw and the wait for its first frame, as last time or
+// guessed, over TX_SLIDE_FIRST) starts two frames after the press, once the compositor has
+// its slide going (txPending's lead).
+// (a pair's first change, with no wait of its own seen yet: its wait is guessed to take
+// about as long as its redraw again)
+const TX_SLIDE_FIRST = 250;
 function txSlideFirst(o, press){
   if (motionReduced() || !press.parentElement || !(press.parentElement.matches('.agenda-views') || (o.pair === 'day' && press.parentElement.matches('.daytabs')))) return 0;
   const t = performance.now(), p = o.pair ? txPairRec(o) : null, redraw = o.to !== undefined ? txGuess(o.to) : txAvg;
@@ -8027,20 +8058,13 @@ function txSlideFirst(o, press){
   const wait = Math.max(redraw + snap, p && p.last ? 0 : TX_SNAP_GUESS * segCpu());
   return wait > TX_SLIDE_FIRST ? 200 * motionK() + 20 : 0;
 }
-// How long before the freeze (old scan + old snapshot, go -> cb) this switch's direction
-// takes, used by txPending to schedule `go` so the freeze lands at TX_PILL_P of the slide.
-// Uses a 0.85 safety factor on the EMA (or a conservative cold guess) so normal jitter
-// keeps the pill >= 0.90 at the freeze.
-function txLead(o){
-  const p = o.pair ? txPairRec(o) : null, dk = o.dir || 'x';
-  if (p && p.lead && p.lead[dk] !== undefined) return p.lead[dk] * 0.85;
-  const redraw = o.to !== undefined ? txGuess(o.to) : txAvg;
-  return Math.max(txAged(txFreeze, performance.now()) * 0.3, redraw * 0.4);
-}
 const TX_SNAP_GUESS = 120;
+// How long the old picture takes to take (startViewTransition to its update callback), as of
+// late: about two frames at first. (How slow the page is just now, for segFreeze.)
+let txCapMs = 33;
 // Whether the change will take snapshots (a view transition), which hold the page still
-// while it redraws: a switch's slide then waits for the new view (segWait); a change
-// without them (none: drawn in place, at most faded in) slides at the press, on the
+// while it redraws: a switch's slide, begun at the press, is held meanwhile (segFreeze); a
+// change without them (none: drawn in place, at most faded in) slides at the press, on the
 // compositor, while the page redraws.
 // (one without them keeps that answer, o.still, for txStart: its slide is under way from
 // the press, and a snapshot begun under it, the guards having changed their mind by then
@@ -8108,7 +8132,9 @@ function txStart(kind, fn, from, opts){
     ran = true;
     const pv = txpCur;
     if (R){ txpCur = R; txpAt('cb', R); }
-    if (pr){ const dk = opts.dir || 'x', lm = performance.now() - t, prev = pr.lead[dk]; pr.lead[dk] = prev !== undefined ? prev * 0.6 + lm * 0.4 : lm; }
+    txCapMs = txCapMs * .6 + Math.min(200, performance.now() - svt0) * .4;
+    // (the old picture is taken: a selection sliding meanwhile is held, segFreeze)
+    segFreeze(Math.min(80, 16 + txCapMs));
     mxClear();
     // (the toolbar's own change is set out once the new view's items are measured: the page
     // under the bar is not moved by it, and its parts start from where they showed)
@@ -8134,16 +8160,24 @@ function txStart(kind, fn, from, opts){
     if (R) txpCur = pv;
     return done;
   };
+  // (the switches where the old picture will show them, txSeenAt: the page is laid out now)
+  const seen = txSeenRects();
   let vt;
   if (R){ txpAt('svt', R); R.vt = true; }
+  const svt0 = performance.now();
   try { vt = document.startViewTransition(run); }
-  catch (e){ try { run(); } finally { mxClear(); clear(); } return; }
-  const tx = viewTx = mxOwner = { vt, run, press: opts.pressEl };
+  catch (e){ try { run(); } finally { segThaw(); mxClear(); clear(); } return; }
+  const tx = viewTx = mxOwner = { vt, run, press: opts.pressEl, seen };
   let bandAnims = [];
+  // (its first moving frame: a slide held goes on, segThaw, and the new view shows, the
+  // switches where it has them, from the frame after ready, txSeenAt; a transition skipped
+  // shows the new view in the next frame too)
+  const shown = () => { segThaw(); requestAnimationFrame(() => { tx.shown = performance.now(); }); };
   // (the wait is counted without the redraw itself: that is judged on its own, by txNote,
   // the same with or without a transition, and a costly redraw (Talks) would otherwise
   // cost the next change (back to Sessions) its morph)
   vt.ready.then(() => {
+    shown();
     const named = mxNamed.length;
     const ta = R ? txpAt('ready', R) : 0;
     if (R){ R.named = named; txpFrame(R, 'raf1'); }
@@ -8155,7 +8189,7 @@ function txStart(kind, fn, from, opts){
       if (pr) txPairNote(pr, opts.level, freeze, jank);
       if (log) txDbgEnd(log, { redraw, after, freeze, jank, named, mx: Object.entries(mxStat).map(([k, x]) => k + '=' + x).join(' '), plan: mxPlan });
     });
-  }, () => { if (sh) tbShiftStart(sh, true); if (log) txDbgEnd(log, { redraw, skipped: true }); if (R){ R.skipped = true; txpAt('ready', R); } });
+  }, () => { shown(); if (sh) tbShiftStart(sh, true); if (log) txDbgEnd(log, { redraw, skipped: true }); if (R){ R.skipped = true; txpAt('ready', R); } });
   vt.updateCallbackDone.catch(e => console.error(e));
   vt.finished.catch(() => {}).then(() => {
     if (R){ txpAt('finished', R); txpEnd(R); }
@@ -8299,7 +8333,7 @@ const txPairKey = o => (o.pair === 'layout' ? [o.pair, state.scope, state.day ==
   : [o.pair, state.scope, state.layout, state.orient]).join('|');
 function txPairRec(o){
   const k = txPairKey(o);
-  if (!txPairs.has(k)) txPairs.set(k, { pair: o.pair, level: null, why: '', last: null, lead: {}, any0: o.pair === 'scope' && state.layout === 'list' });
+  if (!txPairs.has(k)) txPairs.set(k, { pair: o.pair, level: null, why: '', last: null, any0: o.pair === 'scope' && state.layout === 'list' });
   return txPairs.get(k);
 }
 function txPairLevel(o, p){
@@ -8329,7 +8363,7 @@ function txPairNote(p, lv, freeze, jank){
   const up = p.ok >= 2;   // (twice in a row, so it does not flip back and forth)
   if (up) p.ok = 0;
   p.level = down ? Math.max(txPairFloor(p), lv - 1) : up ? Math.min(2, lv + 1) : lv;
-  if (p.level !== lv){ p.lead = {}; p.why = p.step = (down ? `slow at level ${lv}: ` : `smooth at level ${lv}: `) + `first frame +${Math.round(freeze)}ms, worst frame ${Math.round(jank)}ms`; }
+  if (p.level !== lv){ p.why = p.step = (down ? `slow at level ${lv}: ` : `smooth at level ${lv}: `) + `first frame +${Math.round(freeze)}ms, worst frame ${Math.round(jank)}ms`; }
 }
 // (a pair's change made with no snapshot (at level 0, on a phone: TX_PAIR_NOSNAP): two
 // quick redraws in a row lift its own level back to 1)
@@ -8475,7 +8509,7 @@ function pageHeavy(){
 // (no busy cursor: a class on the root restyles the whole page, which on a slow phone
 // costs as much as the frame itself). A click or key meanwhile applies the change at
 // once (`now`, unanimated); Back, Forward or a new address drops it.
-function txPending(press, go, now, slideLead = null, freeze = true, lead = false){
+function txPending(press, go, now, freeze = true, lead = false){
   // (a record of its own, but for withTransition's, just made)
   const R = !TXP ? null : txpLive(txpCur) && txpCur.press === undefined && performance.now() - txpCur.at < 100 ? txpCur : txpBegin('pending', { own: true });
   if (R){ txpAt('press', R); Object.defineProperty(R, 'g', { value: press.parentElement, configurable: true }); }
@@ -8491,20 +8525,12 @@ function txPending(press, go, now, slideLead = null, freeze = true, lead = false
     ran = true;
     if (viewTx === tx) viewTx = null;
   };
-  const slideFirst = slideLead !== null;
-  const tx = viewTx = { run: () => { if (!ran){ end(); if (R){ R.settled = true; txpCur = R; } now(); if (R) txpFrame(R, 'raf1', true); } }, vt: null, slide: slideFirst, freeze, group: g, press,
+  // (slide: the selection slides at the press, never held for the new view, segPlace)
+  const tx = viewTx = { run: () => { if (!ran){ end(); if (R){ R.settled = true; txpCur = R; } now(); if (R) txpFrame(R, 'raf1', true); } }, vt: null, slide: true, freeze, group: g, press,
     drop: e => { if (!ran){ end(); if (R){ R.dropped = true; txpEnd(R); } segDefer(g, e); paint(false); } } };
   requestAnimationFrame(ts => {
     if (R){ txpAt('pressRaf', R); R.pressRafTs = ts; }
-    let delay = 0;
-    if (slideFirst){
-      const sl = g._segSlide, dur = sl ? sl.dur : 200 * motionK();
-      const pillT0 = spec ? spec.t0 : sl ? segT0(sl) : performance.now();
-      const tP = segEaseAt(TX_PILL_P) * dur;
-      delay = Math.max(0, pillT0 + tP - performance.now() - slideLead);
-      if (R) R.slideWait = Math.round(delay);
-    }
-    const run = () => setTimeout(() => { if (!ran){ end(); if (R) txpCur = R; go(); if (R && R.own) txpFrame(R, 'raf1', true); } }, delay);
+    const run = () => setTimeout(() => { if (!ran){ end(); if (R) txpCur = R; go(); if (R && R.own) txpFrame(R, 'raf1', true); } });
     // (lead: two frames on, withTransition)
     if (lead) requestAnimationFrame(() => requestAnimationFrame(run)); else run();
   });
@@ -16129,14 +16155,12 @@ function segInkOn(g){ return !(segInkOn.fc ??= matchMedia('(forced-colors: activ
 function segInkUse(g){ return segInkOn(g) && !(viewTx && viewTx.freeze === false); }
 // (the options of a group, without its labels' copy)
 function segOpts(g){ return [...g.children].filter(c => c !== g._segInkEl); }
-// A toolbar switch that changes the view (Sessions/Talks, Horizontal/Vertical, List/
-// Calendar, the scope) slides only once the new view shows: until then the page is busy
-// redrawing (or frozen under a view transition's snapshot), and a slide started at the
-// press would be over before a frame of it is drawn (but for a change slow to show, which
-// waits for the slide instead: txSlideFirst). Meanwhile (seg-hold) the indicator
-// and the labels' colours stay as they were; then they move, alongside the view's own
-// change. (viewTx: a change pressed and waiting for its frame, or a transition not yet
-// showing)
+// A switch whose option changes inside a view change it did not start (Back, Forward, a
+// change made by the page) slides only once the new view shows: until then the page is busy
+// redrawing (or frozen under a view transition's snapshot). Meanwhile (seg-hold) the
+// indicator and the labels' colours stay as they were; then they move, alongside the view's
+// own change. (A press slides at once, its slide held while the screen stands still,
+// segFreeze. viewTx: a transition not yet showing.)
 function segWait(g){
   if (TXP) txpAt('hold');
   g._segHold = true;
@@ -16225,9 +16249,9 @@ function segPlace(g, snap, now){
   segAt(g, on, snap && !retarget);
 }
 // Highlight on pointerdown (mouse and pen only): the pill starts sliding at pointerdown
-// without changing aria-pressed, state or the view. The view still commits on click, and
-// txPending measures the lead from t0 so the hold time counts toward it. Dragging off,
-// cancelling, blur, Escape, or pointerup without a click slides the pill back.
+// without changing aria-pressed, state or the view. The view still commits on click, at once,
+// the slide going on under it (segFreeze). Dragging off, cancelling, blur, Escape, or
+// pointerup without a click slides the pill back.
 function segSpecClear(g, revert){
   const sp = g && g._segSpec;
   if (!sp) return;
@@ -16282,7 +16306,8 @@ function segLate(g, vt){
 function segMoving(g){
   g.classList.add('seg-moving');
   clearTimeout(g._segT);
-  g._segT = setTimeout(() => g.classList.remove('seg-moving'), 200 * motionK() + 60);
+  // (a slide held, segFreeze: until it has gone on and ended, segThawG)
+  if (!g._segFrz) g._segT = setTimeout(() => g.classList.remove('seg-moving'), 200 * motionK() + 60);
 }
 // The option's box in the group: offsets from the group itself (it is the option's
 // offset parent only once seg-ind makes it the indicator's containing block, so that goes
@@ -16313,7 +16338,7 @@ function segAt(g, on, snap, keep, box){
   const from = !snap && had ? segNow(g) : null, prev = from && g._segSlide;
   // (the labels' copy is laid out as the options are: measured now, while the page is
   // still, or with the box at the press, segPlace)
-  if (from && !box && !motionReduced() && segInkUse(g)) g._segInkM = segInkM(g);
+  if (from && !box && !motionReduced() && segInkOn(g)) g._segInkM = segInkM(g);
   segStop(g);
   if (snap && keep){ /* (under the option it was under: the colours are left to go on) */ }
   else if (snap){
@@ -16362,7 +16387,7 @@ const segEase = (() => {
 function segNow(g){
   const sl = g._segSlide, to = g._segBox;
   if (!sl || !to) return to;
-  return segPos(sl, performance.now());
+  return segPos(sl, g._segFrz ? g._segFrz.now : performance.now());
 }
 // When a slide began: as the compositor began it once the page has heard (it may be later
 // than the press, the page busy meanwhile), else when it was made.
@@ -16406,12 +16431,17 @@ function segSlide(g, from, to, was, wasBox, live, prev){
   g.classList.add('seg-slide');
   const ov = segInkUse(g) && segInkCopy(g, live, dur);
   if (ov) g.classList.add('seg-inked');
+  // (a toolbar switch whose labels change colour instead, the page redrawn at once under it
+  // (segInkUse): the copy still draws the indicator along one row, by moves, its labels
+  // unseen and under the options' own. A clip that runs falls behind the moves when the
+  // device is short of time to draw, its far edge then catching up against the way.)
+  const bx = ov || (segInkOn(g) && segInkBox(g));
   // (the copy moves as the indicator does (.seg-ink-mv), and its labels back by as much
   // (.seg-ink-in): moves, which the compositor draws in the same frame as the indicator's
   // own, where a clip alone would be drawn a frame behind it. Its box (.seg-ink) clips what
   // moves in it, so a copy moved past the group's edge never widens the page. Each is set
   // at the slide's start too, for a frame drawn before any has begun.)
-  const M = ov && g._segInkM, OW = ov && M.w + M.pad[1] + M.pad[3], OH = ov && M.h + M.pad[0] + M.pad[2];
+  const M = bx && g._segInkM, OW = bx && M.w + M.pad[1] + M.pad[3], OH = bx && M.h + M.pad[0] + M.pad[2];
   const ko = { duration: dur, easing: n === 1 ? EASE : 'linear', fill: 'both' };
   const run = (el, f) => { el.style.transform = f(pts[0]); return el.animate(pts.map(b => ({ transform: f(b) })), ko); };
   // (along one row, its height and corners the same all the way: the copy draws the
@@ -16421,15 +16451,19 @@ function segSlide(g, from, to, was, wasBox, live, prev){
   // corners; the indicator itself is unseen meanwhile, seg-fill. A clip that runs, as the
   // indicator's own would, has the page paint it again in every frame it draws while it
   // runs, and the page draws frames when it is busy.)
-  const flat = ov && pts.every(b => b.y === pts[0].y && b.h === pts[0].h && b.r.every((v, i) => v === pts[0].r[i]));
+  const flat = bx && pts.every(b => b.y === pts[0].y && b.h === pts[0].h && b.r.every((v, i) => v === pts[0].r[i]));
+  if (flat && !ov){
+    if (was && wasBox) segInk(sl, was, wasBox, from, to, true, live);
+    segInk(sl, g._segOn, to, from, to, false, live);
+  }
   if (flat){
-    const { y, h, r } = pts[0], B = OH - h, m = ov._mv, e = ov._r;
+    const { y, h, r } = pts[0], B = OH - h, m = bx._mv, e = bx._r;
     m.style.clipPath = `inset(0px 0px ${B}px 0px round ${r[0]}px 0px 0px ${r[3]}px)`;
     e.style.clipPath = `inset(0px 0px ${B}px 0px round 0px ${r[1]}px ${r[2]}px 0px)`;
     g.classList.add('seg-fill');
     sl.a = run(m, b => `translate(${b.x}px,${y}px)`);
     sl.c = run(e, b => `translate(${b.w - OW}px,0px)`);
-    sl.k = [run(ov._in, b => `translate(${OW - b.x - b.w}px,${-y}px)`)];
+    sl.k = ov ? [run(ov._in, b => `translate(${OW - b.x - b.w}px,${-y}px)`)] : [];
   } else {
     if (ov){
       // (else its clip, at the copy's corner, sizes it, as the indicator's does)
@@ -16450,9 +16484,68 @@ function segSlide(g, from, to, was, wasBox, live, prev){
   // (its time runs from when it was made, however late it is first drawn)
   if (sl.prev){ sl.a.startTime = sl.c.startTime = t0; for (const k of sl.k || []) k.startTime = t0; }
   g._segSlide = sl;
+  segSliding.add(g);
   sl.a.onfinish = () => { if (g._segSlide === sl){ segInkDone(g); segStop(g); } };
   // (the chosen option's fill stays aside for as long as this slide, however late it began)
   if (g.classList.contains('seg-moving')) segMoving(g);
+  // (begun while the screen stands still for a view transition's snapshots: held from its
+  // start until the first moving frame, segFreeze)
+  if (segFrozen) segFreezeG(g);
+}
+// A view transition holds the screen still from its old picture until its first moving frame
+// (ready, segThaw), while the page redraws and takes the new picture. A slide on its way
+// meanwhile (the selection's, begun at the press, or at the pointer's press before it) would
+// go on by the clock, unseen, and show further on, or ended, in that frame: a jump. So each
+// is held (its animations paused, the labels' copy and colour changes with them) once the old
+// picture is taken (its update callback), and goes on from there as the new picture moves:
+// the change starts at once, and the selection never jumps.
+// Where: the compositor runs the slide by the clock while the page is busy, and goes on drawing
+// it for a frame or few after the old picture is taken (more on a slow device); the pause
+// reaches it only with the new picture. So the slide is held `ahead` ms on from now, a little
+// past where the screen stops: it goes on from there, never a step back.
+const segSliding = new Set();
+let segFrozen = null;
+function segFreeze(ahead = 0){
+  if (segFrozen || motionReduced()) return;
+  segFrozen = { now: performance.now() + ahead };
+  for (const g of segSliding) segFreezeG(g);
+}
+function segFreezeG(g){
+  if (g._segFrz || !g._segSlide) return;
+  const as = g.getAnimations({ subtree: true }).filter(a => a.playState === 'running' && a.timeline === document.timeline);
+  // (held at once: a pause alone is made in the next frame, by its time. One the compositor
+  // has begun but not yet told the page of has no start time yet: it began about as it was made)
+  const t0 = g._segSlide.t0, now = Math.max(segFrozen.now, t0);
+  for (const a of as){
+    const end = a.effect ? a.effect.getComputedTiming().endTime : Infinity;
+    const c = Math.max(0, Math.min(end, (now - (a.startTime ?? t0)) * (a.playbackRate || 1)));
+    a.pause();
+    a.currentTime = c;
+  }
+  // (the chosen option's own fill stays aside until the slide, held, has ended)
+  clearTimeout(g._segT);
+  g._segFrz = { as, now };
+}
+function segThaw(){
+  if (!segFrozen) return;
+  segFrozen = null;
+  // (from the next frame on, by its own time: the timeline's time now is still that of the
+  // last frame drawn before the snapshots, and a start time given by it would have the slide
+  // as far on as the snapshots took; this frame, the first moving one, shows it held)
+  const gs = [...segSliding].filter(g => g._segFrz);
+  if (gs.length) requestAnimationFrame(() => { for (const g of gs) segThawG(g); });
+}
+function segThawG(g){
+  const z = g._segFrz;
+  if (!z || segFrozen) return;
+  g._segFrz = null;
+  const t = document.timeline.currentTime, now = performance.now(), sl = g._segSlide;
+  for (const a of z.as) if (a.playState === 'paused') a.startTime = t - (a.currentTime || 0);
+  // (the slide's own clock, by which a new choice mid-slide goes on from where it shows)
+  const dt = now - z.now;
+  for (let s = sl; s; s = s.prev){ if (s.s !== undefined) s.s += dt; s.t0 += dt; }
+  if (sl && sl.a.startTime !== null) sl.s = +sl.a.startTime;
+  if (sl && g.classList.contains('seg-moving')){ clearTimeout(g._segT); g._segT = setTimeout(() => g.classList.remove('seg-moving'), Math.max(0, segT0(sl) + sl.dur - now) + 60); }
 }
 // The two options' labels change colour, with the slide's own ease and length, as the
 // indicator passes the middle of each: half-way through the slide's move to a neighbour,
@@ -16492,6 +16585,8 @@ function segStop(g){
   const sl = g._segSlide;
   if (!sl) return;
   g._segSlide = null;
+  segSliding.delete(g);
+  g._segFrz = null;
   // (its start kept: a slide that takes over from it goes on along its way)
   sl.s = segT0(sl);
   sl.a.cancel(); sl.c.cancel();
@@ -16555,6 +16650,11 @@ function segInkMake(g){
   if (ov.parentNode !== g){ g.append(ov); ov._src = null; }
   segInkSync(g);
   return ov;
+}
+// (the copy as the indicator's two moving edges alone, segSlide)
+function segInkBox(g){
+  g._segInkM ??= segInkM(g);
+  return segInkMake(g);
 }
 // live: measured just now (segInkM); else at the press. dur: the slide's length.
 function segInkCopy(g, live, dur){

@@ -149,10 +149,38 @@ function txpRender(f, self, args){
     }
   }
 }
+// A press on the page's root while a transition runs: the option of a switch under it as the
+// screen showed it at the press. Until the transition's first moving frame (tx.shown, its
+// time), the screen stands still on the old picture, and the switches are where they were
+// when it began (tx.seen, read then); the page under it may already be the new view, laid out
+// elsewhere (a view that opens at its top, the toolbar no longer stuck), so its own hit test
+// would find something else. (The browser holds a press made meanwhile until that frame, so
+// it is told by its own time, not by when it comes.) null: none there; undefined: not known
+// (the new view showed: the page's own places hold).
+function txSeenAt(tx, e){
+  if (!tx || !tx.seen || typeof e.clientX !== 'number' || (tx.shown && e.timeStamp >= tx.shown)) return undefined;
+  const x = e.clientX, y = e.clientY;
+  for (const [b, r] of tx.seen) if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return b;
+  return null;
+}
+// (the toolbar's switches and day tabs, each cut to its strip's box: a day tab scrolled out
+// of the strip shows nowhere)
+function txSeenRects(){
+  const seen = [];
+  for (const b of stickyWrap.querySelectorAll('.agenda-views > button, .daytabs > .daytab')){
+    if (b.hidden) continue;
+    const a = b.getBoundingClientRect(), c = b.parentElement.getBoundingClientRect();
+    const r = { left: Math.max(a.left, c.left), right: Math.min(a.right, c.right), top: Math.max(a.top, c.top), bottom: Math.min(a.bottom, c.bottom) };
+    if (r.right > r.left && r.bottom > r.top) seen.push([b, r]);
+  }
+  return seen;
+}
 function txHitPress(tx, e){
   if (!tx || !tx.press || !e) return false;
   if (e.target instanceof Element && tx.press.contains(e.target)) return true;
   if (e.target === document.documentElement && typeof e.clientX === 'number'){
+    const b = txSeenAt(tx, e);
+    if (b !== undefined) return !!b && tx.press.contains(b);
     const r = tx.press.getBoundingClientRect();
     return r.width > 0 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
   }
@@ -180,13 +208,17 @@ function settleTransition(e){
 }
 // While a transition shows, a pointer lands on the page root (the ::view-transition
 // overlay). Such a press settles the change, and its click goes on to whatever is under
-// the pointer now, focused as a real press would focus it. Only a press that began on the
-// root is forwarded, and only by the click that ends it.
-let redirectArmed = -1e9;
+// the pointer now, focused as a real press would focus it; or, pressed while the screen
+// still showed the old picture, to the switch it showed there (txSeenAt), wherever the
+// settled page has it now: the browser hit-tests a tap's click itself, on the new view's
+// layout, and would give it to whatever lies there instead. Only a press that began on
+// the root is forwarded, and only by the click that ends it.
+let redirectArmed = -1e9, redirectTo = null;
 document.addEventListener('pointerdown', e => {
-  redirectArmed = viewTx && e.isTrusted && !txHitPress(viewTx, e)
-    && (e.target === document.documentElement || (viewTx.group && e.target instanceof Element && viewTx.group.contains(e.target)))
-    ? performance.now() : -1e9;
+  const arm = viewTx && e.isTrusted && !txHitPress(viewTx, e)
+    && (e.target === document.documentElement || (viewTx.group && e.target instanceof Element && viewTx.group.contains(e.target)));
+  redirectArmed = arm ? performance.now() : -1e9;
+  redirectTo = arm && e.target === document.documentElement ? txSeenAt(viewTx, e) || null : null;
 }, true);
 // (and the focus stays where it is until that click, rather than going to the page for the
 // frames between: the press on the root would otherwise blur it)
@@ -195,21 +227,24 @@ document.addEventListener('mousedown', e => {
 }, true);
 for (const type of ['pointerdown', 'click', 'keydown', 'input']) document.addEventListener(type, settleTransition, true);
 document.addEventListener('click', e => {
-  const armed = redirectArmed;
+  const armed = redirectArmed, to = redirectTo && redirectTo.isConnected && !redirectTo.hidden && !redirectTo.disabled ? redirectTo : null;
   redirectArmed = -1e9;
-  if (!e.isTrusted || e.target !== document.documentElement || performance.now() - armed > 1000) return;
-  const el = document.elementFromPoint(e.clientX, e.clientY);
+  redirectTo = null;
+  if (!e.isTrusted || performance.now() - armed > 1000) return;
+  if (e.target !== document.documentElement && !(to && e.target instanceof Node && !to.contains(e.target))) return;
+  const el = to || document.elementFromPoint(e.clientX, e.clientY);
   const f = el && el.closest('input, textarea, select, button, a[href], summary, [tabindex]:not([tabindex="-1"]), [contenteditable="true"]');
   // (a press on nothing that takes the focus leaves it with the page, as a real press would)
   if (f && !f.disabled) f.focus({ preventScroll: true });
   else if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   if (!el || el === document.documentElement || el === document.body) return;
   e.stopImmediatePropagation();
+  e.preventDefault();
   // a text field only takes the focus; anything else gets its click
   if (f && f.matches('textarea, select, [contenteditable="true"], input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=reset]):not([type=file]):not([type=color]):not([type=range])')) return;
   el.click();
 }, true);
-document.addEventListener('keydown', () => { redirectArmed = -1e9; }, true);
+document.addEventListener('keydown', () => { redirectArmed = -1e9; redirectTo = null; }, true);
 // (and a double-click: its second click, landing on the root while the change the first one
 // started still shows, went on to the element under the pointer; so does the double-click,
 // as a stream chip's "only")

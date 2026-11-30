@@ -7,6 +7,9 @@
 //   - Enter, Space and arrow keys behave as before
 //   - programmatic .click() with no pointer works
 //   - double-click does not skip the animation
+//   - a tap on a switch while a view transition takes its snapshots, where the screen still
+//     shows the switch but the new view has it elsewhere (the toolbar no longer stuck), goes
+//     to that switch (it once went to whatever the new view had there, and was lost)
 // usage: node tests/press.js [repoDir]
 const { chromium } = require('./lib/pw');
 const { pageUrl } = require('./lib/paths');
@@ -218,7 +221,58 @@ async function waitTxDone(p, n0) {
   const dayPostSwipe = await mp.evaluate(() => state.day);
   check(dayPreSwipe === dayPostSwipe, 'touch swipe on daytabs does not switch day', `${dayPreSwipe} -> ${dayPostSwipe}`);
 
+  // A second tap while the first one's transition takes its snapshots (the screen still shows
+  // the old picture): on the option it shows there, though the new view, settled at once,
+  // lays the toolbar out elsewhere (the page scrolled so the bar is stuck; My agenda, empty,
+  // opens at its top). The tap is sent once the transition's update callback has run and
+  // before its first moving frame.
   await mctx.close();
+  const lctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
+  await lctx.addInitScript(() => {
+    const svt = Document.prototype.startViewTransition;
+    if (!svt) return;
+    window.__vtPhase = 'none';
+    Document.prototype.startViewTransition = function (cb){
+      window.__vtPhase = 'started';
+      // (its update callback held 400ms more, the screen still meanwhile: the window in which
+      // the CI run's press landed, made wide enough to press in at will)
+      const vt = svt.call(this, () => { window.__vtPhase = 'cb'; const r = cb(); return new Promise(ok => setTimeout(() => ok(r), 400)); });
+      vt.ready.then(() => { window.__vtPhase = 'ready'; window.__readyAt = performance.now(); }, () => { window.__vtPhase = 'skipped'; window.__readyAt = performance.now(); });
+      return vt;
+    };
+    // (each press: made before the transition's first moving frame (the browser holds it till then))
+    document.addEventListener('pointerdown', e => { window.__pdAt = e.timeStamp; }, true);
+  });
+  const lp = await lctx.newPage();
+  lp.on('pageerror', e => errs.push(e.message));
+  await lp.goto(`${pageUrl(repo)}?now=${NOW}#day=${DAY}`);
+  await lp.waitForTimeout(800);
+  const SC = s => `#scheduleScope [data-scope="${s}"]`;
+  const mid = async sel => { const bb = await lp.locator(sel).boundingBox(); return [bb.x + bb.width / 2, bb.y + bb.height / 2]; };
+  let lostOk = 0, lostRuns = 0, moved = 0, phases = [];
+  for (let k = 0; k < 3; k++){
+    // (a fresh page each time: on one, the guards would tone a third quick change down to none)
+    if (k){ await lp.goto(`${pageUrl(repo)}?now=${NOW}#day=${DAY}`); await lp.reload(); await lp.waitForTimeout(800); }
+    await lp.evaluate(() => { window.scrollTo(0, programTop() + 60); });
+    await lp.waitForTimeout(500);
+    const F = await mid(SC('program')), A = await mid(SC('agenda'));
+    await lp.evaluate(() => { window.__vtPhase = 'none'; window.__readyAt = Infinity; });
+    await lp.touchscreen.tap(A[0], A[1]);
+    const ph = await lp.waitForFunction(() => window.__vtPhase === 'cb' ? window.__vtPhase : false, null, { polling: 5, timeout: 5000 }).then(h => h.jsonValue()).catch(() => 'never');
+    await lp.touchscreen.tap(F[0], F[1]);
+    phases.push(ph + '/' + await lp.evaluate(() => window.__pdAt < window.__readyAt ? 'before-ready' : 'after-ready'));
+
+    await lp.waitForTimeout(2500);
+    const after = await lp.evaluate(() => state.scope);
+    const Fb = await lp.locator(SC('program')).boundingBox();
+
+    lostRuns++;
+    if (F[1] < Fb.y || F[1] > Fb.y + Fb.height) moved++;
+    if (after === 'program' && ph === 'cb') lostOk++;
+  }
+  check(moved === lostRuns, 'lost-press setup: the new view lays the switch out elsewhere', `${moved}/${lostRuns}`);
+  check(lostOk === lostRuns, 'a tap on a switch during the snapshots goes to the switch the screen showed', `${lostOk}/${lostRuns} reached Full program; phases at the tap ${phases.join(' ')}`);
+  await lctx.close();
   await b.close();
 
   check(errs.length === 0, 'zero page errors', errs.join(' | '));

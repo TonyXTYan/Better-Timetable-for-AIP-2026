@@ -15,16 +15,17 @@ function withTransition(kind, fn, from, opts = {}){
   // closing (a guard: rare renderer crashes in testing came with dialogs and transitions).
   if ([...document.querySelectorAll('dialog[open]')].some(d => kind !== 'dlg' || d !== eventDialog)){ if (R) R.kind = 'dialog'; txPre(opts); fn(); if (R) txpFrame(R, 'raf1', true); return; }
   if (opts.press){
-    // (a change with no snapshot never waits for the slide: the slide runs at the press, on
-    // the compositor, while the page redraws, segPlace; were it slow to show, it starts two
-    // frames on, lead, once the compositor has the slide going: else the slide can stall a
-    // while as the page redraws)
-    const o = { ...opts, press: null, pressEl: opts.press }, freeze = txFreezes(kind, o), first = txSlideFirst(o, opts.press);
-    const pg = opts.press.parentElement, spec = pg && pg._segSpec && pg._segSpec.on === opts.press;
-    const slide = freeze && (first > 0 || (spec && !txFastSnap(o)));
+    // (a change with snapshots starts at once, its slide begun at the press (or at the
+    // pointer's press before it, segSpecStart) going on under it: held where the old
+    // picture has it while the screen stands still for the snapshots, it goes on from there
+    // in the first moving frame, segFreeze. A change with none redraws while its slide runs
+    // on the compositor, segPlace; were it slow to show, it starts two frames on, lead, once
+    // the compositor has the slide going: else the slide can stall a while as the page
+    // redraws)
+    const o = { ...opts, press: null, pressEl: opts.press }, freeze = txFreezes(kind, o), first = freeze ? 0 : txSlideFirst(o, opts.press);
     const go = () => { txPre(o); txStart(kind, fn, from, o); }, run = txTimed(fn, o), now = () => { txPre(o); run(); };
-    if (R){ R.slideWait = slide ? (first || 1) : 0; R.freezes = freeze; }
-    txPending(opts.press, go, now, slide ? txLead(o) : null, freeze, !freeze && first > 0);
+    if (R) R.freezes = freeze;
+    txPending(opts.press, go, now, freeze, first > 0);
     return;
   }
   txPre(opts);
@@ -39,22 +40,13 @@ function txPre(o){
   o.pre = null;
   f(o);
 }
-// A toolbar switch (or a day tab crossing All week) whose change takes snapshots
-// (txFreezes) and will take a while to show (its redraw and the wait for its first moving
-// frame, as last time or guessed, over TX_SLIDE_FIRST): its selection slides at the press,
-// and the change starts early enough (txLead) that its old-snapshot freeze lands once the
-// pill has reached TX_PILL_P of its travel (0: the slide waits for the change instead and
-// runs alongside it, segWait).
-const TX_SLIDE_FIRST = 250, TX_PILL_P = 0.95, TX_FAST_SNAP = 100;
-// At normal speed, a switch whose last measured snapshot pause was short (< TX_FAST_SNAP)
-// can start on release without waiting for a speculative pointerdown slide to reach 95%.
-function txFastSnap(o){
-  if (motionK() > 2) return false;
-  const p = o.pair ? txPairRec(o) : null;
-  return !!(p && p.last && p.last.freeze < TX_FAST_SNAP);
-}
-// (a pair's first change, with no wait of its own seen yet: its snapshots are guessed to
-// take about as long as its redraw, as they do)
+// A toolbar switch (or a day tab crossing All week) whose change takes no snapshot but will
+// take a while to show (its redraw and the wait for its first frame, as last time or
+// guessed, over TX_SLIDE_FIRST) starts two frames after the press, once the compositor has
+// its slide going (txPending's lead).
+// (a pair's first change, with no wait of its own seen yet: its wait is guessed to take
+// about as long as its redraw again)
+const TX_SLIDE_FIRST = 250;
 function txSlideFirst(o, press){
   if (motionReduced() || !press.parentElement || !(press.parentElement.matches('.agenda-views') || (o.pair === 'day' && press.parentElement.matches('.daytabs')))) return 0;
   const t = performance.now(), p = o.pair ? txPairRec(o) : null, redraw = o.to !== undefined ? txGuess(o.to) : txAvg;
@@ -67,20 +59,13 @@ function txSlideFirst(o, press){
   const wait = Math.max(redraw + snap, p && p.last ? 0 : TX_SNAP_GUESS * segCpu());
   return wait > TX_SLIDE_FIRST ? 200 * motionK() + 20 : 0;
 }
-// How long before the freeze (old scan + old snapshot, go -> cb) this switch's direction
-// takes, used by txPending to schedule `go` so the freeze lands at TX_PILL_P of the slide.
-// Uses a 0.85 safety factor on the EMA (or a conservative cold guess) so normal jitter
-// keeps the pill >= 0.90 at the freeze.
-function txLead(o){
-  const p = o.pair ? txPairRec(o) : null, dk = o.dir || 'x';
-  if (p && p.lead && p.lead[dk] !== undefined) return p.lead[dk] * 0.85;
-  const redraw = o.to !== undefined ? txGuess(o.to) : txAvg;
-  return Math.max(txAged(txFreeze, performance.now()) * 0.3, redraw * 0.4);
-}
 const TX_SNAP_GUESS = 120;
+// How long the old picture takes to take (startViewTransition to its update callback), as of
+// late: about two frames at first. (How slow the page is just now, for segFreeze.)
+let txCapMs = 33;
 // Whether the change will take snapshots (a view transition), which hold the page still
-// while it redraws: a switch's slide then waits for the new view (segWait); a change
-// without them (none: drawn in place, at most faded in) slides at the press, on the
+// while it redraws: a switch's slide, begun at the press, is held meanwhile (segFreeze); a
+// change without them (none: drawn in place, at most faded in) slides at the press, on the
 // compositor, while the page redraws.
 // (one without them keeps that answer, o.still, for txStart: its slide is under way from
 // the press, and a snapshot begun under it, the guards having changed their mind by then
@@ -148,7 +133,9 @@ function txStart(kind, fn, from, opts){
     ran = true;
     const pv = txpCur;
     if (R){ txpCur = R; txpAt('cb', R); }
-    if (pr){ const dk = opts.dir || 'x', lm = performance.now() - t, prev = pr.lead[dk]; pr.lead[dk] = prev !== undefined ? prev * 0.6 + lm * 0.4 : lm; }
+    txCapMs = txCapMs * .6 + Math.min(200, performance.now() - svt0) * .4;
+    // (the old picture is taken: a selection sliding meanwhile is held, segFreeze)
+    segFreeze(Math.min(80, 16 + txCapMs));
     mxClear();
     // (the toolbar's own change is set out once the new view's items are measured: the page
     // under the bar is not moved by it, and its parts start from where they showed)
@@ -174,16 +161,24 @@ function txStart(kind, fn, from, opts){
     if (R) txpCur = pv;
     return done;
   };
+  // (the switches where the old picture will show them, txSeenAt: the page is laid out now)
+  const seen = txSeenRects();
   let vt;
   if (R){ txpAt('svt', R); R.vt = true; }
+  const svt0 = performance.now();
   try { vt = document.startViewTransition(run); }
-  catch (e){ try { run(); } finally { mxClear(); clear(); } return; }
-  const tx = viewTx = mxOwner = { vt, run, press: opts.pressEl };
+  catch (e){ try { run(); } finally { segThaw(); mxClear(); clear(); } return; }
+  const tx = viewTx = mxOwner = { vt, run, press: opts.pressEl, seen };
   let bandAnims = [];
+  // (its first moving frame: a slide held goes on, segThaw, and the new view shows, the
+  // switches where it has them, from the frame after ready, txSeenAt; a transition skipped
+  // shows the new view in the next frame too)
+  const shown = () => { segThaw(); requestAnimationFrame(() => { tx.shown = performance.now(); }); };
   // (the wait is counted without the redraw itself: that is judged on its own, by txNote,
   // the same with or without a transition, and a costly redraw (Talks) would otherwise
   // cost the next change (back to Sessions) its morph)
   vt.ready.then(() => {
+    shown();
     const named = mxNamed.length;
     const ta = R ? txpAt('ready', R) : 0;
     if (R){ R.named = named; txpFrame(R, 'raf1'); }
@@ -195,7 +190,7 @@ function txStart(kind, fn, from, opts){
       if (pr) txPairNote(pr, opts.level, freeze, jank);
       if (log) txDbgEnd(log, { redraw, after, freeze, jank, named, mx: Object.entries(mxStat).map(([k, x]) => k + '=' + x).join(' '), plan: mxPlan });
     });
-  }, () => { if (sh) tbShiftStart(sh, true); if (log) txDbgEnd(log, { redraw, skipped: true }); if (R){ R.skipped = true; txpAt('ready', R); } });
+  }, () => { shown(); if (sh) tbShiftStart(sh, true); if (log) txDbgEnd(log, { redraw, skipped: true }); if (R){ R.skipped = true; txpAt('ready', R); } });
   vt.updateCallbackDone.catch(e => console.error(e));
   vt.finished.catch(() => {}).then(() => {
     if (R){ txpAt('finished', R); txpEnd(R); }
@@ -339,7 +334,7 @@ const txPairKey = o => (o.pair === 'layout' ? [o.pair, state.scope, state.day ==
   : [o.pair, state.scope, state.layout, state.orient]).join('|');
 function txPairRec(o){
   const k = txPairKey(o);
-  if (!txPairs.has(k)) txPairs.set(k, { pair: o.pair, level: null, why: '', last: null, lead: {}, any0: o.pair === 'scope' && state.layout === 'list' });
+  if (!txPairs.has(k)) txPairs.set(k, { pair: o.pair, level: null, why: '', last: null, any0: o.pair === 'scope' && state.layout === 'list' });
   return txPairs.get(k);
 }
 function txPairLevel(o, p){
@@ -369,7 +364,7 @@ function txPairNote(p, lv, freeze, jank){
   const up = p.ok >= 2;   // (twice in a row, so it does not flip back and forth)
   if (up) p.ok = 0;
   p.level = down ? Math.max(txPairFloor(p), lv - 1) : up ? Math.min(2, lv + 1) : lv;
-  if (p.level !== lv){ p.lead = {}; p.why = p.step = (down ? `slow at level ${lv}: ` : `smooth at level ${lv}: `) + `first frame +${Math.round(freeze)}ms, worst frame ${Math.round(jank)}ms`; }
+  if (p.level !== lv){ p.why = p.step = (down ? `slow at level ${lv}: ` : `smooth at level ${lv}: `) + `first frame +${Math.round(freeze)}ms, worst frame ${Math.round(jank)}ms`; }
 }
 // (a pair's change made with no snapshot (at level 0, on a phone: TX_PAIR_NOSNAP): two
 // quick redraws in a row lift its own level back to 1)
@@ -515,7 +510,7 @@ function pageHeavy(){
 // (no busy cursor: a class on the root restyles the whole page, which on a slow phone
 // costs as much as the frame itself). A click or key meanwhile applies the change at
 // once (`now`, unanimated); Back, Forward or a new address drops it.
-function txPending(press, go, now, slideLead = null, freeze = true, lead = false){
+function txPending(press, go, now, freeze = true, lead = false){
   // (a record of its own, but for withTransition's, just made)
   const R = !TXP ? null : txpLive(txpCur) && txpCur.press === undefined && performance.now() - txpCur.at < 100 ? txpCur : txpBegin('pending', { own: true });
   if (R){ txpAt('press', R); Object.defineProperty(R, 'g', { value: press.parentElement, configurable: true }); }
@@ -531,20 +526,12 @@ function txPending(press, go, now, slideLead = null, freeze = true, lead = false
     ran = true;
     if (viewTx === tx) viewTx = null;
   };
-  const slideFirst = slideLead !== null;
-  const tx = viewTx = { run: () => { if (!ran){ end(); if (R){ R.settled = true; txpCur = R; } now(); if (R) txpFrame(R, 'raf1', true); } }, vt: null, slide: slideFirst, freeze, group: g, press,
+  // (slide: the selection slides at the press, never held for the new view, segPlace)
+  const tx = viewTx = { run: () => { if (!ran){ end(); if (R){ R.settled = true; txpCur = R; } now(); if (R) txpFrame(R, 'raf1', true); } }, vt: null, slide: true, freeze, group: g, press,
     drop: e => { if (!ran){ end(); if (R){ R.dropped = true; txpEnd(R); } segDefer(g, e); paint(false); } } };
   requestAnimationFrame(ts => {
     if (R){ txpAt('pressRaf', R); R.pressRafTs = ts; }
-    let delay = 0;
-    if (slideFirst){
-      const sl = g._segSlide, dur = sl ? sl.dur : 200 * motionK();
-      const pillT0 = spec ? spec.t0 : sl ? segT0(sl) : performance.now();
-      const tP = segEaseAt(TX_PILL_P) * dur;
-      delay = Math.max(0, pillT0 + tP - performance.now() - slideLead);
-      if (R) R.slideWait = Math.round(delay);
-    }
-    const run = () => setTimeout(() => { if (!ran){ end(); if (R) txpCur = R; go(); if (R && R.own) txpFrame(R, 'raf1', true); } }, delay);
+    const run = () => setTimeout(() => { if (!ran){ end(); if (R) txpCur = R; go(); if (R && R.own) txpFrame(R, 'raf1', true); } });
     // (lead: two frames on, withTransition)
     if (lead) requestAnimationFrame(() => requestAnimationFrame(run)); else run();
   });
