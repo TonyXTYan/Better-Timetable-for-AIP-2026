@@ -639,7 +639,19 @@ are the only real-hardware data so far.
 - The layer budget only learns from frames on this device. A first change on a weak GPU still
   uses the default cap (200, phone 90).
 - Sessions <-> Talks folds by the bar's clip, not talk by talk.
-- Phone long tasks in chaos walks are larger with flip than vt on some steps (above). Open.
+- Phone long tasks in chaos walks are larger with flip than vt on some steps. Open. What a
+  long-animation-frame log showed (p390, seed 11, steps 3, 21, 43, 74):
+  - Flip's long frame is the redraw task (85-195ms) followed by one rAF callback that pays
+    285-548ms of forced layout. That callback is the tester's own per-frame card reader,
+    calling `getBoundingClientRect` on the list's items.
+  - vt pays its layout inside the view transition's update (`run`), and that rAF callback then
+    takes 6-10ms.
+  - Taking the day slide's translate off #main halved it, without removing it.
+  - It looks like the first rendering update after a redraw that jumped the scroll. That update
+    lays out the list's blocks newly in sight, and whoever reads layout first pays for it.
+  - Not seen without the tester's reader: in isolation, LoAF is 156 against 160. Next step: the
+    same walk with chaos's reader moved after the frame (a `requestPostAnimationFrame`-style
+    timeout), to tell a measurement effect from a real one.
 
 ## Decisions
 
