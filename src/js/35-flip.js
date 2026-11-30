@@ -35,6 +35,25 @@ function flipFor(kind, o){
 // (most ghosts at once: the old items on the screen, nearest first)
 const FLIP_GHOSTS = () => PHONE_MQ.matches ? 60 : 160;
 let flipCur = null;
+// The press: the old view starts fading on the compositor in the press's own frame, so the
+// view answers at once while the change waits for the pressed frame and redraws (the main
+// thread busy meanwhile, the compositor going on). Ease-in: hardly any change for a fast
+// redraw. The change itself (flipStart) takes it over from the opacity it has reached: its
+// ghosts and its new view start from there. (Never left on: ended by the change, by
+// flipCut, or after 1.5s by itself.)
+let flipPre = null;
+function flipPress(){
+  const main = document.getElementById('main');
+  if (flipPre) flipPre.cancel();
+  if (!main.animate || motionReduced()) return;
+  const a = flipPre = main.animate([{ opacity: 1 }, { opacity: FLIP_PRE_TO }], { duration: 260 * motionK(), easing: 'cubic-bezier(.5,0,1,1)', fill: 'forwards' });
+  setTimeout(() => { if (flipPre === a){ a.cancel(); flipPre = null; } }, 1500 * motionK() + 500);
+}
+const FLIP_PRE_TO = .55;
+// (the press's fade, taken over by the change; the opacity it shows when the change's own
+// animations start (its value on the main thread, the compositor's within a frame), 1 with none)
+function flipPreTake(){ const a = flipPre; flipPre = null; return a; }
+const flipPreAt = a => { if (!a) return 1; const o = +getComputedStyle(document.getElementById('main')).opacity; return isFinite(o) ? o : 1; };
 // the items of a view near the screen: all (by key) and the outermost (a talk inside its
 // session's card or bar goes with it)
 function flipScan(keep, marks){
@@ -76,7 +95,7 @@ function flipGhost(it, chain){
 function flipStart(kind, fn, opts, R, tb){
   const k = motionK(), main = document.getElementById('main'), root = document.documentElement;
   const t0 = performance.now(), slide = kind === 'fwd' || kind === 'back';
-  const marks = kind === 'lay' ? true : opts.marks ? 'dated' : false;
+  const marks = kind === 'lay' ? true : opts.marks ? 'dated' : false, pre = flipPreTake();
   // ---- reads: the old view (where its items show now, mid-move included)
   const old = slide ? null : flipScan(null, marks);
   // ---- an earlier one still moving ends here, its ghosts gone
@@ -115,7 +134,7 @@ function flipStart(kind, fn, opts, R, tb){
     const tn = performance.now();
     // ---- reads: the new view
     const now = slide ? null : flipScan(new Set(old.all.keys()), marks);
-    const vh = innerHeight;
+    const vh = innerHeight, o0 = flipPreAt(pre);
     // ---- writes: blocks drawn whole while their items move (a list's time blocks clip
     // what they hold, content-visibility), the ghosts on the page, the animations
     const live = [], shown = [], moved = [];
@@ -145,9 +164,9 @@ function flipStart(kind, fn, opts, R, tb){
         if (n && !(n.d > 0 && it.d > 0)){
           const dx = n.r.left - it.r.left, dy = n.r.top - it.r.top;
           live.push(g.animate([{ translate: '0px 0px', clipPath: NO }, { translate: `${px(dx)} ${px(dy)}`, clipPath: ins(it.r.width - n.r.width, it.r.height - n.r.height) }], { duration: MS, easing: EASE_EM, fill: 'forwards' }));
-          live.push(g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, easing: 'linear', fill: 'forwards' }));
+          live.push(g.animate([{ opacity: o0 }, { opacity: 0 }], { duration: FADE, easing: 'linear', fill: 'forwards' }));
         } else {
-          live.push(g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MO_S * k, easing: EASE, fill: 'forwards' }));
+          live.push(g.animate([{ opacity: o0 }, { opacity: 0 }], { duration: MO_S * k, easing: EASE, fill: 'forwards' }));
           fades++;
         }
       }
@@ -157,8 +176,9 @@ function flipStart(kind, fn, opts, R, tb){
     if (ghosts.size) document.body.append(chain.root);
     for (const f of plan) f();
     // (the page under it all: the old one's ghosts over the new one coming in)
-    live.push(slide ? main.animate([{ opacity: .25, translate: `${kind === 'fwd' ? 24 : -24}px 0px` }, { opacity: 1, translate: '0px 0px' }], { duration: MO_L * k, easing: EASE })
+    live.push(slide ? main.animate([{ opacity: Math.min(.25, o0), translate: `${kind === 'fwd' ? 24 : -24}px 0px` }, { opacity: 1, translate: '0px 0px' }], { duration: MO_L * k, easing: EASE })
       : main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: Math.max(FADE, MO_S * k), easing: EASE }));
+    if (pre) pre.cancel();
     root.dataset.flip = kind;
     const stat = { kind, pairs, rises, fades, ghosts: ghosts.size, items: pairs + rises + ghosts.size, redraw: Math.round(redraw), old: R ? Math.round(R.d.old) : undefined };
     window.__flipStat = stat;
@@ -182,5 +202,5 @@ function flipStart(kind, fn, opts, R, tb){
   if (out && typeof out.then === 'function') out.then(finish, finish); else finish();
 }
 // (anything else that changes the view ends one still moving)
-function flipCut(){ if (flipCur) flipCur.end(); }
+function flipCut(){ if (flipCur) flipCur.end(); if (flipPre){ flipPre.cancel(); flipPre = null; } }
 

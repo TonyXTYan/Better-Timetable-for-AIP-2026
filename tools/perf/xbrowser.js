@@ -6,7 +6,9 @@
 // For each browser, device and case: the page at a scrolled place, a series of switches,
 // each run once with the flag on (engine=flip) and once off (engine=vt: view transitions
 // where the browser has them, else the page's own fallback), and checked:
-//   errors   no page errors (and no console errors)
+//   errors   no page errors, and no console errors but a resource the browser would not
+//            load (WebKit refuses some fetches it would make from file://; the page is served
+//            over http://127.0.0.1 by a tiny static server here, so that should not happen)
 //   engine   flip: the engine ran (a txprof record of kind flip for each change of the kinds
 //            it takes), and left nothing behind (no ghost layer, no script animation running
 //            in #main 1.6s on; the page's own CSS animations, a star's, are not its)
@@ -21,7 +23,22 @@ const path = require('path'), fs = require('fs');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 const W = path.resolve(arg('repo', path.resolve(__dirname, '..', '..')));
 const pw = require(W + '/tests/lib/pw');
-const { pageUrl } = require(W + '/tests/lib/paths');
+// (the page over http from a tiny static server of the repo folder, not file://: WebKit
+// refuses a null origin's fetches, a console error with the flag on and off alike)
+const http = require('http');
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json', '.css': 'text/css', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
+let BASE = '';
+const pageUrl = () => BASE + '/index.html';
+function serve(){
+  const srv = http.createServer((q, r) => {
+    const u = decodeURIComponent(new URL(q.url, 'http://x').pathname), f = path.join(W, path.normalize(u).replace(/^([/\\])+/, ''));
+    if (!f.startsWith(W) || !fs.existsSync(f) || fs.statSync(f).isDirectory()){ r.writeHead(404); r.end(); return; }
+    r.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' });
+    fs.createReadStream(f).pipe(r);
+  });
+  return new Promise(ok => srv.listen(0, '127.0.0.1', () => { BASE = `http://127.0.0.1:${srv.address().port}`; ok(srv); }));
+}
+const KNOWN = /Failed to load resource|Access-Control-Allow-Origin/;
 const BROWSERS = arg('browsers', 'chromium,firefox,webkit').split(','), DEVS = arg('devs', 'd1280,p390').split(',');
 const OUT = path.resolve(arg('out', path.join(W, 'tools', 'perf', 'out', 'xbrowser.json')));
 const NOW = '2026-11-26T15:00', DAY = '2026-12-08';
@@ -46,8 +63,8 @@ async function run(b, name, dev, c, engine){
   await ctx.addInitScript(st => { if (!sessionStorage.getItem('__x')){ sessionStorage.setItem('__x', '1'); localStorage.setItem('aip2026-stars', JSON.stringify(st)); localStorage.setItem('aip2026-display', JSON.stringify({ vx: 'morph' })); } }, STARS);
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message));
-  p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
-  await p.goto(`${pageUrl(W)}?now=${NOW}&engine=${engine}&txprof=1&txmo=0${c.hash ? '#' + c.hash : ''}`);
+  p.on('console', m => { if (m.type() === 'error' && !KNOWN.test(m.text())) errs.push('console: ' + m.text()); });
+  await p.goto(`${pageUrl()}?now=${NOW}&engine=${engine}&txprof=1&txmo=0${c.hash ? '#' + c.hash : ''}`);
   await p.waitForTimeout(1500);
   if (c.at) await p.evaluate(at => window.scrollTo({ top: programTop() + at, behavior: 'instant' }), c.at);
   await p.waitForTimeout(600);
@@ -84,7 +101,8 @@ async function run(b, name, dev, c, engine){
   return { steps, errs };
 }
 (async () => {
-  const report = { at: new Date().toISOString(), browsers: {} };
+  const srv = await serve();
+  const report = { at: new Date().toISOString(), base: BASE, browsers: {} };
   let bad = 0;
   for (const name of BROWSERS){
     let b;
@@ -116,5 +134,6 @@ async function run(b, name, dev, c, engine){
   fs.writeFileSync(OUT, JSON.stringify(report, null, 1));
   const ran = Object.values(report.browsers).filter(x => !x.skipped).length;
   console.log(`xbrowser: ${ran} browser(s) ran, ${bad} case(s) failed; report ${OUT}`);
+  srv.close();
   process.exit(bad || !ran ? 1 : 0);
 })();

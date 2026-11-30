@@ -25,6 +25,8 @@ function withTransition(kind, fn, from, opts = {}){
     const o = { ...opts, press: null, pressEl: opts.press }, freeze = txFreezes(kind, o), first = freeze ? 0 : txSlideFirst(o, opts.press, kind);
     const go = () => { txPre(o); txStart(kind, fn, from, o); }, run = txTimed(fn, o), now = () => { txPre(o); run(); };
     if (R) R.freezes = freeze;
+    // (the prototype engine: the old view starts going at the press, flipPress)
+    if (!freeze && flipFor(kind, o)) flipPress();
     txPending(opts.press, go, now, freeze, first > 0);
     return;
   }
