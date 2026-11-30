@@ -266,6 +266,15 @@ try{if(document.documentElement.getAttribute('data-font')==='archivo'){var F=doc
       </div>
       <p class="dd-note" id="dsSpeedNote" hidden>Nothing moves while Reduce motion is on.</p>
     </fieldset>
+    <fieldset class="dd-group" id="dsVxGroup" aria-describedby="dsVxNote">
+      <legend>View changes</legend>
+      <div class="seg">
+        <label><input type="radio" name="dsVx" value="morph"><span>Morph<small>Default</small></span></label>
+        <label><input type="radio" name="dsVx" value="fade"><span>Fade<small>No pause</small></span></label>
+        <label><input type="radio" name="dsVx" value="instant"><span>Instant</span></label>
+      </div>
+      <p class="dd-note" id="dsVxNote">For new views, days and layouts.</p>
+    </fieldset>
     <div class="dd-preview" aria-hidden="true"><span class="badge" style="--c:var(--aip);--cbg:var(--aip-bg)">QST</span><span class="pv-title">Preview: silicon spin qubits at scale</span><span class="pv-meta">Tue 8 Dec, 10:30–12:30 AEDT, Room 2.01</span></div>
     <div class="dd-foot">
       <button type="button" class="linkish" id="dsReset">Reset display options</button>
@@ -347,7 +356,7 @@ try{if(document.documentElement.getAttribute('data-font')==='archivo'){var F=doc
     </div>
     <div class="foot-tipcol">
       <h2>Tips</h2>
-      <p class="foot-display"><button type="button" class="display-btn" id="displayBtnFoot" aria-haspopup="dialog" aria-controls="displayDialog">Display options</button><span>Text size, font, light or dark theme, colour, contrast, motion and pop-up width. Also in the toolbar, as its sliders button.</span></p>
+      <p class="foot-display"><button type="button" class="display-btn" id="displayBtnFoot" aria-haspopup="dialog" aria-controls="displayDialog">Display options</button><span>Text size, font, light or dark theme, colour, contrast, motion, view changes and pop-up width. Also in the toolbar, as its sliders button.</span></p>
       <ul class="foot-tips" role="list">
         <li><svg class="ic" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="3.25" width="12" height="10.5" rx="2"/><path d="M2 6.75h12M5.25 1.75v3M10.75 1.75v3"/></svg><span><b>Day tabs</b> focus one day; <b>All week</b> shows the full program.</span></li>
         <li><svg class="ic" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6.75" cy="6.75" r="4.75"/><path d="m10.25 10.25 4 4"/></svg><span><b>Search</b> matches <b>every word in any order</b>, ignoring accents (e.g. <i>dzurak silicon</i>). Put &ldquo;quotes&rdquo; around words for an exact phrase. Matches are highlighted.</span></li>

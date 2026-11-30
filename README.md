@@ -146,7 +146,15 @@ user site's `404.html` that keeps `?query` and `#hash`).
   label with its stream's tint and turns the stream tags solid), pop-up width for the session
   and talk details (Narrower, 640 px; Wide, the default, 960 px; Full width, the window
   less 20 px each side; the abstracts keep a readable line length, and phones always show them as
-  a full-width sheet), high-contrast text and reduce motion (follows the device by default). Beside Colour sits the colour key: the spectral rule,
+  a full-width sheet), high-contrast text, reduce motion (follows the device by default), animation
+  speed and view changes: Morph, the default, moves each session and talk to its place in the new
+  view (List and Calendar, the scopes, the day tabs and All week, Horizontal and Vertical,
+  Sessions and Talks), which on a slow device holds the screen still while the browser takes
+  its pictures; Fade draws the new view in place and fades it in, with no pause; Instant shows
+  it at once. Left at Morph, the page steps down to Fade by itself when morphs pause the
+  screen too long (over 180 ms twice running, or over 300 ms once), and to Instant when even a
+  fade's redraw takes over 500 ms twice; it keeps that on the device for a week
+  (`aip2026-vx-auto`) and says so under the control. Reduce motion makes every change instant. Beside Colour sits the colour key: the spectral rule,
   400 to 700 nm, with each stream's line at its wavelength (point at it or touch it to name a
   line) and a legend of every stream and its source. Saved on the device (`aip2026-display`,
   only the changed settings) and applied before the page paints; printing is always light and

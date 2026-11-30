@@ -902,8 +902,8 @@ window.addEventListener('resize', bdRelayout);
 // (reopening keeps it), and a new visit opens the usual pop-up. The dialog is named for the
 // change and the browser carries it from its old box to its new one, its old and new looks
 // cross-fading at their own size and clipped to the moving box (the shared-element rules,
-// class mx), the page behind staying as it is; with reduced motion the whole page only
-// fades, nothing moves.
+// class mx), the page behind staying as it is; with reduced motion, or Fade view changes
+// (vxTier), the whole page only fades, nothing moves; Instant view changes, at once.
 function bdFullSwitch(on){
   const d = buildDialog, b = bdEl('bdFull'), t = on ? 'Back to the pop-up size' : 'Fill the screen';
   let ran = false;
@@ -916,8 +916,8 @@ function bdFullSwitch(on){
     bdRelayout();
   };
   settleTransition();
-  if (!d.open || !document.startViewTransition){ go(); return; }
-  const root = document.documentElement, still = motionReduced();
+  if (!d.open || !document.startViewTransition || (vxTier() === 'instant' && !motionReduced())){ go(); return; }
+  const root = document.documentElement, still = motionReduced() || vxTier() !== 'morph';
   root.dataset.viewTx = still ? 'bdfade' : 'bdfull';
   if (!still){ d.style.viewTransitionName = 'bdlg'; d.style.viewTransitionClass = 'mx'; }
   const clear = () => { delete root.dataset.viewTx; d.style.viewTransitionName = ''; d.style.viewTransitionClass = ''; };

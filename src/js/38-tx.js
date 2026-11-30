@@ -50,6 +50,8 @@ const TX_SLIDE_FIRST = 250;
 function txSlideFirst(o, press){
   if (motionReduced() || !press.parentElement || !(press.parentElement.matches('.agenda-views') || (o.pair === 'day' && press.parentElement.matches('.daytabs')))) return 0;
   const t = performance.now(), p = o.pair ? txPairRec(o) : null, redraw = o.to !== undefined ? txGuess(o.to) : txAvg;
+  // (Fade and Instant take no snapshot: the wait is the redraw alone)
+  if (vxTier() !== 'morph') return redraw > TX_SLIDE_FIRST ? 200 * motionK() + 20 : 0;
   // (List <-> Calendar at its level 0 takes no snapshot: its wait is the redraw alone)
   if (p && o.pair === 'layout' && txPairLevel(o, p) === 0) return redraw > TX_SLIDE_FIRST ? 200 * motionK() + 20 : 0;
   // (with no wait of its own seen yet, never less than snapshots take on this device as
@@ -96,13 +98,15 @@ function txStart(kind, fn, from, opts){
   if (R) txpAt('go', R);
   if (motionReduced()){ if (R) R.kind = 'reduced'; txTimed(fn, opts)(); if (R) txpFrame(R, 'raf1', true); return; }
   const t = performance.now(), g = opts.still || txGuards(kind, opts, t), log = txDbg(kind, g, opts, t);
-  if (R){ txpAt('guard', R); R.kind = g.none ? 'none' : g.kind; R.level = g.none ? (g.enter ? 'fade only' : 'instant') : g.opts.plain ? 'plain' : g.opts.lite ? 'lite' : 'full'; R.why = g.why.join(', '); }
+  if (R){ txpAt('guard', R); R.kind = g.none ? 'none' : g.kind; R.level = g.none ? (g.enter ? 'fade only' : 'instant') : g.opts.plain ? 'plain' : g.opts.lite ? 'lite' : 'full'; R.why = g.why.join(', '); R.tier = vxTier(); }
   txLast = t;
-  // (a change of view that may change the toolbar: its parts where they show now, tbShift)
-  const tb = opts.tb ? tbShiftBegin() : null;
+  // (a change of view that may change the toolbar: its parts where they show now, tbShift;
+  // not for Instant, where nothing of the view moves)
+  const tb = opts.tb && g.tier !== 'instant' ? tbShiftBegin() : null;
   if (g.none){
     noTx();
-    txTimed(fn, opts, ms => { if (tb) tbShiftStart(tbShiftGo(tb)); if (g.enter) viewEnter(opts.enter); if (g.pr) txPairPlain(g.pr, ms); if (log) txDbgEnd(log, { redraw: ms }); })();
+    // (Fade's fade is the opacity alone, for every change: no zoom)
+    txTimed(fn, opts, ms => { if (tb) tbShiftStart(tbShiftGo(tb)); if (g.enter) viewEnter(g.tier ? undefined : opts.enter); if (g.pr) txPairPlain(g.pr, ms); if (g.tier === 'fade') vxRedraw(ms); if (log) txDbgEnd(log, { redraw: ms }); })();
     if (R) txpFrame(R, 'raf1', true);
     return;
   }
@@ -179,6 +183,8 @@ function txStart(kind, fn, from, opts){
   // cost the next change (back to Sessions) its morph)
   vt.ready.then(() => {
     shown();
+    // (the screen stood still from here to now: Morph's cost, for its step down, vxPause)
+    vxPause(performance.now() - svt0);
     const named = mxNamed.length;
     const ta = R ? txpAt('ready', R) : 0;
     if (R){ R.named = named; txpFrame(R, 'raf1'); }
@@ -201,6 +207,60 @@ function txStart(kind, fn, from, opts){
     if (!viewTx || !viewTx.vt) clear();
   });
 }
+// ---- View changes: Morph, Fade or Instant (Display options, display.vx) ----
+// The policy over everything below. Morph (the default): view transitions, with their
+// shared-element morphs and the guards' and pairs' levels under them (txGuards); the screen
+// stands still while the browser takes its two pictures. Fade: no pictures at all; the new
+// view is drawn in place and fades in, #main's opacity alone (viewEnter), the toolbar going
+// to its new height and parts (tbShift), the selection sliding on the compositor all the
+// while. Instant: drawn in place, nothing of the view moves (the selection may still slide).
+// Reduced motion makes every tier Instant. (In-place changes of the morph-only kinds, mx,
+// without a pair (a removal, Undo) take no fade, only their redraw; the details dialog, dlg,
+// opens and closes by its own transition.)
+// While the reader has chosen none, Morph steps down by itself on a device too slow for it:
+// to Fade once a morph's pause (startViewTransition to its new picture, ready: the screen
+// still throughout) is over VX_PAUSE[0] twice in a row, or over VX_PAUSE[1] once (but the
+// visit's first, drawn from cold); from Fade to Instant after two redraws in a row over
+// VX_REDRAW. The step is kept on this device for VX_KEEP (localStorage VX_KEY), so a slow
+// phone starts in Fade on its next visit; choosing a tier, or Reset, forgets it.
+const VX_TIERS = ['morph', 'fade', 'instant'], VX_KEY = 'aip2026-vx-auto';
+const VX_PAUSE = [180, 300], VX_REDRAW = 500, VX_KEEP = 7 * 864e5;
+let vxAuto = (() => {
+  try {
+    const a = JSON.parse(localStorage.getItem(VX_KEY) || 'null');
+    return a && (a.tier === 'fade' || a.tier === 'instant') && Date.now() - a.at < VX_KEEP && Date.now() >= a.at ? a : null;
+  } catch (e){ return null; }
+})();
+let vxRun = 0, vxRunMs = 0, vxSlowN = 0, vxN = 0;
+// (the tier chosen, or stepped to, or Morph: what the Display options show)
+const vxChosen = () => display.vx || (vxAuto ? vxAuto.tier : 'morph');
+const vxTier = () => motionReduced() ? 'instant' : vxChosen();
+function vxStep(tier, ms, why){
+  vxAuto = { tier, ms: Math.round(ms), why, at: Date.now() };
+  vxRun = vxSlowN = 0;
+  try { localStorage.setItem(VX_KEY, JSON.stringify(vxAuto)); } catch (e) {}
+  if (TX_DEBUG) console.log(`[tx] view changes step down to ${tier}: ${why} ${Math.round(ms)}ms`);
+}
+function vxForget(){
+  vxAuto = null;
+  vxRun = vxSlowN = 0;
+  try { localStorage.removeItem(VX_KEY); } catch (e) {}
+}
+// (a morph's pause, ms; each counts only while Morph is the page's own choice)
+function vxPause(ms){
+  if (display.vx || vxTier() !== 'morph') return;
+  const first = !vxN++;
+  vxRun = ms > VX_PAUSE[0] ? vxRun + 1 : 0;
+  vxRunMs = vxRun > 1 ? Math.max(vxRunMs, ms) : ms;
+  if (vxRun >= 2) vxStep('fade', vxRunMs, 'pause');
+  else if (!first && ms > VX_PAUSE[1]) vxStep('fade', ms, 'pause');
+}
+// (a fade's redraw, ms)
+function vxRedraw(ms){
+  if (display.vx || vxTier() !== 'fade') return;
+  vxSlowN = ms > VX_REDRAW ? vxSlowN + 1 : 0;
+  if (vxSlowN >= 2) vxStep('instant', ms, 'redraw');
+}
 // The guards, in one place: what a change gets (its kind, with no morph: opts.plain, or a
 // lighter one: opts.lite), or no snapshot at all (none; enter: the short fade instead),
 // and why.
@@ -219,6 +279,10 @@ function txStart(kind, fn, from, opts){
 function txGuards(kind, opts, t){
   const o = { ...opts }, why = [], v = {};
   let none = false, enter = false;
+  // (Fade and Instant: no snapshot; Fade fades the new view in, but for an in-place change
+  // of the morph-only kind and the details dialog)
+  const tier = vxTier();
+  if (tier !== 'morph') return { kind, opts: o, none: true, enter: tier === 'fade' && kind !== 'dlg' && (kind !== 'mx' || !!o.pair), tier, why: ['view changes: ' + tier], v };
   const plain = w => { why.push(w); o.plain = true; if (kind === 'mx') kind = 'xf'; };
   if (o.pair){
     const p = txPairRec(o), lv = txPairLevel(o, p);

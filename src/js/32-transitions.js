@@ -5,9 +5,11 @@
 // agenda removals); 'dlg' grows the details dialog out of a block or back into it.
 // On top of that, every session or talk on screen in both states moves and resizes from
 // its old place to its new one (mx*, below); fn may return the element the `from`
-// element turns into. Browsers without view transitions get a short fade. Nothing
-// animates when motion is reduced (system setting, unless Display options say Full, or
-// Reduce there). A click, key press or input while a change is pending applies it first
+// element turns into. Browsers without view transitions get a short fade. Display
+// options' View changes (vxTier, 38-tx.js) can make every change a fade without snapshots,
+// or instant; while none is chosen, a device too slow for the snapshots steps down to them
+// by itself. Nothing animates when motion is reduced (system setting, unless Display
+// options say Full, or Reduce there). A click, key press or input while a change is pending applies it first
 // and skips the animation, so the state is never stale. The button pressed for a change
 // (opts.press) shows its new state in the next frame, before any of that work.
 let viewTx = null;

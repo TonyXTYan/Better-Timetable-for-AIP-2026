@@ -1,5 +1,5 @@
 // ---------- display options ----------
-// Text size, font (System or Archivo), pop-up width, theme, colour (Quiet or Vivid), high-contrast text and reduced motion. Only choices that differ from
+// Text size, font (System or Archivo), pop-up width, theme, colour (Quiet or Vivid), high-contrast text, reduced motion, animation speed and view changes (vx: Morph, Fade or Instant, 38-tx.js). Only choices that differ from
 // the defaults are stored (localStorage 'aip2026-display'); the inline script in <head>
 // applies them before the first paint, and applyDisplay() keeps <html> and theme-color in step.
 const DISPLAY_KEY = 'aip2026-display';
@@ -10,7 +10,7 @@ const displayBtn = document.getElementById('displayBtn');
 let displayOpener = null;
 const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
-const DISPLAY_VALUES = { text:['sm','lg','xl'], font:['archivo'], theme:['light','dark'], contrast:['high'], colour:['vivid'], motion:['reduce','full'], speed:['fast','xslow'], popw:['narrow','full'] };
+const DISPLAY_VALUES = { text:['sm','lg','xl'], font:['archivo'], theme:['light','dark'], contrast:['high'], colour:['vivid'], motion:['reduce','full'], speed:['fast','xslow'], popw:['narrow','full'], vx:VX_TIERS };
 function readDisplay(){
   let d = {};
   try { d = JSON.parse(localStorage.getItem(DISPLAY_KEY) || '{}') || {}; } catch (e) { d = {}; }
@@ -40,6 +40,10 @@ function syncDisplayForm(){
   // (no speed to choose while nothing moves)
   document.getElementById('dsSpeedGroup').disabled = motionReduced();
   document.getElementById('dsSpeedNote').hidden = !motionReduced();
+  // (view changes: the tier chosen, or the one the page stepped down to, vxAuto; Morph stored
+  // means chosen, so the page no longer steps down)
+  displayDialog.querySelectorAll('input[name="dsVx"]').forEach(r => r.checked = r.value === vxChosen());
+  document.getElementById('dsVxNote').textContent = vxNote();
   document.getElementById('dsSystemNote').textContent = 'Now ' + (darkQuery.matches ? 'dark' : 'light');
   document.getElementById('dsContrast').setAttribute('aria-pressed', display.contrast === 'high');
   document.getElementById('dsMotion').setAttribute('aria-pressed', motionReduced());
@@ -47,6 +51,14 @@ function syncDisplayForm(){
   document.getElementById('dsMotionNote').textContent = display.motion
     ? 'Set here (your device setting is ' + (motionQuery.matches ? 'on' : 'off') + ')'
     : 'Follows your device setting (' + (motionQuery.matches ? 'on' : 'off') + ')';
+}
+// The line under View changes: reduced motion's, the page's own step down, or what it is for
+function vxNote(){
+  if (motionReduced()) return 'Reduce motion is on, so view changes are instant.';
+  const a = !display.vx && vxAuto;
+  if (a && a.tier === 'fade') return `This device paused for about ${a.ms}ms during a morph, so view changes fade on it, for a week. Choose Morph to keep morphs.`;
+  if (a) return `Redrawing a view took about ${a.ms}ms on this device, so view changes are instant on it, for a week. Choose Fade or Morph to keep them animated.`;
+  return 'For new views, days and layouts. Fade and Instant never pause the screen.';
 }
 // (a new rem: the calendars fit again at once, as a reload would)
 function refitCalendars(){
@@ -79,7 +91,9 @@ function setDisplay(key, value){
   // a new look fades in; the motion settings themselves apply at once, as does the pop-up
   // width (nothing on the page changes with it). Archivo loads
   // first, so the fade lands on it (never on a stand-in face) and the calendars measure it.
-  if (key === 'motion' || key === 'speed' || key === 'popw') go();
+  // (a view-changes tier chosen: the page's own step down is forgotten)
+  if (key === 'vx') vxForget();
+  if (key === 'motion' || key === 'speed' || key === 'popw' || key === 'vx') go();
   else if (key === 'font' && value) archivoReady().then(() => { if (display.font === value) displayFade(go); });
   else displayFade(go, key === 'text');
 }
@@ -134,6 +148,7 @@ displayDialog.addEventListener('change', e => {
   else if (e.target.name === 'dsColour') setDisplay('colour', e.target.value);
   else if (e.target.name === 'dsSpeed'){ setDisplay('speed', e.target.value); speedDemo(); }
   else if (e.target.name === 'dsPopw') setDisplay('popw', e.target.value);
+  else if (e.target.name === 'dsVx') setDisplay('vx', e.target.value);
 });
 lightDismiss(displayDialog, () => displayDialog.close());
 // ---------- GitHub issues (the footer's About) ----------
@@ -167,7 +182,7 @@ function issueDisplay(){
     'text ' + at('text', 'default'), 'font ' + at('font', 'system'), 'colour ' + at('colour', 'quiet'),
     'contrast ' + at('contrast', mq('(prefers-contrast: more)') ? 'system (more)' : 'standard'),
     'motion ' + at('motion', mq('(prefers-reduced-motion: reduce)') ? 'system (reduced)' : 'system'),
-    'speed ' + at('speed', 'default'), 'pop-up width ' + ({ narrow: 'narrower', full: 'full width' }[at('popw', '')] || 'wide (default)'),
+    'speed ' + at('speed', 'default'), 'view changes ' + vxChosen() + (display.vx ? '' : vxAuto ? ` (stepped down, ${vxAuto.ms}ms)` : ' (default)'), 'pop-up width ' + ({ narrow: 'narrower', full: 'full width' }[at('popw', '')] || 'wide (default)'),
   ].join(', ') + (mq('(forced-colors: active)') ? ', forced colours' : '');
 }
 function issueContext(kind){
@@ -192,7 +207,10 @@ for (const a of document.querySelectorAll('a[data-issue]')){
 
 displayDialog.addEventListener('click', e => {
   if (e.target === displayDialog) return;
-  if (e.target.closest('#dsContrast')) setDisplay('contrast', display.contrast === 'high' ? '' : 'high');
+  // (the tier the page chose for itself, chosen again: now the reader's, so it stays; a
+  // radio already checked sends no change)
+  if (e.target.name === 'dsVx' && !display.vx && e.target.checked && e.target.value === vxChosen()) setDisplay('vx', e.target.value);
+  else if (e.target.closest('#dsContrast')) setDisplay('contrast', display.contrast === 'high' ? '' : 'high');
   else if (e.target.closest('#dsMotion')){
     // Store an override only when it differs from the device setting.
     const want = !motionReduced();
@@ -202,6 +220,7 @@ displayDialog.addEventListener('click', e => {
     const hadText = !!display.text, hadFont = !!display.font;
     displayFade(() => {
       display = {};
+      vxForget();
       window.applyDisplay(display);
       saveDisplay();
       syncDisplayForm();

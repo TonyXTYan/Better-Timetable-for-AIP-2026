@@ -3738,6 +3738,15 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
       </div>
       <p class="dd-note" id="dsSpeedNote" hidden>Nothing moves while Reduce motion is on.</p>
     </fieldset>
+    <fieldset class="dd-group" id="dsVxGroup" aria-describedby="dsVxNote">
+      <legend>View changes</legend>
+      <div class="seg">
+        <label><input type="radio" name="dsVx" value="morph"><span>Morph<small>Default</small></span></label>
+        <label><input type="radio" name="dsVx" value="fade"><span>Fade<small>No pause</small></span></label>
+        <label><input type="radio" name="dsVx" value="instant"><span>Instant</span></label>
+      </div>
+      <p class="dd-note" id="dsVxNote">For new views, days and layouts.</p>
+    </fieldset>
     <div class="dd-preview" aria-hidden="true"><span class="badge" style="--c:var(--aip);--cbg:var(--aip-bg)">QST</span><span class="pv-title">Preview: silicon spin qubits at scale</span><span class="pv-meta">Tue 8 Dec, 10:30–12:30 AEDT, Room 2.01</span></div>
     <div class="dd-foot">
       <button type="button" class="linkish" id="dsReset">Reset display options</button>
@@ -3819,7 +3828,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
     </div>
     <div class="foot-tipcol">
       <h2>Tips</h2>
-      <p class="foot-display"><button type="button" class="display-btn" id="displayBtnFoot" aria-haspopup="dialog" aria-controls="displayDialog">Display options</button><span>Text size, font, light or dark theme, colour, contrast, motion and pop-up width. Also in the toolbar, as its sliders button.</span></p>
+      <p class="foot-display"><button type="button" class="display-btn" id="displayBtnFoot" aria-haspopup="dialog" aria-controls="displayDialog">Display options</button><span>Text size, font, light or dark theme, colour, contrast, motion, view changes and pop-up width. Also in the toolbar, as its sliders button.</span></p>
       <ul class="foot-tips" role="list">
         <li><svg class="ic" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="2" y="3.25" width="12" height="10.5" rx="2"/><path d="M2 6.75h12M5.25 1.75v3M10.75 1.75v3"/></svg><span><b>Day tabs</b> focus one day; <b>All week</b> shows the full program.</span></li>
         <li><svg class="ic" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="6.75" cy="6.75" r="4.75"/><path d="m10.25 10.25 4 4"/></svg><span><b>Search</b> matches <b>every word in any order</b>, ignoring accents (e.g. <i>dzurak silicon</i>). Put &ldquo;quotes&rdquo; around words for an exact phrase. Matches are highlighted.</span></li>
@@ -6711,9 +6720,11 @@ function renderBuilder(){
 // agenda removals); 'dlg' grows the details dialog out of a block or back into it.
 // On top of that, every session or talk on screen in both states moves and resizes from
 // its old place to its new one (mx*, below); fn may return the element the `from`
-// element turns into. Browsers without view transitions get a short fade. Nothing
-// animates when motion is reduced (system setting, unless Display options say Full, or
-// Reduce there). A click, key press or input while a change is pending applies it first
+// element turns into. Browsers without view transitions get a short fade. Display
+// options' View changes (vxTier, 38-tx.js) can make every change a fade without snapshots,
+// or instant; while none is chosen, a device too slow for the snapshots steps down to them
+// by itself. Nothing animates when motion is reduced (system setting, unless Display
+// options say Full, or Reduce there). A click, key press or input while a change is pending applies it first
 // and skips the animation, so the state is never stale. The button pressed for a change
 // (opts.press) shows its new state in the next frame, before any of that work.
 let viewTx = null;
@@ -8049,6 +8060,8 @@ const TX_SLIDE_FIRST = 250;
 function txSlideFirst(o, press){
   if (motionReduced() || !press.parentElement || !(press.parentElement.matches('.agenda-views') || (o.pair === 'day' && press.parentElement.matches('.daytabs')))) return 0;
   const t = performance.now(), p = o.pair ? txPairRec(o) : null, redraw = o.to !== undefined ? txGuess(o.to) : txAvg;
+  // (Fade and Instant take no snapshot: the wait is the redraw alone)
+  if (vxTier() !== 'morph') return redraw > TX_SLIDE_FIRST ? 200 * motionK() + 20 : 0;
   // (List <-> Calendar at its level 0 takes no snapshot: its wait is the redraw alone)
   if (p && o.pair === 'layout' && txPairLevel(o, p) === 0) return redraw > TX_SLIDE_FIRST ? 200 * motionK() + 20 : 0;
   // (with no wait of its own seen yet, never less than snapshots take on this device as
@@ -8095,13 +8108,15 @@ function txStart(kind, fn, from, opts){
   if (R) txpAt('go', R);
   if (motionReduced()){ if (R) R.kind = 'reduced'; txTimed(fn, opts)(); if (R) txpFrame(R, 'raf1', true); return; }
   const t = performance.now(), g = opts.still || txGuards(kind, opts, t), log = txDbg(kind, g, opts, t);
-  if (R){ txpAt('guard', R); R.kind = g.none ? 'none' : g.kind; R.level = g.none ? (g.enter ? 'fade only' : 'instant') : g.opts.plain ? 'plain' : g.opts.lite ? 'lite' : 'full'; R.why = g.why.join(', '); }
+  if (R){ txpAt('guard', R); R.kind = g.none ? 'none' : g.kind; R.level = g.none ? (g.enter ? 'fade only' : 'instant') : g.opts.plain ? 'plain' : g.opts.lite ? 'lite' : 'full'; R.why = g.why.join(', '); R.tier = vxTier(); }
   txLast = t;
-  // (a change of view that may change the toolbar: its parts where they show now, tbShift)
-  const tb = opts.tb ? tbShiftBegin() : null;
+  // (a change of view that may change the toolbar: its parts where they show now, tbShift;
+  // not for Instant, where nothing of the view moves)
+  const tb = opts.tb && g.tier !== 'instant' ? tbShiftBegin() : null;
   if (g.none){
     noTx();
-    txTimed(fn, opts, ms => { if (tb) tbShiftStart(tbShiftGo(tb)); if (g.enter) viewEnter(opts.enter); if (g.pr) txPairPlain(g.pr, ms); if (log) txDbgEnd(log, { redraw: ms }); })();
+    // (Fade's fade is the opacity alone, for every change: no zoom)
+    txTimed(fn, opts, ms => { if (tb) tbShiftStart(tbShiftGo(tb)); if (g.enter) viewEnter(g.tier ? undefined : opts.enter); if (g.pr) txPairPlain(g.pr, ms); if (g.tier === 'fade') vxRedraw(ms); if (log) txDbgEnd(log, { redraw: ms }); })();
     if (R) txpFrame(R, 'raf1', true);
     return;
   }
@@ -8178,6 +8193,8 @@ function txStart(kind, fn, from, opts){
   // cost the next change (back to Sessions) its morph)
   vt.ready.then(() => {
     shown();
+    // (the screen stood still from here to now: Morph's cost, for its step down, vxPause)
+    vxPause(performance.now() - svt0);
     const named = mxNamed.length;
     const ta = R ? txpAt('ready', R) : 0;
     if (R){ R.named = named; txpFrame(R, 'raf1'); }
@@ -8200,6 +8217,60 @@ function txStart(kind, fn, from, opts){
     if (!viewTx || !viewTx.vt) clear();
   });
 }
+// ---- View changes: Morph, Fade or Instant (Display options, display.vx) ----
+// The policy over everything below. Morph (the default): view transitions, with their
+// shared-element morphs and the guards' and pairs' levels under them (txGuards); the screen
+// stands still while the browser takes its two pictures. Fade: no pictures at all; the new
+// view is drawn in place and fades in, #main's opacity alone (viewEnter), the toolbar going
+// to its new height and parts (tbShift), the selection sliding on the compositor all the
+// while. Instant: drawn in place, nothing of the view moves (the selection may still slide).
+// Reduced motion makes every tier Instant. (In-place changes of the morph-only kinds, mx,
+// without a pair (a removal, Undo) take no fade, only their redraw; the details dialog, dlg,
+// opens and closes by its own transition.)
+// While the reader has chosen none, Morph steps down by itself on a device too slow for it:
+// to Fade once a morph's pause (startViewTransition to its new picture, ready: the screen
+// still throughout) is over VX_PAUSE[0] twice in a row, or over VX_PAUSE[1] once (but the
+// visit's first, drawn from cold); from Fade to Instant after two redraws in a row over
+// VX_REDRAW. The step is kept on this device for VX_KEEP (localStorage VX_KEY), so a slow
+// phone starts in Fade on its next visit; choosing a tier, or Reset, forgets it.
+const VX_TIERS = ['morph', 'fade', 'instant'], VX_KEY = 'aip2026-vx-auto';
+const VX_PAUSE = [180, 300], VX_REDRAW = 500, VX_KEEP = 7 * 864e5;
+let vxAuto = (() => {
+  try {
+    const a = JSON.parse(localStorage.getItem(VX_KEY) || 'null');
+    return a && (a.tier === 'fade' || a.tier === 'instant') && Date.now() - a.at < VX_KEEP && Date.now() >= a.at ? a : null;
+  } catch (e){ return null; }
+})();
+let vxRun = 0, vxRunMs = 0, vxSlowN = 0, vxN = 0;
+// (the tier chosen, or stepped to, or Morph: what the Display options show)
+const vxChosen = () => display.vx || (vxAuto ? vxAuto.tier : 'morph');
+const vxTier = () => motionReduced() ? 'instant' : vxChosen();
+function vxStep(tier, ms, why){
+  vxAuto = { tier, ms: Math.round(ms), why, at: Date.now() };
+  vxRun = vxSlowN = 0;
+  try { localStorage.setItem(VX_KEY, JSON.stringify(vxAuto)); } catch (e) {}
+  if (TX_DEBUG) console.log(`[tx] view changes step down to ${tier}: ${why} ${Math.round(ms)}ms`);
+}
+function vxForget(){
+  vxAuto = null;
+  vxRun = vxSlowN = 0;
+  try { localStorage.removeItem(VX_KEY); } catch (e) {}
+}
+// (a morph's pause, ms; each counts only while Morph is the page's own choice)
+function vxPause(ms){
+  if (display.vx || vxTier() !== 'morph') return;
+  const first = !vxN++;
+  vxRun = ms > VX_PAUSE[0] ? vxRun + 1 : 0;
+  vxRunMs = vxRun > 1 ? Math.max(vxRunMs, ms) : ms;
+  if (vxRun >= 2) vxStep('fade', vxRunMs, 'pause');
+  else if (!first && ms > VX_PAUSE[1]) vxStep('fade', ms, 'pause');
+}
+// (a fade's redraw, ms)
+function vxRedraw(ms){
+  if (display.vx || vxTier() !== 'fade') return;
+  vxSlowN = ms > VX_REDRAW ? vxSlowN + 1 : 0;
+  if (vxSlowN >= 2) vxStep('instant', ms, 'redraw');
+}
 // The guards, in one place: what a change gets (its kind, with no morph: opts.plain, or a
 // lighter one: opts.lite), or no snapshot at all (none; enter: the short fade instead),
 // and why.
@@ -8218,6 +8289,10 @@ function txStart(kind, fn, from, opts){
 function txGuards(kind, opts, t){
   const o = { ...opts }, why = [], v = {};
   let none = false, enter = false;
+  // (Fade and Instant: no snapshot; Fade fades the new view in, but for an in-place change
+  // of the morph-only kind and the details dialog)
+  const tier = vxTier();
+  if (tier !== 'morph') return { kind, opts: o, none: true, enter: tier === 'fade' && kind !== 'dlg' && (kind !== 'mx' || !!o.pair), tier, why: ['view changes: ' + tier], v };
   const plain = w => { why.push(w); o.plain = true; if (kind === 'mx') kind = 'xf'; };
   if (o.pair){
     const p = txPairRec(o), lv = txPairLevel(o, p);
@@ -10650,7 +10725,9 @@ function vtSlideTo(i, { focus = '', toTop = false, edge = false } = {}){
   vtPopHide();
   const oldWrap = main.querySelector('.vt-wrap.scroll'), oldLeft = oldWrap ? oldWrap.scrollLeft : 0;
   let ghost = null;
-  if (!motionReduced() && main.querySelector(':scope > .vt-day')){
+  // (no slide with reduced motion or Instant view changes, vxTier; Fade keeps it: it takes
+  // no snapshot)
+  if (vxTier() !== 'instant' && main.querySelector(':scope > .vt-day')){
     ghost = document.createElement('div');
     ghost.className = 'vt-ghost';
     ghost.setAttribute('aria-hidden', 'true');
@@ -13152,8 +13229,8 @@ window.addEventListener('resize', bdRelayout);
 // (reopening keeps it), and a new visit opens the usual pop-up. The dialog is named for the
 // change and the browser carries it from its old box to its new one, its old and new looks
 // cross-fading at their own size and clipped to the moving box (the shared-element rules,
-// class mx), the page behind staying as it is; with reduced motion the whole page only
-// fades, nothing moves.
+// class mx), the page behind staying as it is; with reduced motion, or Fade view changes
+// (vxTier), the whole page only fades, nothing moves; Instant view changes, at once.
 function bdFullSwitch(on){
   const d = buildDialog, b = bdEl('bdFull'), t = on ? 'Back to the pop-up size' : 'Fill the screen';
   let ran = false;
@@ -13166,8 +13243,8 @@ function bdFullSwitch(on){
     bdRelayout();
   };
   settleTransition();
-  if (!d.open || !document.startViewTransition){ go(); return; }
-  const root = document.documentElement, still = motionReduced();
+  if (!d.open || !document.startViewTransition || (vxTier() === 'instant' && !motionReduced())){ go(); return; }
+  const root = document.documentElement, still = motionReduced() || vxTier() !== 'morph';
   root.dataset.viewTx = still ? 'bdfade' : 'bdfull';
   if (!still){ d.style.viewTransitionName = 'bdlg'; d.style.viewTransitionClass = 'mx'; }
   const clear = () => { delete root.dataset.viewTx; d.style.viewTransitionName = ''; d.style.viewTransitionClass = ''; };
@@ -15045,7 +15122,7 @@ document.getElementById('sharedBanner').addEventListener('click', e => {
 });
 
 // ---------- display options ----------
-// Text size, font (System or Archivo), pop-up width, theme, colour (Quiet or Vivid), high-contrast text and reduced motion. Only choices that differ from
+// Text size, font (System or Archivo), pop-up width, theme, colour (Quiet or Vivid), high-contrast text, reduced motion, animation speed and view changes (vx: Morph, Fade or Instant, 38-tx.js). Only choices that differ from
 // the defaults are stored (localStorage 'aip2026-display'); the inline script in <head>
 // applies them before the first paint, and applyDisplay() keeps <html> and theme-color in step.
 const DISPLAY_KEY = 'aip2026-display';
@@ -15056,7 +15133,7 @@ const displayBtn = document.getElementById('displayBtn');
 let displayOpener = null;
 const motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
 const darkQuery = matchMedia('(prefers-color-scheme: dark)');
-const DISPLAY_VALUES = { text:['sm','lg','xl'], font:['archivo'], theme:['light','dark'], contrast:['high'], colour:['vivid'], motion:['reduce','full'], speed:['fast','xslow'], popw:['narrow','full'] };
+const DISPLAY_VALUES = { text:['sm','lg','xl'], font:['archivo'], theme:['light','dark'], contrast:['high'], colour:['vivid'], motion:['reduce','full'], speed:['fast','xslow'], popw:['narrow','full'], vx:VX_TIERS };
 function readDisplay(){
   let d = {};
   try { d = JSON.parse(localStorage.getItem(DISPLAY_KEY) || '{}') || {}; } catch (e) { d = {}; }
@@ -15086,6 +15163,10 @@ function syncDisplayForm(){
   // (no speed to choose while nothing moves)
   document.getElementById('dsSpeedGroup').disabled = motionReduced();
   document.getElementById('dsSpeedNote').hidden = !motionReduced();
+  // (view changes: the tier chosen, or the one the page stepped down to, vxAuto; Morph stored
+  // means chosen, so the page no longer steps down)
+  displayDialog.querySelectorAll('input[name="dsVx"]').forEach(r => r.checked = r.value === vxChosen());
+  document.getElementById('dsVxNote').textContent = vxNote();
   document.getElementById('dsSystemNote').textContent = 'Now ' + (darkQuery.matches ? 'dark' : 'light');
   document.getElementById('dsContrast').setAttribute('aria-pressed', display.contrast === 'high');
   document.getElementById('dsMotion').setAttribute('aria-pressed', motionReduced());
@@ -15093,6 +15174,14 @@ function syncDisplayForm(){
   document.getElementById('dsMotionNote').textContent = display.motion
     ? 'Set here (your device setting is ' + (motionQuery.matches ? 'on' : 'off') + ')'
     : 'Follows your device setting (' + (motionQuery.matches ? 'on' : 'off') + ')';
+}
+// The line under View changes: reduced motion's, the page's own step down, or what it is for
+function vxNote(){
+  if (motionReduced()) return 'Reduce motion is on, so view changes are instant.';
+  const a = !display.vx && vxAuto;
+  if (a && a.tier === 'fade') return `This device paused for about ${a.ms}ms during a morph, so view changes fade on it, for a week. Choose Morph to keep morphs.`;
+  if (a) return `Redrawing a view took about ${a.ms}ms on this device, so view changes are instant on it, for a week. Choose Fade or Morph to keep them animated.`;
+  return 'For new views, days and layouts. Fade and Instant never pause the screen.';
 }
 // (a new rem: the calendars fit again at once, as a reload would)
 function refitCalendars(){
@@ -15125,7 +15214,9 @@ function setDisplay(key, value){
   // a new look fades in; the motion settings themselves apply at once, as does the pop-up
   // width (nothing on the page changes with it). Archivo loads
   // first, so the fade lands on it (never on a stand-in face) and the calendars measure it.
-  if (key === 'motion' || key === 'speed' || key === 'popw') go();
+  // (a view-changes tier chosen: the page's own step down is forgotten)
+  if (key === 'vx') vxForget();
+  if (key === 'motion' || key === 'speed' || key === 'popw' || key === 'vx') go();
   else if (key === 'font' && value) archivoReady().then(() => { if (display.font === value) displayFade(go); });
   else displayFade(go, key === 'text');
 }
@@ -15180,6 +15271,7 @@ displayDialog.addEventListener('change', e => {
   else if (e.target.name === 'dsColour') setDisplay('colour', e.target.value);
   else if (e.target.name === 'dsSpeed'){ setDisplay('speed', e.target.value); speedDemo(); }
   else if (e.target.name === 'dsPopw') setDisplay('popw', e.target.value);
+  else if (e.target.name === 'dsVx') setDisplay('vx', e.target.value);
 });
 lightDismiss(displayDialog, () => displayDialog.close());
 // ---------- GitHub issues (the footer's About) ----------
@@ -15213,7 +15305,7 @@ function issueDisplay(){
     'text ' + at('text', 'default'), 'font ' + at('font', 'system'), 'colour ' + at('colour', 'quiet'),
     'contrast ' + at('contrast', mq('(prefers-contrast: more)') ? 'system (more)' : 'standard'),
     'motion ' + at('motion', mq('(prefers-reduced-motion: reduce)') ? 'system (reduced)' : 'system'),
-    'speed ' + at('speed', 'default'), 'pop-up width ' + ({ narrow: 'narrower', full: 'full width' }[at('popw', '')] || 'wide (default)'),
+    'speed ' + at('speed', 'default'), 'view changes ' + vxChosen() + (display.vx ? '' : vxAuto ? ` (stepped down, ${vxAuto.ms}ms)` : ' (default)'), 'pop-up width ' + ({ narrow: 'narrower', full: 'full width' }[at('popw', '')] || 'wide (default)'),
   ].join(', ') + (mq('(forced-colors: active)') ? ', forced colours' : '');
 }
 function issueContext(kind){
@@ -15238,7 +15330,10 @@ for (const a of document.querySelectorAll('a[data-issue]')){
 
 displayDialog.addEventListener('click', e => {
   if (e.target === displayDialog) return;
-  if (e.target.closest('#dsContrast')) setDisplay('contrast', display.contrast === 'high' ? '' : 'high');
+  // (the tier the page chose for itself, chosen again: now the reader's, so it stays; a
+  // radio already checked sends no change)
+  if (e.target.name === 'dsVx' && !display.vx && e.target.checked && e.target.value === vxChosen()) setDisplay('vx', e.target.value);
+  else if (e.target.closest('#dsContrast')) setDisplay('contrast', display.contrast === 'high' ? '' : 'high');
   else if (e.target.closest('#dsMotion')){
     // Store an override only when it differs from the device setting.
     const want = !motionReduced();
@@ -15248,6 +15343,7 @@ displayDialog.addEventListener('click', e => {
     const hadText = !!display.text, hadFont = !!display.font;
     displayFade(() => {
       display = {};
+      vxForget();
       window.applyDisplay(display);
       saveDisplay();
       syncDisplayForm();

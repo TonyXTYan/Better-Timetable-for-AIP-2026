@@ -320,7 +320,9 @@ function vtSlideTo(i, { focus = '', toTop = false, edge = false } = {}){
   vtPopHide();
   const oldWrap = main.querySelector('.vt-wrap.scroll'), oldLeft = oldWrap ? oldWrap.scrollLeft : 0;
   let ghost = null;
-  if (!motionReduced() && main.querySelector(':scope > .vt-day')){
+  // (no slide with reduced motion or Instant view changes, vxTier; Fade keeps it: it takes
+  // no snapshot)
+  if (vxTier() !== 'instant' && main.querySelector(':scope > .vt-day')){
     ghost = document.createElement('div');
     ghost.className = 'vt-ghost';
     ghost.setAttribute('aria-hidden', 'true');
