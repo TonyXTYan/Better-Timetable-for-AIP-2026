@@ -86,6 +86,9 @@ header of `src/js/32-transitions.js`. The harness is in `tools/perf/`:
     python3 tools/perf/pillcont.py ...  # pill continuity from --cast screencasts (see its header)
     node tools/perf/jitter.js [--group daytabs|scope|layout|level|orient] --dev d1280|p390 --view cal|list --vx morph|fade|instant
                                         # a switch's highlight frame by frame (width wobble, reversals); reads with jitter.py
+    node tools/perf/endjump.js [--dev d1280|p390] [--cases day-mid,week-mid] [--max 1] [--v 1]
+                                        # a morph's end against the page it leaves: each named item at ready, at finished
+                                        # and two frames on; exit 1 on a jump over --max px (about 1 minute per device)
 
 Medians drift by 5-10% at 4x between sessions. Compare against a base page measured in the same
 session, interleaved (ABBA) where it matters, not against the stored tables. `$S` in the notes
