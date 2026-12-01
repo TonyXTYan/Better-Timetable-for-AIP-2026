@@ -32,7 +32,7 @@ document.getElementById('scheduleLayout').addEventListener('click', e => {
   };
   withTransition('lay', () => {
     layPrep(a, to);
-    showView(to, state.scope);
+    showView(to, state.scope, true);
     // (the toolbar takes the calendar's switches, or leaves them: the heads stuck under it
     // go under its new edge now, before the item is placed and the new view measured, not
     // once the browser reports its new size)
@@ -314,7 +314,7 @@ document.getElementById('scheduleScope').addEventListener('click', e => {
   withTransition(cal || list ? 'fade' : kind, () => {
   if (cal){ scopeGo(to); return; }
   if (to === 'agenda') agendaLandOnSaved();
-  showView(state.layout, to);
+  showView(state.layout, to, list);
   if (list){ syncToolbarHeight(); return layLand(a, 'scope'); }
   // scrolled deep into the other view: start this one at its top, under the toolbar
   if (window.scrollY > programTop()) scrollToProgramTop();

@@ -16,6 +16,8 @@ function syncToolbarHeight(){
   const px = Math.round(stickyWrap.getBoundingClientRect().height), root = document.documentElement.style;
   if (!TB.on && !stickyWrap.classList.contains('tb-anim') && TB.fullCss !== px){ TB.fullCss = px; root.setProperty('--toolbar-full', px + 'px'); }
   TB.h = px;
+  // (the bar whole, as this view has it: kept for the next change to it, tbPredict)
+  if (!TB.on && !stickyWrap.classList.contains('tb-anim')) TB.hBy.set(tbViewKey(), px);
   // (the height a fold has just ended at waits for tbRootSync; any other change is now)
   if (px === TB.foldPx) return;
   TB.foldPx = -1;
@@ -26,6 +28,31 @@ function tbRootSync(){
   TB.sync = false;
   if (TB.rootH !== TB.h){ TB.rootH = TB.h; document.documentElement.style.setProperty('--toolbar-h', TB.h + 'px'); }
   if (TB.lv.length){ for (const el of TB.lv){ el.style.removeProperty('--toolbar-h'); if (el._tbTop) el.style.top = ''; el._tbE = el._tbTop = undefined; } TB.lv = []; }
+}
+// A change of view that changes the bar (List <-> Calendar: it takes or leaves the
+// calendar's switches; Full program <-> My agenda in the list) set the root's new height
+// after the new view was drawn (syncToolbarHeight, from its click), and so had every
+// element restyled twice: once for the new view, at its first measure, and once more for
+// the root's new value, at the next (layLand's first rect). The height the bar had when
+// last measured in the view it goes to (by what decides its parts: layout, scope, orient,
+// level, the week or a day, a search or a group in force, the text size and font; the
+// width only through the resize that forgets them all) is set on the root here, after
+// showView has hidden and shown its parts and before the new view is drawn, so the one
+// restyle covers both. syncToolbarHeight still measures it after, as before, and sets it
+// again only if this was wrong (a first visit, a bar that wraps otherwise), so the page
+// ends as it did. Only from a bar at rest (not folded, folding, moving with a change, or
+// owing a sync), and only by a caller that syncs right after (showView's tb), so a wrong
+// guess never stands.
+const tbViewKey = () => { const de = document.documentElement.dataset; return [state.layout, state.scope, state.orient, state.programTalks ? 1 : 0, state.day === 'all' ? 'w' : 'd', state[searchKey()] ? 'q' : '', state.group || '', de.text || '', de.font || ''].join('|'); };
+window.addEventListener('resize', () => TB.hBy.clear(), true);
+function tbPredict(){
+  if (TB.anim || TB.shift || TB.on || TB.sync || TB.lv.length || TB.foldPx !== -1 || TB.rootH !== TB.h || TB.fullCss !== TB.h || stickyWrap.classList.contains('tb-anim')) return;
+  const px = TB.hBy.get(tbViewKey());
+  if (px === undefined || px === TB.rootH) return;
+  const root = document.documentElement.style;
+  TB.rootH = TB.fullCss = px;
+  root.setProperty('--toolbar-h', px + 'px');
+  root.setProperty('--toolbar-full', px + 'px');
 }
 // the bar's edge in px, as --toolbar-h has it (for scripts that place things under it)
 const tbEdge = () => TB.h;
@@ -38,7 +65,7 @@ const tbEdge = () => TB.h;
 // (tbCompact: the fold and unfold move a clip, not the height, and the heads stuck under
 // the bar move with its edge)
 const TB = { on: false, full: 0, fullPx: 0, last: window.scrollY, acc: 0, raf: 0, input: -1e9, drag: false, anim: null,
-  h: 0, rootH: -1, fullCss: -1, foldPx: -1, sync: false, lv: [], slim: 0, slimKey: '', fullKey: '', flipT: -1e9, later: 0, out: [], shift: null };
+  h: 0, rootH: -1, fullCss: -1, foldPx: -1, sync: false, lv: [], slim: 0, slimKey: '', fullKey: '', flipT: -1e9, later: 0, out: [], shift: null, hBy: new Map() };
 for (const t of ['keydown', 'focusin', 'click']) window.addEventListener(t, tbRootSync, { capture: true, passive: true });
 // (a touch on the page starts a scroll as often as a tap: a tap's click brings it)
 window.addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') tbRootSync(); }, { capture: true, passive: true });
