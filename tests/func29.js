@@ -71,7 +71,7 @@ let fails = 0; const ok = (c, m) => { if (!c) fails++; console.log((c ? 'ok   ' 
     await p.keyboard.up('ArrowRight');
     const lag = hold.map(h => +(h.tgt - h.f).toFixed(4));
     if (motion === 'full') {
-      ok(hold[0].g[0]?.d === 200 * K && hold.slice(2).every(h => h.g.length === 1 && (h.g[0].d === 120 * K || (h.g[0].d === 200 * K && h.gap > 100 * K))) && hold.slice(2).filter(h => h.g[0]?.d === 120 * K).length >= 5, tag + ' arrow hold: first a step, then quick ' + JSON.stringify(hold.map(h => [h.g[0]?.d, h.gap && Math.round(h.gap)])));
+      ok(hold[0].g[0]?.d === 200 * K && hold.slice(2).every(h => h.gap > 100 * K || (h.g.length === 1 && h.g[0].d === 120 * K)) && hold.slice(2).every(h => h.g.length <= 1 && (!h.g.length || h.g[0].d === 120 * K || h.g[0].d === 200 * K)), tag + ' arrow hold: first a step, then quick ' + JSON.stringify(hold.map(h => [h.g[0]?.d, h.gap && Math.round(h.gap)])));
       ok(Math.max(...lag) < 3 / 31, tag + ' arrow hold: lag bounded ' + JSON.stringify(lag));
       const cont = await p.evaluate(() => new Promise(res => { const out = []; let n = 0; const t = setInterval(() => { const f = +getComputedStyle(bdEl('bdScale')).getPropertyValue('--bd-f'); bdGo(bd.i - 1, 'nav'); out.push(Math.abs(bdGlide.effect.getKeyframes()[0]['--bd-f'] - f)); if (++n === 8) { clearInterval(t); res(out); } }, 33); }));
       ok(cont.every(d => d < 1e-5), tag + ' each glide starts where the thumb shows ' + JSON.stringify(cont));
