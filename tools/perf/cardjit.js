@@ -89,7 +89,8 @@ const DAY = arg('day', '2026-12-08');
         if (spec) for (const g of document.querySelectorAll('.flip-layer .flip-items :is(' + SEL + ')')){
           if (g.parentElement.closest(SEL)) continue;
           const r = g.getBoundingClientRect();
-          if (r.width >= 2) fr.it['g' + key(g)] = [r.left, r.top, r.width, r.height];
+          // (a surface's new look, data-flip-new, is a ghost of its own: n<key>)
+          if (r.width >= 2) fr.it[(g.dataset.flipNew ? 'n' : 'g') + key(g)] = [r.left, r.top, r.width, r.height];
         }
         window.__cj.push(fr);
         if (performance.now() - t0 < 1000 * cpu + hold) requestAnimationFrame(tick);

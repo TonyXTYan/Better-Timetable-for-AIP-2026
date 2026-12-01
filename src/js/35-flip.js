@@ -294,7 +294,9 @@ function flipMiniMorph(o, L, live, ms){
 // in the layer before it is on the page, then animated with the rest (plan).
 const FLIP_SURF = () => Infinity;
 let flipLookCache = null;
-function flipSurface(c, g, L, live, MS){
+// (st, ?d22=1: a ghost that set off at the press takes its surface on where it has got to,
+// st.P, over the time left, st.dur, on a curve starting at its speed, st.ease: d22Retime)
+function flipSurface(c, g, L, live, MS, st = null){
   const o = c.o.r, n = c.n.r, dx = n.left - o.left, dy = n.top - o.top, px = v => v.toFixed(2) + 'px';
   const gs = g.style, ck = c.n.el.className + '|' + (c.n.el.getAttribute('style') || '');
   let nl = flipLookCache && flipLookCache.get(ck);
@@ -321,13 +323,13 @@ function flipSurface(c, g, L, live, MS){
   w.append(box, edge);
   L.its.prepend(w);
   return () => {
-    const opt = { duration: MS, easing: FLIP_EASE, fill: 'forwards' }, lin = { duration: MS, easing: 'linear', fill: 'forwards' };
-    const sx = n.width / (o.width || 1), sy = n.height / (o.height || 1);
-    live.push(box.animate([{ transform: 'translate(0px, 0px) scale(1, 1)' }, { transform: `translate(${px(dx)}, ${px(dy)}) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})` }], opt));
-    live.push(edge.animate([{ transform: 'translate(0px, 0px) scale(1, 1)' }, { transform: `translate(${px(dx)}, ${px(dy)}) scale(1, ${sy.toFixed(4)})` }], opt));
+    const D = st ? st.dur : MS, opt = { duration: D, easing: st ? st.ease : FLIP_EASE, fill: 'forwards' }, lin = { duration: D, easing: 'linear', fill: 'forwards' };
+    const sx = n.width / (o.width || 1), sy = n.height / (o.height || 1), [p0, p1] = st ? st.P : [0, 0];
+    live.push(box.animate([{ transform: `translate(${px(p0)}, ${px(p1)}) scale(1, 1)` }, { transform: `translate(${px(dx)}, ${px(dy)}) scale(${sx.toFixed(4)}, ${sy.toFixed(4)})` }], opt));
+    live.push(edge.animate([{ transform: `translate(${px(p0)}, ${px(p1)}) scale(1, 1)` }, { transform: `translate(${px(dx)}, ${px(dy)}) scale(1, ${sy.toFixed(4)})` }], opt));
     // (the text, each look where its ghost is (in its copied ancestors, for its rules), moved)
-    live.push(g.animate([{ translate: '0px 0px' }, { translate: `${px(dx)} ${px(dy)}` }], opt));
-    live.push(ng.animate([{ translate: `${px(-dx)} ${px(-dy)}` }, { translate: '0px 0px' }], opt));
+    live.push(g.animate([{ translate: `${px(p0)} ${px(p1)}` }, { translate: `${px(dx)} ${px(dy)}` }], opt));
+    live.push(ng.animate([{ translate: `${px(p0 - dx)} ${px(p1 - dy)}` }, { translate: '0px 0px' }], opt));
     const fadeIn = (x, a, b) => live.push(x.animate([{ opacity: 0 }, { opacity: 0, offset: a }, { opacity: 1, offset: b }, { opacity: 1 }], lin));
     // (the two texts overlap: the old 1 -> 0 over 0-55%, the new 0 -> 1 over 30-80%; their
     // sum never under 0.45 (at 30%), so every card reads all the way)
@@ -337,7 +339,7 @@ function flipSurface(c, g, L, live, MS){
     const shrink = n.height < o.height * .6 || n.width < o.width * .6;
     fadeIn(f1, .25, .65); fadeIn(e1, .25, .65); fadeIn(ng, shrink ? .2 : .3, shrink ? .65 : .8);
     live.push(g.animate([{ opacity: 1 }, { opacity: 0, offset: shrink ? .4 : .55 }, { opacity: 0 }], lin));
-    live.push(c.n.el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: MS, fill: 'none' }));
+    live.push(c.n.el.animate([{ opacity: 0 }, { opacity: 0 }], { duration: D, fill: 'none' }));
   };
 }
 // (how much an item's shape changes: the larger ratio of its widths or of its heights, as
@@ -364,7 +366,7 @@ function flipGhosts(old, cap){
 // scroll, the viewport, the kind of scan, and within 3s; else the click scans as before.
 let flipPrepd = null, flipDirty = true, flipMO = null;
 function flipPrepare(marks){
-  if (flipCur || !flipOn() || vxTier() !== 'morph') return;
+  if (flipCur || !flipOn() || vxTier() !== 'morph' || (D22_ON && D22.spec)) return;
   if (!flipMO){
     flipMO = new MutationObserver(() => { flipDirty = true; });
     flipMO.observe(document.getElementById('main'), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
@@ -380,7 +382,8 @@ function flipPrepare(marks){
 function flipTakePrep(marks){
   const p = flipPrepd;
   flipPrepd = null;
-  if (!p || flipDirty || p.marks !== marks || p.y !== scrollY || p.x !== scrollX || p.w !== innerWidth || p.h !== innerHeight || performance.now() - p.at > 3000) return null;
+  // (one made at idle (?d22=1, d22Run) holds while nothing has changed, however old)
+  if (!p || flipDirty || p.marks !== marks || p.y !== scrollY || p.x !== scrollX || p.w !== innerWidth || p.h !== innerHeight || (!p.idle && performance.now() - p.at > 3000)) return null;
   return p;
 }
 // (which presses: the switches the engine takes, and the scan each would make)
@@ -605,7 +608,15 @@ function flipStart(kind, fn, opts, R, tb){
       for (const c of moves){
         if (left <= 0){ held = true; pair.delete(c.key); continue; }
         left--;
-        if (sp && sp.anims.has(c.key)){ const s = sp.anims.get(c.key); plan.push(() => d22Retarget(c, s, live, k, FADE)); pairs++; continue; }
+        // (?d22=1: one set off at the press goes on from where it is, as a surface where this
+        // change has them, or cross-fades: d22Retime)
+        if (sp && sp.anims.has(c.key)){
+          const s = sp.anims.get(c.key), st = d22Retime(c, s, k);
+          if (st.fade) plan.push(() => d22Fade(c, s, live, k));
+          else if (surfOk && c.o.kind === 'item'){ plan.push(flipSurface(c, s.g, L, live, MS, st)); D22.stat.rt.surf = (D22.stat.rt.surf || 0) + 1; }
+          else plan.push(() => d22Move(c, s, st, live, FADE));
+          pairs++; continue;
+        }
         const { n, dx, dy } = c, cw = n.r.width - c.o.r.width, ch = n.r.height - c.o.r.height;
         if (Math.abs(dx) < .5 && Math.abs(dy) < .5 && Math.abs(cw) < .5 && Math.abs(ch) < .5){ pair.delete(c.key); continue; }
         // (an item in a scroller (a Horizontal day's canvas) coming from outside the part of

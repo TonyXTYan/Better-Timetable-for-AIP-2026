@@ -25,7 +25,7 @@ document.getElementById('scheduleLayout').addEventListener('click', e => {
   let a = null;
   const pre = o => {
     const t1 = TXP ? performance.now() : 0;
-    a = u ? u.a && { ...u.a, again: true } : layAnchor();
+    a = u ? u.a && { ...u.a, again: true } : (D22_ON && d22AnchorTake()) || layAnchor();
     if (TXP && txpLive(txpCur)) txpCur.d.anchor = performance.now() - t1;   // (?txprof=1: the old view's place, measured)
     if (rec) rec.a = a;
     o.at = a && { date: DATA.days[a.day].date, min: a.min };

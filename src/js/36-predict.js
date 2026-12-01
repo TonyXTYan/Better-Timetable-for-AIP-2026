@@ -278,6 +278,17 @@ function d22Run(dl){
     d22Soon();
     return;
   }
+  // (all predicted: the old view's scan and ghosts made ready too, for the likeliest
+  // press (List <-> Calendar's), so its own frame only sets them off (flipTakePrep keeps
+  // them while nothing changes))
+  if (flipOn() && (!flipPrepd || flipDirty || flipPrepd.y !== scrollY) && (!dl || dl.didTimeout || dl.timeRemaining() > 6)){
+    flipPrepare(true);
+    if (flipPrepd){
+      flipPrepd.idle = true;
+      D22.stat.idlePrep = (D22.stat.idlePrep || 0) + 1;
+      if (state.scope !== 'participants') D22.idleAnchor = { a: layAnchor(), y: scrollY, x: scrollX, gen: viewGen };
+    }
+  }
 }
 // (once the whole script has run: the toolbar and the calendar's parts are defined below)
 if (D22_ON) queueMicrotask(() => {
@@ -345,21 +356,32 @@ function d22View(p, key, top0, left0, hz){
 }
 const d22SpecKind = (kind, o) => !!o.to && (kind === 'lay' || o.pair === 'orient' || o.pair === 'level');
 function d22SpecEnd(){
+  d22RevDone();
   const sp = D22.spec;
   if (!sp) return;
   D22.spec = null;
+  if (sp.off) sp.off();
   for (const s of sp.anims.values()) s.a.cancel();
   sp.mainA.cancel();
   sp.G.L.root.remove();
 }
-function d22SpecStart(kind, o){
+// (early: started at the press's pointerdown, or Space's keydown, stage 3: the click, if it
+// comes, takes it on (d22SpecStart from txPending); else it is reversed, d22Reverse)
+function d22SpecStart(kind, o, early = false){
+  const cur = D22.spec;
+  if (!early && cur && cur.early){
+    // (the click on the switch it was started for: it goes on; the place is read now, as
+    // the press reads it, and only differs from the one predicted if the page changed)
+    if (cur.kind === kind && JSON.stringify(cur.to) === JSON.stringify(o.to)){ txPre(o); d22Commit(cur); return; }
+    d22Reverse(true);
+  }
   d22SpecEnd();
   const no = why => { D22.stat.why = why; D22.stat['spec-' + why] = (D22.stat['spec-' + why] || 0) + 1; };
   if (!D22_ON || motionReduced() || flipCur || !d22SpecKind(kind, o)) return no(flipCur ? 'busy' : 'off');
   const p = d22Get(o.to);
   if (!p) return no('no prediction');
   const t0 = performance.now();
-  txPre(o);   // (the reader's place, read now, once: the redraw's own read finds it done)
+  if (!early) txPre(o);   // (the reader's place, read now, once: the redraw's own read finds it done)
   const v = { ...state, ...o.to }, ag = document.getElementById('agenda').getBoundingClientRect();
   let top0 = ag.top, hz;
   const hzKey0 = v.layout === 'calendar' && v.orient === 'h' && v.day !== 'all' && DATA.days[v.day] ? (v.scope === 'agenda' ? 'a:' : '') + DATA.days[v.day].date : null;
@@ -391,40 +413,158 @@ function d22SpecStart(kind, o){
   const main = document.getElementById('main');
   const mainA = main.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MS * .25, easing: 'linear', fill: 'forwards' });
   if (!G.L.root.isConnected) document.body.append(G.L.root);
-  D22.spec = { kind, old, G, anims, mainA, MS, marks, t0, ms: performance.now() - t0 };
+  D22.spec = { kind, to: o.to, old, G, anims, mainA, MS, marks, t0, early, ms: performance.now() - t0 };
   D22.stat.why = '';
   D22.stat.specLast = { ghosts: G.ghosts.size, moving: anims.size, prep: !!prep, ms: +(performance.now() - t0).toFixed(1) };
   D22.stat.specs = (D22.stat.specs || 0) + 1;
 }
 // The change drawn, a ghost that set off at the press goes on to its item's real place: c
 // is flipStart's pair (o: old, n: new, dx/dy: old - new), s its start (d22SpecStart).
-function d22Retarget(c, s, live, k, FADE){
-  const n = c.n, T = [-c.dx, -c.dy], dur = s.a.effect.getTiming().duration, ct = Math.min(dur, +s.a.currentTime || 0);
+// d22Retime: from where it is (P) and its speed there, the rest of its way: over the time
+// left (at least 120ms), on a curve whose first slope is that speed along the new way; or,
+// with its real place behind its motion on either axis, {fade} (it never turns back). Its
+// press-time move is written down and ended here.
+function d22Retime(c, s, k){
+  const T = [-c.dx, -c.dy], dur = s.a.effect.getTiming().duration, ct = Math.min(dur, +s.a.currentTime || 0);
   const [e, de] = D22_EASE(ct / dur);
   const P = [s.dx * e, s.dy * e], V = [s.dx * de / dur, s.dy * de / dur], D = [T[0] - P[0], T[1] - P[1]];
-  const px = x => x.toFixed(1) + 'px', ins = (r, b) => `inset(0px ${px(Math.max(0, r))} ${px(Math.max(0, b))} 0px)`, NO = 'inset(0px 0px 0px 0px)';
   const st = D22.stat.rt = D22.stat.rt || { n: 0, fade: 0, err: [] };
   st.n++;
   st.err.push(+Math.hypot(T[0] - s.dx, T[1] - s.dy).toFixed(1));
   if (st.err.length > 200) st.err.shift();
-  // (its real place behind it on either axis: no turn; its look fades where it goes, the
-  // item fades in at its place)
-  if ((V[0] * D[0] < 0 && Math.abs(D[0]) > 1) || (V[1] * D[1] < 0 && Math.abs(D[1]) > 1)){
-    st.fade++;
-    live.push(s.g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150 * k, easing: 'linear', fill: 'forwards' }));
-    live.push(n.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 * k, easing: 'linear' }));
-    return;
-  }
+  if ((V[0] * D[0] < 0 && Math.abs(D[0]) > 1) || (V[1] * D[1] < 0 && Math.abs(D[1]) > 1)){ st.fade++; return { fade: true }; }
   try { s.a.commitStyles(); } catch (e) {}
   s.a.cancel();
   const dd = D[0] * D[0] + D[1] * D[1], Dur = Math.max(dur - ct, 120 * k);
-  // (the speed it has, along its new way, as the new curve's first slope)
   const sl = dd < .25 ? 0 : Math.max(0, (V[0] * D[0] + V[1] * D[1]) / dd * Dur);
-  const x1 = sl * .42 > 1 ? 1 / sl : .42, ease = `cubic-bezier(${x1.toFixed(4)},${(sl * x1).toFixed(4)},.2,1)`;
+  const x1 = sl * .42 > 1 ? 1 / sl : .42;
+  return { P, T, dur: Dur, ease: `cubic-bezier(${x1.toFixed(4)},${(sl * x1).toFixed(4)},.2,1)` };
+}
+// (its look fades where it is going; the item fades in at its place)
+function d22Fade(c, s, live, k){
+  live.push(s.g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150 * k, easing: 'linear', fill: 'forwards' }));
+  live.push(c.n.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 * k, easing: 'linear' }));
+}
+// (no surface: the ghost goes on, clipped to the new size, fading; the item rides with it)
+function d22Move(c, s, r, live, FADE){
+  const n = c.n, { P, T } = r, px = x => x.toFixed(1) + 'px', ins = (a, b) => `inset(0px ${px(Math.max(0, a))} ${px(Math.max(0, b))} 0px)`, NO = 'inset(0px 0px 0px 0px)';
+  const o = { duration: r.dur, easing: r.ease };
   const cw = n.r.width - c.o.r.width, ch = n.r.height - c.o.r.height, sz = Math.abs(cw) >= 1 || Math.abs(ch) >= 1;
   live.push(s.g.animate(sz ? [{ translate: `${px(P[0])} ${px(P[1])}`, clipPath: NO }, { translate: `${px(T[0])} ${px(T[1])}`, clipPath: ins(-cw, -ch) }]
-    : [{ translate: `${px(P[0])} ${px(P[1])}` }, { translate: `${px(T[0])} ${px(T[1])}` }], { duration: Dur, easing: ease, fill: 'forwards' }));
+    : [{ translate: `${px(P[0])} ${px(P[1])}` }, { translate: `${px(T[0])} ${px(T[1])}` }], { ...o, fill: 'forwards' }));
   live.push(s.g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, easing: 'linear', fill: 'forwards' }));
   live.push(n.el.animate(sz ? [{ translate: `${px(P[0] - T[0])} ${px(P[1] - T[1])}`, clipPath: ins(cw, ch) }, { translate: '0px 0px', clipPath: NO }]
-    : [{ translate: `${px(P[0] - T[0])} ${px(P[1] - T[1])}` }, { translate: '0px 0px' }], { duration: Dur, easing: ease }));
+    : [{ translate: `${px(P[0] - T[0])} ${px(P[1] - T[1])}` }, { translate: '0px 0px' }], o));
 }
+
+// ---- Stage 3: the motion starts at the press's pointerdown (a mouse or a pen) or Space's
+// keydown, before the click; the click takes it on (d22SpecStart), and anything else
+// reverses it: the pointer released off the switch or cancelled, no click 250ms after the
+// release, a key, a wheel or a scroll, a resize, the window left or hidden, #main changed,
+// or a hold of 3s. Only the motion is early: aria-pressed, the address, the state and any
+// announcement change at the click, as before. A touch only pre-warms (the prediction, the
+// old view's scan): a finger going down is as often a scroll. While it moves, #main takes
+// no pointer events (put back at the click or the reverse).
+const D22_SW = '#scheduleLayout [data-layout], #programOrient [data-orient], #programLevel [data-level]';
+// (the change a switch's press would make, as its click handler asks withTransition for it)
+function d22PressFor(b){
+  if (!b || b.getAttribute('aria-pressed') === 'true' || b.hidden || b.disabled || b.closest('[hidden]')) return null;
+  if (state.scope === 'participants') return null;
+  if (b.dataset.layout){
+    const to = b.dataset.layout, t = performance.now();
+    const u = layUndo && layUndo.from === to && layUndo.to === state.layout && t - layUndo.t < 1000 * motionK() && TB.input < layUndo.t ? layUndo : null;
+    // (the place as read at idle with the old view's scan, if nothing has changed since)
+    const ia = D22.idleAnchor, a = u ? u.a && { ...u.a, again: true } : ia && flipPrepd && flipPrepd.idle && !flipDirty && ia.y === scrollY && ia.x === scrollX && ia.gen === viewGen ? ia.a : layAnchor();
+    // (kept for the click's own read of the place, d22AnchorTake: read again with the
+    // ghosts on the page, it lays the page out once more)
+    D22.anchor = u ? null : { a, y: scrollY, x: scrollX, gen: viewGen, w: innerWidth };
+    return { kind: 'lay', o: { to: { layout: to }, pair: 'layout', anchor: a } };
+  }
+  if (state.layout !== 'calendar') return null;
+  if (b.dataset.orient) return { kind: 'fade', o: { to: { orient: b.dataset.orient }, pair: 'orient' } };
+  if (b.dataset.level && state.day !== 'all') return { kind: 'mx', o: { to: { programTalks: b.dataset.level === 'talks' }, pair: 'level' } };
+  return null;
+}
+function d22Early(b, how, pid){
+  d22RevDone();
+  if (D22.spec || flipCur || viewTx || document.querySelector('dialog[open]')) return;
+  const w = d22PressFor(b);
+  if (!w || !flipFor(w.kind, w.o)) return;
+  d22SpecStart(w.kind, w.o, true);
+  const sp = D22.spec;
+  if (!sp) return;
+  D22.stat.early = (D22.stat.early || 0) + 1;
+  // (no pointer-events on #main meanwhile: an inherited property, set on it, restyled the
+  // whole view at the press (100ms at 4x); another press anywhere reverses it instead)
+  const main = document.getElementById('main');
+  const back = e => { if (D22.spec !== sp) return; D22.stat.revWhy = e ? e.type || 'mutation' : 'timer'; d22Reverse(); };
+  let up = 0;
+  const T = [setTimeout(() => back(), 3000)];
+  const mo = new MutationObserver(ms => { if (D22.spec === sp) D22.stat.revWhyM = ms.slice(0, 3).map(m => m.target.className + ':' + [...m.addedNodes, ...m.removedNodes].map(n => n.className || n.nodeName).join('/')).join(' '); back({ type: 'mutation' }); });
+  mo.observe(main, { childList: true, subtree: true });
+  const L = [
+    ['pointerup', e => { if (e.pointerId !== pid) return; if (!b.contains(e.target)) back(e); else { up = setTimeout(() => back({ type: 'no click' }), 250); T.push(up); } }],
+    ['pointercancel', e => { if (e.pointerId === pid) back(e); }],
+    ['pointerdown', e => { if (e.pointerId !== pid) back(e); }],
+    ['click', e => { if (b.contains(e.target)) clearTimeout(up); }],
+    ['keydown', e => { if (!(how === 'key' && e.key === ' ' && e.repeat)) back(e); }],
+    ['keyup', e => { if (how !== 'key' || e.key !== ' ') return; if (e.target !== b) back(e); else { up = setTimeout(() => back({ type: 'no click' }), 250); T.push(up); } }],
+    // (the window's blur, not an element's: the press itself moves the focus)
+    ['wheel', back], ['scroll', back], ['resize', back], ['blur', e => { if (e.target === window) back(e); }],
+  ];
+  for (const [t, f] of L) addEventListener(t, f, { capture: true, passive: true });
+  document.addEventListener('visibilitychange', back);
+  sp.off = () => {
+    sp.off = null;
+    for (const [t, f] of L) removeEventListener(t, f, { capture: true });
+    document.removeEventListener('visibilitychange', back);
+    for (const t of T) clearTimeout(t);
+    mo.disconnect();
+  };
+}
+// (the place the early press read, for the click's: if the page has not moved or changed)
+function d22AnchorTake(){
+  const k = D22.anchor;
+  D22.anchor = null;
+  return k && D22.spec && D22.spec.early && k.y === scrollY && k.x === scrollX && k.gen === viewGen && k.w === innerWidth ? k.a : null;
+}
+// (the click took it on: from here it is the press-time motion of stage 2)
+function d22Commit(sp){
+  sp.early = false;
+  if (sp.off) sp.off();
+  D22.stat.commits = (D22.stat.commits || 0) + 1;
+}
+// Back the way it came: every animation of it played in reverse, then gone. now: gone at
+// once (another press, a change starting).
+function d22Reverse(now = false){
+  const sp = D22.spec;
+  if (!sp) return;
+  D22.spec = null;
+  if (sp.off) sp.off();
+  D22.stat.reverses = (D22.stat.reverses || 0) + 1;
+  const all = [...[...sp.anims.values()].map(s => s.a), sp.mainA];
+  const done = () => { if (D22.rev !== sp) return; D22.rev = null; for (const a of all) a.cancel(); sp.G.L.root.remove(); };
+  D22.rev = sp;
+  sp.done = done;
+  if (now) return done();
+  for (const a of all) a.reverse();
+  Promise.all(all.map(a => a.finished)).then(done, done);
+  setTimeout(done, sp.MS + 500);
+}
+function d22RevDone(){ if (D22.rev) D22.rev.done(); }
+if (D22_ON) queueMicrotask(() => {
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest && e.target.closest(D22_SW);
+    if (!b) return;
+    // (a touch: only made ready, the prediction if there is none, the old view's scan by
+    // flipPrepare's own listener)
+    if (e.pointerType === 'touch'){ const w = d22PressFor(b); if (w && !d22Get(w.o.to)) requestAnimationFrame(() => setTimeout(() => d22Predict(w.o.to))); return; }
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.detail > 1) return;
+    d22Early(b, 'pointer', e.pointerId);
+  }, { capture: true, passive: true });
+  document.addEventListener('keydown', e => {
+    if (e.key !== ' ' || e.repeat) return;
+    const b = e.target.closest && e.target.closest(D22_SW);
+    if (b) d22Early(b, 'key', null);
+  }, true);
+});

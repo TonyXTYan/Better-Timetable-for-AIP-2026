@@ -199,7 +199,8 @@ async function pressCompare(p, sel, to, name) {
         for (let i = 1; i < v.length; i++){ const d = v[i][ax] - v[i - 1][ax]; if (Math.abs(d) <= .5) continue; const sg = Math.sign(d); if (dir && sg !== dir) turns++; dir = sg; }
       }
       return { turns, specs: st.specs || 0, why: st.why, rt: st.rt ? st.rt.n : 0, fade: st.rt ? st.rt.fade : 0, err: st.rt ? st.rt.err.slice(-6) : [], layers: document.querySelectorAll('.flip-layer, .d22-probe').length, op: getComputedStyle(document.getElementById('main')).opacity,
-        anims: document.getElementById('main').getAnimations({ subtree: true }).filter(a => a.playState === 'running' && a.animationName === undefined).length, y: Math.round(scrollY), first: els[0] && (els[0].dataset.tid || els[0].dataset.sid), top: els[0] && Math.round(els[0].getBoundingClientRect().top), spec: !!__d22.D22.spec };
+        anims: document.getElementById('main').getAnimations({ subtree: true }).filter(a => a.playState === 'running' && a.animationName === undefined).length,
+        an: document.getAnimations().filter(a => a.playState === 'running' && a.animationName === undefined).slice(0, 4).map(a => Math.round(a.currentTime) + '/' + JSON.stringify(a.effect.getTiming().duration) + ' ' + (a.effect.target && a.effect.target.className)), busy: flipBusy(), y: Math.round(scrollY), first: els[0] && (els[0].dataset.tid || els[0].dataset.sid), top: els[0] && Math.round(els[0].getBoundingClientRect().top), spec: !!__d22.D22.spec };
     });
     await ps.close();
     return { s0, r, e2 };
@@ -228,6 +229,80 @@ async function pressCompare(p, sel, to, name) {
     const { s0, r, e2 } = await stage2(off);
     check(!r.turns, `stage 2: a prediction ${off}px off never turns a ghost back`, `${r.turns} turns; ${r.fade - s0.fade} cross-faded, ${r.rt - s0.rt} retargeted`);
     check(!r.layers && r.op === '1' && !r.anims && !r.spec && !e2.length, `stage 2: nothing left after it (${off}px)`, JSON.stringify(r) + e2.join(' | '));
+  }
+
+  // ---- stage 3: the motion starts at pointerdown (mouse, pen) or Space's keydown; the click
+  // takes it on; anything else reverses it; a touch only pre-warms
+  {
+    const ps = await ctx.newPage(), e3 = [];
+    ps.on('pageerror', e => e3.push(e.message));
+    await ps.goto(`${pageUrl(repo)}?now=${NOW}&engine=flip&d22=1#day=${DAY}`);
+    await ps.waitForTimeout(800);
+    await ps.evaluate(() => window.scrollTo(0, programTop() + 1400));
+    const C = '#scheduleLayout [data-layout=calendar]', Ls = '#scheduleLayout [data-layout=list]';
+    const ready = async to => { await waitPred(ps, to); await ps.waitForFunction(() => !flipBusy() && !__d22.D22.rev && !__d22.D22.spec, null, { timeout: 8000 }).catch(() => {}); await ps.waitForTimeout(2100); };
+    const look = () => ps.evaluate(() => ({ spec: !!__d22.D22.spec, early: !!(__d22.D22.spec && __d22.D22.spec.early), moving: __d22.D22.spec ? __d22.D22.spec.anims.size : 0, rev: !!__d22.D22.rev,
+      pressed: [...document.querySelectorAll('#scheduleLayout [data-layout]')].map(b => b.getAttribute('aria-pressed')).join(','), layout: state.layout, hash: location.hash,
+      layers: document.querySelectorAll('.flip-layer').length, op: getComputedStyle(document.getElementById('main')).opacity, st: { e: __d22.D22.stat.early || 0, c: __d22.D22.stat.commits || 0, r: __d22.D22.stat.reverses || 0 } }));
+    const mid = async sel => { const bb = await ps.locator(sel).boundingBox(); return [bb.x + bb.width / 2, bb.y + bb.height / 2]; };
+    // 1. a mouse held: motion before the click, nothing else changed; released: taken on
+    await ready({ layout: 'calendar' });
+    let [x, y] = await mid(C);
+    const h0 = await look();
+    await ps.mouse.move(x, y); await ps.mouse.down(); await ps.waitForTimeout(120);
+    const h1 = await look();
+    check(h1.early && h1.st.e === h0.st.e + 1, 'stage 3: a mouse press starts the motion at pointerdown', JSON.stringify(h1));
+    check(h1.pressed === h0.pressed && h1.layout === h0.layout && h1.hash === h0.hash, 'stage 3: aria-pressed, the state and the address wait for the click', `${h0.pressed} -> ${h1.pressed}, ${h1.layout}, ${h1.hash}`);
+    await ps.mouse.up(); await ps.waitForTimeout(300); await settle(ps); await ps.waitForTimeout(200);
+    const h2 = await look();
+    check(h2.layout === 'calendar' && h2.st.c === h0.st.c + 1 && !h2.layers && h2.op === '1', 'stage 3: the click takes it on', JSON.stringify(h2));
+    // 2. dragged off the switch: reversed, nothing changed, nothing left
+    await ready({ layout: 'list' });
+    [x, y] = await mid(Ls);
+    const d0 = await look();
+    await ps.mouse.move(x, y); await ps.mouse.down(); await ps.waitForTimeout(120);
+    await ps.mouse.move(x, y + 300); await ps.mouse.up(); await ps.waitForTimeout(1500);
+    const d1 = await look();
+    check(d1.st.r === d0.st.r + 1 && d1.layout === 'calendar' && d1.pressed === d0.pressed && d1.hash === d0.hash && !d1.layers && !d1.spec && !d1.rev && d1.op === '1', 'stage 3: dragged off, it goes back and nothing changes', JSON.stringify(d1));
+    // 3. Space held: motion at keydown; Escape reverses; then Space taps through
+    await ready({ layout: 'list' });
+    await ps.focus(Ls);
+    const k0 = await look();
+    await ps.keyboard.down(' '); await ps.waitForTimeout(120);
+    const k1 = await look();
+    check(k1.early && k1.pressed === k0.pressed, 'stage 3: Space held starts the motion at keydown', JSON.stringify(k1));
+    await ps.keyboard.press('Escape'); await ps.keyboard.up(' '); await ps.waitForTimeout(1500);
+    const k2 = await look();
+    check(k2.st.r > k1.st.r && !k2.layers && !k2.spec && k2.op === '1', 'stage 3: a key meanwhile (Escape) reverses it', JSON.stringify(k2));
+    // 4. a hold of over 3s reverses on its own (on the switch not pressed: the Space's
+    // release above was a click)
+    const other = await ps.evaluate(() => state.layout === 'list' ? 'calendar' : 'list');
+    await ready({ layout: other });
+    [x, y] = await mid(`#scheduleLayout [data-layout=${other}]`);
+    const l0 = await look();
+    await ps.mouse.move(x, y); await ps.mouse.down(); await ps.waitForTimeout(4500);   // (3s, then the way back)
+    const l1 = await look();
+    check(l1.st.r === l0.st.r + 1 && !l1.spec && !l1.layers && l1.op === '1', 'stage 3: a 3s hold goes back by itself', JSON.stringify(l1));
+    await ps.mouse.up(); await ps.waitForTimeout(300); await settle(ps);
+    check((await look()).layout === other, 'stage 3: ... and its release still switches (the click)');
+    // 5. a touch: no motion before the click
+    const pt = await ctx.browser().newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const pp = await pt.newPage();
+    await pp.goto(`${pageUrl(repo)}?now=${NOW}&engine=flip&d22=1#day=${DAY}`);
+    await pp.waitForTimeout(800);
+    await pp.evaluate(() => window.scrollTo(0, programTop() + 1400));
+    await waitPred(pp, { layout: 'calendar' });
+    const cdp = await pt.newCDPSession(pp), [tx, ty] = await (async () => { const bb = await pp.locator(C).boundingBox(); return [bb.x + bb.width / 2, bb.y + bb.height / 2]; })();
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: tx, y: ty }] });
+    await pp.waitForTimeout(150);
+    const t1 = await pp.evaluate(() => ({ spec: !!__d22.D22.spec, e: __d22.D22.stat.early || 0 }));
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await pp.waitForTimeout(1500);
+    check(!t1.spec && !t1.e, 'stage 3: a touch does not start the motion before the click', JSON.stringify(t1));
+    check(await pp.evaluate(() => state.layout === 'calendar' && !document.querySelector('.flip-layer')), 'stage 3: ... and its tap switches');
+    await pt.close();
+    check(!e3.length, 'stage 3: no page errors', e3.join(' | '));
+    await ps.close();
   }
 
   // flag off: no predictor

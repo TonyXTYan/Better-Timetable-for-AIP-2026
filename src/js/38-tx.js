@@ -625,7 +625,7 @@ function txPending(press, go, now, freeze = true, lead = false, d22go = null){
     drop: e => { if (!ran){ end(); if (d22go) d22SpecEnd(); if (R){ R.dropped = true; txpEnd(R); } segDefer(g, e); paint(false); } } };
   requestAnimationFrame(ts => {
     if (R){ txpAt('pressRaf', R); R.pressRafTs = ts; }
-    if (d22go && !ran){ try { d22go(); } catch (e){ d22SpecEnd(); } if (R && D22.spec) txpAt('spec', R); }
+    if (d22go && !ran){ try { d22go(); } catch (e){ d22SpecEnd(); } if (R && D22.spec) R.spec = D22.spec.t0; }
     const run = () => setTimeout(() => { if (!ran){ end(); if (R) txpCur = R; go(); if (R && R.own) txpFrame(R, 'raf1', true); } });
     // (lead: two frames on, withTransition)
     if (lead) requestAnimationFrame(() => requestAnimationFrame(run)); else run();

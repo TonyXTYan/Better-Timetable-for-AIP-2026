@@ -1167,9 +1167,16 @@ Talks (`d22SpecStart`, `d22Retarget` in 36-predict.js; hooks in txPending, txSta
   rides with it from the same place. If on either axis the real place is behind the ghost's
   current direction (over 1px), it does not turn back: its look fades where it is going (150ms) and
   the item fades in at its place (200ms).
-- **What it costs.** Surfaces (the card-shape morph) are not used for a ghost that set off at the
-  press: such a ghost is a plain moving ghost with a clip. The press frame does the scan and the
-  ghosts (about 3-9ms at 1x, 39ms at 4x when pointerdown did not prepare them).
+- **Surfaces.** A ghost that set off at the press becomes its surface at the retarget (stage 3
+  commit): `flipSurface` takes the place it has got to, the time left and the velocity-matched
+  curve (`st`). The ghost's own fill and edge go bare as the surface's fill and edge take over at
+  that same place and look, so there is no visible switch. From there the card-shape and colour
+  morph runs as in every other change. Where the change has no surfaces (Sessions <-> Talks), it
+  goes on as a ghost with a clip (`d22Move`).
+- **What it costs.** The press frame sets off what idle time made ready. Once all predictions are
+  in, `d22Run` also prepares the old view's scan and ghosts (`flipPrepare`, marked idle: held while
+  nothing changes, whatever their age) and the reader's place (`layAnchor`). Unprepared, the press
+  frame does the scan and the ghosts itself: about 3-9ms at 1x, 39ms at 4x.
 - **Measured** (measure.js `--bench 1`, a screencast, d1280, layout-day, 3 reps, median of the
   first visible change from the press): 1x list->cal 149 -> 68ms, cal->list 135 -> 64ms; 4x 324 ->
   137ms and 349 -> 133ms. The screen's longest stand-still (gap) grew (1x 53-70 -> 64-71ms, 4x 72-86
@@ -1179,6 +1186,48 @@ Talks (`d22SpecStart`, `d22Retarget` in 36-predict.js; hooks in txPending, txSta
   back (frame by frame, over 0.5px), also with the prediction 300px off either way (cross-fades);
   nothing left after settle; the place is the engine's own. cardjit `--spec 1`: 0 reversals
   (List <-> Calendar list/h/v, phone, `--hold 100`; ghosts followed too).
+
+## 18. Predicted views, stage 3: the motion starts at pointerdown
+
+Behind `?d22=1` with the engine on. `d22Early` and `d22Reverse`, in 36-predict.js.
+
+- **When.** A mouse or pen press (primary button, no modifier, not a double-click's second) on a
+  layout, orientation or level switch, or Space held on one. The motion starts in the
+  pointerdown's own task: the same press-time motion as stage 2, from what idle time made ready.
+  The click on the same switch takes it on (`d22Commit`); the place the press read is reused
+  (`d22AnchorTake`), not read again over the ghosts. aria-pressed, the address, the state and
+  announcements still change only at the click.
+- **Reverse** (every animation of it played back, then gone). Triggers:
+  - the pointer released off the switch, or cancelled;
+  - no click 250ms after the release;
+  - another pointer going down;
+  - any key (Escape included; Space's own repeats excepted);
+  - a wheel or a scroll;
+  - a resize, or the window's blur (not an element's: the press itself moves the focus);
+  - the page hidden, or #main's children changing;
+  - a hold of 3s.
+
+  A new press while one reverses ends that one at once.
+- **Touch** only pre-warms: the prediction if there is none, and flipPrepare's scan. A finger going
+  down is as often a scroll.
+- **Not done:** #main's `pointer-events: none` while it moves. It is an inherited property, and
+  setting it on #main restyled the whole view at the press: 100ms at 4x, before the frame. Another
+  press anywhere reverses instead.
+- **Measured** (measure.js, d1280 layout-day, `fm`: first motion from the press, 3 reps):
+  - a mouse press (pointerdown): 4-6ms at 1x, 21-36ms at 4x (`--hold 100`: 4-6ms and 27-28ms).
+  - a phone tap (stage 2's click-time start): 29ms at 1x, 44-46ms at 4x.
+
+  Targets: mouse ≤20ms at 1x and ≤40ms at 4x; a tap or Enter within 2 frames. At 4x a tap is
+  3 frames.
+- **Tests.** tests/d22.js stage 3:
+  - a mouse press starts the motion at pointerdown, and aria-pressed, the state and the address
+    wait for the click, which takes the motion on;
+  - dragged off, it goes back and nothing changes;
+  - Space held starts it, and Escape reverses it;
+  - a 3s hold goes back by itself, and its release still switches;
+  - a touch does not start it.
+
+  cardjit `--spec 1 --hold 100`: 0 reversals for List <-> Calendar (list, h; phone), orient, level.
 
 ## Decisions
 
@@ -1295,3 +1344,15 @@ Each entry gives what was decided, why, the numbers, and how to reverse it.
     - Why: the owner's jitter rule (0 reversals) holds whatever the prediction got wrong.
 31. **Horizontal <-> Vertical starts only its fade at the press** until its place rule is predicted.
     Its ghosts moving to a predicted place 114px off would have to bend at the retarget.
+32. **Press-started ghosts become surfaces at the retarget** (not at pointerdown). The new look is
+    known only once the view is drawn. Handed over at the place, speed and look the ghost has, the
+    card-shape and colour morph holds for every visible paired card under ?d22=1 too.
+33. **The press frame only sets off what idle time made ready** (the old view's scan, ghosts and the
+    reader's place, held while nothing changes).
+    - About the longer still stretch at 4x in stage 2: it was this work (39ms of scan and ghosts,
+      and laying out the place again over the ghosts, 64ms) in the press frame, not the redraw.
+      The compositor keeps the motion going through the redraw's long task (screencast frames
+      change throughout it).
+    - Splitting the redraw is left for later.
+34. **Stage 3 starts at pointerdown for mouse, pen and Space; touch only pre-warms.** Every other
+    input reverses the motion; nothing a screen reader or the address sees changes before the click.
