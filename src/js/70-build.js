@@ -380,13 +380,47 @@ function bdLayoutMap(firsts){
       + ss.map((s, k) => {
         const a = (toMin(s.start) - t0) / span, w = Math.max(0, toMin(s.end) - toMin(s.start)) / span;
         const y = one ? `--k:${k};--n:${ss.length}` : `top:${(cats.indexOf(s.cat) / R * 100).toFixed(2)}%`;
-        return `<i style="--c:${CAT_COLORS[s.cat][0]};left:${(a * 100).toFixed(2)}%;width:${(w * 100).toFixed(2)}%;${y}"></i>`;
+        return `<i style="--c:${CAT_COLORS[s.cat][0]};--fa:var(--fa-${s.cat},.15);left:${(a * 100).toFixed(2)}%;width:${(w * 100).toFixed(2)}%;${y}"></i>`;
       }).join('') + '</span>';
   });
   mm.innerHTML = html;
   bd.mm = [...mm.children].map((cell, i) => ({ cell, bars: [...cell.children], ss: lists[i] }));
 }
+// An unsaved bar fades by its own colour: each stream's alpha is set so its bar stands the
+// same small perceived difference (BD_MM_FADE, as OKLab distance, which counts a colour's
+// vividness as well as its lightness) off the strip's background, so a dark or vivid stream
+// fades as far as a pale one looks; worked out again when the background changes (theme).
+const BD_MM_FADE = .08;
+function bdMmFades(){
+  const mm = bdEl('bdMm'), probe = document.createElement('i');
+  probe.style.cssText = 'position:absolute;visibility:hidden;background:none';
+  mm.append(probe);
+  const rgb = v => {
+    probe.style.color = ''; probe.style.color = v;
+    const t = getComputedStyle(probe).color, n = (t.match(/[\d.]+/g) || []).map(Number);
+    return /^color\(/.test(t) ? n.slice(0, 3).map(x => x * 255) : n.slice(0, 3);
+  };
+  const bg = rgb('var(--card)'), key = bg.join();
+  if (bd.fadeKey !== key){
+    const ok = c => {
+      const [r, g, b] = c.map(x => (x /= 255) <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+      const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+      return [.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s];
+    };
+    const con = (a, b) => { const x = ok(a), y = ok(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+    BD_MM_CATS.forEach(cat => {
+      const c = rgb(CAT_COLORS[cat][0]);
+      if (c.length < 3 || bg.length < 3) return;
+      let lo = 0, hi = 1;
+      for (let k = 0; k < 14; k++){ const a = (lo + hi) / 2; if (con(bg.map((b, i) => b + (c[i] - b) * a), bg) < BD_MM_FADE) lo = a; else hi = a; }
+      mm.style.setProperty('--fa-' + cat, Math.min(.5, Math.max(.06, hi)).toFixed(3));
+    });
+    bd.fadeKey = key;
+  }
+  probe.remove();
+}
 function bdPaintMap(cx, sx){
+  bdMmFades();
   (bd.mm || []).forEach(({ cell, bars, ss }, i) => {
     let any = false;
     ss.forEach((s, k) => {
