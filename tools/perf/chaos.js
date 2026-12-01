@@ -177,7 +177,8 @@ function inst(cfg){
   const busy = () => {
     const root = document.documentElement;
     for (const a of root.getAttributeNames()) if (/^data-(view-tx|flip)/.test(a)) return 'html[' + a + ']';
-    const x = document.querySelector('.flip-layer, .seg-moving, .seg-hold, .vt-sliding, .vt-ghost'); if (x) return 'class ' + x.className.toString().split(' ').slice(0, 2).join('.');
+    // (not inside ?d22=1's idle layer, .flip-idle: copies of the view, all but transparent, kept for the next press)
+    const x = document.querySelector(':is(.flip-layer, .seg-moving, .seg-hold, .vt-sliding, .vt-ghost):not(.flip-idle *)'); if (x) return 'class ' + x.className.toString().split(' ').slice(0, 2).join('.');
     for (const a of document.getAnimations()){
       const t = a.effect && a.effect.target, tm = a.effect && a.effect.getComputedTiming();
       if (a.playState !== 'running' || !tm || !(a.timeline instanceof DocumentTimeline) || tm.iterations === Infinity || tm.endTime === Infinity) continue;
@@ -201,7 +202,7 @@ function inst(cfg){
   c.check = intended => {
     const f = [], root = document.documentElement, main = document.getElementById('main');
     for (const a of root.getAttributeNames()) if (/^data-(view-tx|flip)/.test(a)) f.push(`html[${a}="${root.getAttribute(a)}"] left`);
-    for (const el of document.querySelectorAll('.flip-layer, [class*="ghost"], [class*="clone"], .vt-sliding')) f.push('leftover ' + el.tagName.toLowerCase() + '.' + el.className.toString().split(' ').slice(0, 2).join('.'));
+    for (const el of document.querySelectorAll(':is(.flip-layer, [class*="ghost"], [class*="clone"], .vt-sliding):not(.flip-idle *)')) f.push('leftover ' + el.tagName.toLowerCase() + '.' + el.className.toString().split(' ').slice(0, 2).join('.'));
     for (const el of document.querySelectorAll('[style*="view-transition"]')){ const n = el.style.viewTransitionName; if (n && n !== 'none') f.push('view-transition-name ' + n + ' left on ' + (el.id || el.className.toString().split(' ')[0] || el.tagName)); }
     for (const el of [document.body, main, document.querySelector('.sticky-wrap'), document.querySelector('header.hero'), ...document.querySelectorAll('dialog:not([open])')]){
       if (!el) continue; const n = getComputedStyle(el).viewTransitionName; if (n && n !== 'none') f.push('computed view-transition-name ' + n + ' on ' + (el.id || el.className.toString().split(' ')[0] || el.tagName));
@@ -599,7 +600,7 @@ function cardStats(frs){
   await drain(); analyseUpTo(STEPS);
   // (--d22 1: how the presses on view switches started: toward a prediction (hit), or
   // without one, and why)
-  const d22s = D22 ? await p.evaluate(() => { const s = window.__d22 && __d22.D22.stat; if (!s) return null; const o = { specs: s.specs || 0, early: s.early || 0, commits: s.commits || 0, reverses: s.reverses || 0, probes: s.probes, slow: s.slow || 0, aborts: s.aborts || 0, why: {} }; for (const k in s) if (k.startsWith('spec-')) o.why[k.slice(5)] = s[k]; o.hits = o.specs - Object.values(o.why).reduce((a, b) => a + b, 0); return o; }) : null;
+  const d22s = D22 ? await p.evaluate(() => { const s = window.__d22 && __d22.D22.stat; return s ? { press: s.press || {}, probes: s.probes, slow: s.slow || 0, aborts: s.aborts || 0, stale: s.stale || 0, early: s.early || 0, commits: s.commits || 0, reverses: s.reverses || 0, gate: { down: __d22.D22.down, downAge: Math.round(performance.now() - (__d22.D22.downAt || 0)), inputAge: Math.round(performance.now() - __d22.D22.inputAt), spec: !!__d22.D22.spec, rev: !!__d22.D22.rev, job: !!__d22.D22.job, pend: !!__d22.D22.pend, flip: flipBusy(), viewTx: !!viewTx, vt: document.documentElement.dataset.viewTx || '', hidden: document.hidden, reduced: motionReduced(), preds: __d22.D22.preds.size, skipped: __d22.D22.skipped.size, skip: s.skip } } : null; }) : null;
   const meta = await p.evaluate(() => { let va = null; try { va = typeof vxAuto !== 'undefined' ? vxAuto : null; } catch (e) {} return { display: localStorage.getItem('aip2026-display'), vxAuto: va, types: window.__c.types, url: location.href, ua: navigator.userAgent }; });
   if (cdp && FRAMES) await cdp.send('Page.stopScreencast').catch(() => {});
   // ---- totals
@@ -650,10 +651,14 @@ function cardStats(frs){
   L(`  cards: ${total.cardSteps} switches  reversals ${total.cardRev} in ${total.cardRevSteps} steps (${total.cardRevClean} in uninterrupted ones)`);
   L(`  scroll jumps not the tester's: ${total.scrollJumps} in ${total.scrollJumpSteps} steps (bounces ${total.scrollBounce})`);
   if (HOLDS) L(`  hold actions (--holds 1): ${total.holdActions} of ${recs.length} steps: ${Object.entries(recs.reduce((m, r) => { if (r.mode && !['mouse', 'tap', 'key', 'wheel', 'swipe', 'none'].includes(r.mode)) m[r.mode] = (m[r.mode] || 0) + 1; return m; }, {})).map(([k, n]) => k + ' ' + n).join(', ')}`);
-  // (hits: of the presses on the switches it predicts (layout, orientation, level); the
-  // others (scope, day tabs, week) start without one, "not predicted (...)")
-  if (d22s){ const miss = Object.entries(d22s.why).filter(([k]) => !k.startsWith('not predicted')).reduce((a, [, v]) => a + v, 0); d22s.rate = d22s.hits + miss ? Math.round(d22s.hits / (d22s.hits + miss) * 100) : null; }
-  if (d22s) L(`  d22: hit rate ${d22s.rate}% (${d22s.hits} hits) of ${d22s.specs} press-time starts, early ${d22s.early} (commits ${d22s.commits}, reverses ${d22s.reverses}), probes ${d22s.probes}, slow ${d22s.slow}, aborts ${d22s.aborts}; without a prediction: ${JSON.stringify(d22s.why)}`);
+  // (hit rate: of the presses on the switches it predicts (layout, orient, level); every
+  // switch's presses by how they started: hit, or the reason, d22SpecStart's rec)
+  if (d22s){
+    const P = d22s.press, pred = ['layout', 'orient', 'level'], n = pred.reduce((a, k) => a + (P[k] ? P[k].n : 0), 0), h = pred.reduce((a, k) => a + (P[k] ? P[k].hit : 0), 0);
+    L(`  d22 gate at the end: ${JSON.stringify(d22s.gate)}`);
+    L(`  d22: hit rate ${n ? Math.round(h / n * 100) : '-'}% (${h} of ${n} presses on layout/orient/level), probes ${d22s.probes}, slow ${d22s.slow}, aborts ${d22s.aborts}, stale starts ${d22s.stale}, early ${d22s.early} (commits ${d22s.commits}, reverses ${d22s.reverses})`);
+    for (const [k, r] of Object.entries(P)) L(`    ${k}: ${r.n} presses, ${r.hit} hits; ${Object.entries(r.why).map(([w, c]) => w + ' ' + c).join(', ')}`);
+  }
   L(`  invariants: ${total.invariantFailures} failures in ${total.invariantSteps} of ${nChecks} checks   errors: ${total.errors}`);
   L(`  thresholds ${warn.length ? 'WARN: ' + warn.join('; ') : 'ok'}  (${JSON.stringify(THR)})`);
   for (const e of errors.slice(0, 8)) L(`  ERROR step ${e.step} ${e.kind}: ${e.msg}`);

@@ -9098,7 +9098,7 @@ function d22ProbeBuild(to){
   const t2 = performance.now();
   root.append(src);
   wrap.append(root);
-  return { to, v, src, from, fresh, a, wrap, root, build: performance.now() - t0, strip: t2 - t1, key: d22Key(to) };
+  return { to, v, src, from, fresh, a, wrap, root, build: performance.now() - t0, strip: t2 - t1, key: d22Key(to), at: performance.now() };
 }
 function d22ProbeLay(B){
   const { v, src, from, fresh, a, wrap, root } = B, t2 = performance.now();
@@ -9234,7 +9234,9 @@ function d22Run(dl){
   D22.job = 0;
   const now = performance.now(), wait = 250 - (now - D22.inputAt);
   if (document.hidden) return;
-  if (D22.down || wait > 0 || flipBusy() || D22.spec || D22.rev || viewTx || document.documentElement.dataset.viewTx || motionReduced()){
+  // (nor while a Vertical day slides (vtSlideTo): its old day is a ghost in the view, which
+  // a scan or a probe would copy)
+  if ((D22.down && now - D22.downAt < 4000) || wait > 0 || flipBusy() || D22.spec || D22.rev || viewTx || vtSlideEnd || document.querySelector('.vt-sliding') || document.documentElement.dataset.viewTx || motionReduced()){
     D22.job = setTimeout(() => { D22.job = 0; d22Soon(); }, Math.max(wait, 200));
     return;
   }
@@ -9257,7 +9259,10 @@ function d22Run(dl){
       // starts the old view's leaving at once without a prediction)
       if (est > 150 || (est > 60 && performance.now() - D22.inputAt < 3000)){ D22.stat.slow = (D22.stat.slow || 0) + 1; if (est <= 150) D22.pend = pend; else D22.skipped.add(key); D22.job = setTimeout(() => { D22.job = 0; d22Soon(); }, 1000); return; }
       if (navigator.scheduling && navigator.scheduling.isInputPending && navigator.scheduling.isInputPending()){ D22.stat.aborts = (D22.stat.aborts || 0) + 1; d22Soon(); return; }
-      if (left() < need && !(dl && dl.didTimeout)){ D22.pend = pend; D22.stat.waits = (D22.stat.waits || 0) + 1; d22Soon(); return; }
+      // (idle periods that never get that long: something draws every frame (a page with
+      // an animation running; the chaos harness's own frame watch): after a second of
+      // waiting with no input, in this idle period after a frame anyway)
+      if (left() < need && !(dl && dl.didTimeout) && performance.now() - pend.at < 1000){ D22.pend = pend; D22.stat.waits = (D22.stat.waits || 0) + 1; D22.job = setTimeout(() => { D22.job = 0; d22Soon(); }, 100); return; }
       D22.lastProbe = performance.now();
       const p = d22ProbeLay(pend);
       if (p){
@@ -9308,7 +9313,7 @@ function d22Run(dl){
 if (D22_ON) queueMicrotask(() => {
   const seen = () => { D22.inputAt = performance.now(); };
   for (const t of ['keydown', 'wheel', 'touchstart']) addEventListener(t, seen, { capture: true, passive: true });
-  addEventListener('pointerdown', () => { seen(); D22.down = true; }, { capture: true, passive: true });
+  addEventListener('pointerdown', () => { seen(); D22.down = true; D22.downAt = performance.now(); }, { capture: true, passive: true });
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { seen(); D22.down = false; d22Soon(); }, { capture: true, passive: true });
   addEventListener('scroll', () => { D22.inputAt = performance.now(); d22Soon(); }, { passive: true });
   // (a switch under the pointer or the focus: its view first)
@@ -9373,6 +9378,14 @@ function d22View(p, key, top0, left0, hz){
   return { left: left0 + x, top: top0 + y, width: q.w, height: q.h };
 }
 const d22SpecKind = (kind, o) => !!o.to && (kind === 'lay' || o.pair === 'orient' || o.pair === 'level');
+// (a start no change takes on within 2s of its click (a press whose click took another
+// way): ended, not left holding the old view dimmed and every prediction waiting on it,
+// which stopped all probing for a whole chaos walk ("probes 0"))
+function d22SpecTimeout(){
+  const sp = D22.spec;
+  if (!sp || sp.early) return;
+  setTimeout(() => { if (D22.spec === sp){ D22.stat.stale = (D22.stat.stale || 0) + 1; d22SpecEnd(); } }, 2000);
+}
 function d22SpecEnd(){
   d22RevDone();
   const sp = D22.spec;
@@ -9391,11 +9404,14 @@ function d22SpecStart(kind, o, early = false){
     // (the click on the switch it was started for: it goes on, as the change the click
     // asks for; the place is read now, as the press reads it, and only differs from the
     // one predicted if the page changed)
-    if ((cur.btn && cur.btn === o.pressEl) || (cur.kind === kind && JSON.stringify(cur.to) === JSON.stringify(o.to))){ txPre(o); cur.kind = kind; d22Commit(cur); return; }
+    if ((cur.btn && cur.btn === o.pressEl) || (cur.kind === kind && JSON.stringify(cur.to) === JSON.stringify(o.to))){ txPre(o); cur.kind = kind; d22Commit(cur); d22SpecTimeout(); return; }
     d22Reverse(true);
   }
   d22SpecEnd();
-  const no = why => { D22.stat.why = why; D22.stat['spec-' + why] = (D22.stat['spec-' + why] || 0) + 1; };
+  // (each press counted once, here, by switch: hit, or how it started without one, and why)
+  const sw = o.pair === 'layout' || kind === 'lay' ? 'layout' : o.pair || (o.to && o.to.day !== undefined ? 'day' : kind);
+  const rec = what => { const P = (D22.stat.press = D22.stat.press || {}), r = P[sw] = P[sw] || { n: 0, hit: 0, why: {} }; r.n++; if (what === 'hit') r.hit++; else r.why[what] = (r.why[what] || 0) + 1; };
+  const no = why => { D22.stat.why = why; D22.stat['spec-' + why] = (D22.stat['spec-' + why] || 0) + 1; rec(why); };
   if (!D22_ON || motionReduced() || flipCur || !o.to) return no(flipCur ? 'busy' : 'off');
   const t0 = performance.now(), main = document.getElementById('main');
   // (a day tab's slide: the old day starts leaving at the press, the way the new one comes
@@ -9407,6 +9423,8 @@ function d22SpecStart(kind, o, early = false){
     D22.spec = { kind, to: o.to, slide: true, old: null, G: { L: { root: document.createElement('div') } }, anims: new Map(), mainA, MS, marks: false, t0, early, btn: o.pressEl || o.btn || null, ms: performance.now() - t0 };
     D22.stat.why = 'slide';
     D22.stat.specs = (D22.stat.specs || 0) + 1;
+    rec('slide');
+    d22SpecTimeout();
     return;
   }
   const p = d22SpecKind(kind, o) ? d22Get(o.to, true) : null;
@@ -9437,6 +9455,8 @@ function d22SpecStart(kind, o, early = false){
     const mainA = main.animate([{ opacity: 1 }, { opacity: .7 }], { duration: 120 * motionK(), easing: 'linear', fill: 'forwards' });
     D22.spec = { kind, to: o.to, dim: true, old: null, G: { L: { root: document.createElement('div') } }, anims: new Map(), mainA, MS: 120, marks, t0, early, btn: o.pressEl || o.btn || null, ms: performance.now() - t0 };
     D22.stat.why = why || 'no ghosts ready';
+    rec('dim: ' + D22.stat.why);
+    d22SpecTimeout();
     D22.stat['spec-' + D22.stat.why] = (D22.stat['spec-' + D22.stat.why] || 0) + 1;
     D22.stat.specs = (D22.stat.specs || 0) + 1;
     return;
@@ -9467,6 +9487,8 @@ function d22SpecStart(kind, o, early = false){
   if (D22.idleL === G.L.root) D22.idleL = null;
   D22.spec = { kind, to: o.to, old, G, anims, mainA, MS, marks, t0, early, btn: o.pressEl || o.btn || null, ms: performance.now() - t0 };
   D22.stat.why = why;
+  rec(why ? 'ghosts: ' + why : 'hit');
+  d22SpecTimeout();
   if (why) D22.stat['spec-' + why] = (D22.stat['spec-' + why] || 0) + 1;
   D22.stat.specLast = { ghosts: G.ghosts.size, moving: anims.size, prep: !!prep, ms: +(performance.now() - t0).toFixed(1) };
   D22.stat.specs = (D22.stat.specs || 0) + 1;
