@@ -5293,7 +5293,10 @@ function rerender(){
   else blockHeightsSoon();
   agendaKeepHead();
   paintStarCount();
-  paintNow(); writeHash();
+  // (renderCalendar ends with both, on either of its ways: a second time found nothing new
+  // to mark or write, and in a Vertical day read its rows' places again, past the toolbar's
+  // count just written)
+  if (state.layout !== 'calendar'){ paintNow(); writeHash(); }
 }
 // (?txprof=1: its time, txpRender)
 if (TXP){ const f = rerender; rerender = function(){ return txpRender(f, this, arguments); }; }
