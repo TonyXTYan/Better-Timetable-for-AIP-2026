@@ -35,9 +35,9 @@ const errs = [];
 const DESK = { viewport: { width: 1280, height: 800 } };
 // AIP_ENGINE=flip (tests/run.js --engine flip): Morph is the r47 engine. A "morph" is then a
 // change it ran (a txprof record of kind flip), counted where the view-transition run counts
-// startViewTransition calls (svt); window.__hold holds the engine's own work (its two scans,
-// half each), which its step down judges (flipJudgeTier), as it holds the pictures' update
-// callback for a view transition
+// startViewTransition calls (svt); window.__hold holds the engine's own work at the press (in
+// its first scan inside flipStart), which its step down judges (flipJudgeTier), as it holds the
+// pictures' update callback for a view transition
 const FLIP = process.env.AIP_ENGINE === 'flip';
 const PHONE = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 };
 
@@ -57,9 +57,15 @@ async function open(b, { display = null, dev = DESK, reduce = false, hash = `day
       const h = window.__hold;
       return o.call(this, h && cb ? () => { const t = performance.now(); while (performance.now() - t < h); return cb(); } : cb);
     };
+    // (the engine's work at the press, held: window.__hold in all, spent by its scans inside
+    // flipStart; not the old view's scan made while the switch is held down (flipPrepare,
+    // pointerdown), which is no stand-still of the screen and is not what the step down judges)
     if (flip) addEventListener('load', () => {
-      const f = window.flipScan;
-      if (typeof f === 'function') window.flipScan = function (){ const h = window.__hold / 2, t = performance.now(); if (h) while (performance.now() - t < h); return f.apply(this, arguments); };
+      const f = window.flipScan, st = window.flipStart;
+      if (typeof f !== 'function' || typeof st !== 'function') return;
+      let left = 0;
+      window.flipStart = function (){ left = window.__hold; try { return st.apply(this, arguments); } finally { left = 0; } };
+      window.flipScan = function (){ const h = left, t = performance.now(); left = 0; if (h) while (performance.now() - t < h); return f.apply(this, arguments); };
     });
     const a = Element.prototype.animate;
     Element.prototype.animate = function (kf, opt) {

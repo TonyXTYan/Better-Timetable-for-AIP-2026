@@ -96,7 +96,11 @@ async function run(b, name, dev, c, engine){
       }
     });
   });
-  await ctx.addInitScript(() => { addEventListener('click', () => { window.__xbPress = performance.now(); }, true); });
+  await ctx.addInitScript(() => {
+    addEventListener('click', () => { window.__xbPress = performance.now(); }, true);
+    // (a list's lazy fill finished: listLazyDone, wrapped once the page's scripts are in)
+    addEventListener('DOMContentLoaded', () => { const f = window.listLazyDone; if (typeof f === 'function') window.listLazyDone = function(){ window.__xbLazy = performance.now(); return f.apply(this, arguments); }; });
+  });
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message));
   p.on('console', m => { if (m.type() === 'error' && !KNOWN.test(m.text())) errs.push('console: ' + m.text()); });
@@ -104,6 +108,13 @@ async function run(b, name, dev, c, engine){
   await p.waitForTimeout(1500);
   if (c.at) await p.evaluate(at => window.scrollTo({ top: programTop() + at, behavior: 'instant' }), c.at);
   await p.waitForTimeout(600);
+  // (the page at rest before the first press: a list (All week's above all) fills its time
+  // blocks lazily after load, and then measures their heights in idle time; on a runner that
+  // stalls (macOS WebKit, 1s and more) the first press could land before or after that, and
+  // the place it reads, with the flag on or off alike, differed by run (y350 / y436). Wait for
+  // the fill's end, then a second of quiet)
+  await p.waitForFunction(() => !document.querySelector('#agenda .block, #agenda .day-section') || state.layout !== 'list' || window.__xbLazy, null, { timeout: 30000, polling: 100 }).catch(() => {});
+  await p.waitForFunction(() => !window.__xbLazy || performance.now() - window.__xbLazy > 1000, null, { timeout: 30000, polling: 100 }).catch(() => {});
   const steps = [];
   // (each press out of the page's undo window for the one before it: List <-> Calendar
   // pressed back within 1000ms x motionK (2 at Normal) undoes it, from where it began
