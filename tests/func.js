@@ -81,7 +81,7 @@ const mine = () => ({ ghosts: document.querySelectorAll('.bd-ghost').length, ani
       if (motion === 'full') {
         await p.evaluate(() => bdGo(10)); await p.waitForTimeout(400);
         const box = await p.locator('#bdRange').boundingBox();
-        const th = await p.evaluate(() => parseFloat(getComputedStyle(bdEl('bdRange')).getPropertyValue('--thumb')));
+        const th = await p.evaluate(() => { const d = document.createElement('div'); d.style.cssText = 'position:absolute;width:var(--thumb)'; bdEl('bdRange').parentNode.append(d); const w = d.getBoundingClientRect().width; d.remove(); return w; });
         const x = i => box.x + th / 2 + (box.width - th) * (i / 31), y = box.y + box.height / 2;
         await p.mouse.move(x(10), y); await p.mouse.down();
         const g = [];
