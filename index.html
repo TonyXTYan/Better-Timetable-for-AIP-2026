@@ -8306,6 +8306,44 @@ function flipUnion(rs, vw, vh){
 // (the outer rect: the viewport, a screen beyond it each way, and the page's scroll since)
 const flipClip = (holes, dy) => { if (!holes.length) return ''; const m = Math.max(innerWidth, innerHeight), x0 = -m, y0 = -m - Math.abs(dy), x1 = innerWidth + m, y1 = innerHeight + m + Math.abs(dy);
   return `path(evenodd, "M${x0} ${y0}H${x1}V${y1}H${x0}Z${holes.map(([l, t, r, b]) => `M${l.toFixed(1)} ${(t + dy).toFixed(1)}H${r.toFixed(1)}V${(b + dy).toFixed(1)}H${l.toFixed(1)}Z`).join('')}")`; };
+// ---- a Horizontal day's minimap through a change (a filter above all): its ticks (one per
+// session, data-mk) and its visible window, old and new, by rect
+function flipMini(){
+  const m = document.querySelector('#main .hz-day .hz-map');
+  if (!m) return null;
+  const ticks = new Map();
+  for (const t of m.querySelectorAll('.hz-mtk[data-mk]')) ticks.set(t.dataset.mk, t.getBoundingClientRect());
+  const b = m.querySelector('.hz-brush');
+  return { map: m.getBoundingClientRect(), ticks, brush: b && b.getBoundingClientRect(),
+    sl: getComputedStyle(m.querySelector('.hz-sl')).scale, sr: getComputedStyle(m.querySelector('.hz-sr')).scale };
+}
+// (in the head's ghost: each old tick to its new rect (translate and scale, origin top left),
+// or fading; each new one, cloned in, fading in; the window and its shades to their new places)
+function flipMiniMorph(o, L, live, ms){
+  const n = flipMini(), gh = L.cvs.querySelector('[data-flip-cover] .hz-map');
+  if (!n || !gh || Math.abs(n.map.width - o.map.width) > 1) return false;
+  const px = v => v.toFixed(2) + 'px', opt = { duration: ms, easing: FLIP_EASE, fill: 'forwards' };
+  for (const t of gh.querySelectorAll('.hz-mtk[data-mk]')){
+    const a = o.ticks.get(t.dataset.mk), b = n.ticks.get(t.dataset.mk);
+    t.style.transformOrigin = '0 0';
+    if (a && b) live.push(t.animate([{ transform: 'none' }, { transform: `translate(${px(b.left - a.left)}, ${px(b.top - a.top)}) scale(${(b.width / (a.width || 1)).toFixed(4)}, ${(b.height / (a.height || 1)).toFixed(4)})` }], opt));
+    else live.push(t.animate([{ opacity: .8 }, { opacity: 0 }], opt));
+  }
+  const mt = gh.querySelector('.hz-mt'), real = document.querySelector('#main .hz-day .hz-map .hz-mt');
+  if (mt && real) for (const t of real.querySelectorAll('.hz-mtk[data-mk]')){
+    if (o.ticks.has(t.dataset.mk)) continue;
+    const c = t.cloneNode(false);
+    mt.append(c);
+    live.push(c.animate([{ opacity: 0 }, { opacity: .8 }], opt));
+  }
+  const gb = gh.querySelector('.hz-brush');
+  if (gb && o.brush && n.brush){
+    gb.style.transformOrigin = '0 0';
+    live.push(gb.animate([{ transform: 'none' }, { transform: `translate(${px(n.brush.left - o.brush.left)}, 0px) scale(${(n.brush.width / (o.brush.width || 1)).toFixed(4)}, 1)` }], opt));
+  }
+  for (const [c, a, b] of [['.hz-sl', o.sl, n.sl], ['.hz-sr', o.sr, n.sr]]){ const e = gh.querySelector(c); if (e && a !== b) live.push(e.animate([{ scale: a }, { scale: b }], opt)); }
+  return true;
+}
 // ---- surfaces: one object changing form (List <-> Calendar, Horizontal <-> Vertical, All
 // week <-> a day), for every pair on the screen (the owner: "all cards visible on screen").
 // All of it on the compositor, in every browser: no clip animates. For a pair (its old rect
@@ -8442,6 +8480,8 @@ function flipStart(kind, fn, opts, R, tb){
   // day) would be carried 24px and back by the slide (chaos p390 seed 12): then the new day
   // only fades in)
   const stay = slide ? flipSeen() : null;
+  // (a Horizontal day's minimap, where its ticks and window are: flipMiniMorph)
+  const mmOld = slide ? null : flipMini();
   // ---- an earlier one still moving ends here, its ghosts gone
   // (an earlier one's ghosts, still fading, are kept where and as they show (their animations
   // written down, commitStyles) and fade out over 120ms in this one's layer time, rather than
@@ -8490,7 +8530,16 @@ function flipStart(kind, fn, opts, R, tb){
   // on under the motion for half a second: the cards' jitter on a day tab, r47 stage 1)
   let out;
   inVT = true;
-  try { out = fn(); } finally { inVT = false; }
+  // (where the redraw meant the page to be: where it was, or where its own scroll calls put
+  // it. With the page's scroll anchoring off (a streams filter turns it off for its redraw,
+  // filterNoAnchor), Chromium moved the page by itself as a Horizontal day was drawn again,
+  // 164 -> 972px, where a view transition's redraw did not: put back)
+  let meant = scrollY;
+  const wsT = window.scrollTo, wsB = window.scrollBy;
+  window.scrollTo = function(){ const r = wsT.apply(this, arguments); meant = scrollY; return r; };
+  window.scrollBy = function(){ const r = wsB.apply(this, arguments); meant = scrollY; return r; };
+  try { out = fn(); } finally { inVT = false; window.scrollTo = wsT; window.scrollBy = wsB; }
+  if (root.style.overflowAnchor === 'none' && Math.abs(scrollY - meant) > 1) wsT.call(window, { top: meant, behavior: 'instant' });
   flipLookCache = new Map();   // (the new view's looks are its own)
   if (R) txpAt('fn1', R);
   void document.body.offsetHeight;
@@ -8596,7 +8645,7 @@ function flipStart(kind, fn, opts, R, tb){
       // size and corners by a clip, its fill and stream edge cross-fading) along the move,
       // and each look's text rides on it at its own size, the old fading early and the new
       // late; the rest as before. Capped: Firefox and Safari run the clip on the main thread)
-      const surfOk = kind === 'lay' || opts.pair === 'orient' || kind === 'dayin' || kind === 'dayout';
+      const surfOk = kind === 'lay' || opts.pair === 'orient' || kind === 'dayin' || kind === 'dayout' || kind === 'filt';
       const surf = new Set(!surfOk ? [] : moves.filter(c => ghosts.has(c.key) && c.o.kind === 'item').sort((a, b) => dist(a.n.r) - dist(b.n.r)).slice(0, FLIP_SURF()).map(c => c.key));
       for (const c of moves){
         if (left <= 0){ held = true; pair.delete(c.key); continue; }
@@ -8676,7 +8725,9 @@ function flipStart(kind, fn, opts, R, tb){
         if (left <= 0){ held = true; continue; }
         left--;
         const i = ri++, h = Math.min(32, n.r.height * .25 + 12);
-        plan.push(() => { live.push(n.el.animate([{ translate: `0px ${px(h)}` }, { translate: '0px 0px' }], { duration: MS * .7, delay: Math.min(i, 10) * 16 * k, easing: FLIP_EASE, fill: 'backwards' })); });
+        // (a filter's arriving card grows in where it lands; elsewhere one rises into place)
+        if (kind === 'filt') plan.push(() => { n.el.style.transformOrigin = '50% 50%'; S.off.push(() => { n.el.style.transformOrigin = ''; }); live.push(n.el.animate([{ scale: '.9', opacity: 0 }, { scale: '1', opacity: 1 }], { duration: MS * .7, delay: Math.min(i, 10) * 12 * k, easing: FLIP_EASE, fill: 'backwards' })); });
+        else plan.push(() => { live.push(n.el.animate([{ translate: `0px ${px(h)}` }, { translate: '0px 0px' }], { duration: MS * .7, delay: Math.min(i, 10) * 16 * k, easing: FLIP_EASE, fill: 'backwards' })); });
         rises++;
       }
       for (const [key, { it, g }] of ghosts){
@@ -8690,7 +8741,9 @@ function flipStart(kind, fn, opts, R, tb){
           const hold = late.has(key) || folding.has(key);
           live.push(g.animate(hold ? [{ opacity: 1 }, { opacity: 1, offset: .6 }, { opacity: 0 }] : [{ opacity: 1 }, { opacity: 0 }], hold ? { duration: MS, easing: 'linear', fill: 'forwards' } : { duration: FADE, easing: 'linear', fill: 'forwards' }));
         } else {
-          live.push(g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, easing: EASE, fill: 'forwards' }));
+          // (a card that leaves shrinks a little as it fades, where it stands)
+          g.style.transformOrigin = '50% 50%';
+          live.push(g.animate([{ opacity: 1, scale: '1' }, { opacity: 0, scale: '.9' }], { duration: kind === 'filt' ? MS * .6 : FADE, easing: EASE, fill: 'forwards' }));
           fades++;
         }
       }
@@ -8698,7 +8751,11 @@ function flipStart(kind, fn, opts, R, tb){
       // while the new page comes in under them, then gone over the last 15% of that, the new
       // page nearly whole by then: a head that does not change shows no dip, and the
       // minimap stays still through Sessions <-> Talks)
-      for (const g of L.cvs.querySelectorAll('[data-flip-cover]')) live.push(g.animate([{ opacity: 1 }, { opacity: 1, offset: .85 }, { opacity: 0 }], { duration: IN, easing: 'linear', fill: 'forwards' }));
+      // (and a Horizontal day's minimap, in its head's ghost: its sessions' ticks moving to
+      // their new places in the new day's span, those leaving fading, those arriving fading in,
+      // the visible window with them; the head then held till they have arrived)
+      const mm = mmOld && flipMiniMorph(mmOld, L, live, MS * .8);
+      for (const g of L.cvs.querySelectorAll('[data-flip-cover]')) live.push(g.animate([{ opacity: 1 }, { opacity: 1, offset: .85 }, { opacity: 0 }], { duration: mm ? MS : IN, easing: 'linear', fill: 'forwards' }));
     }
     if (R){ R.d.new = performance.now() - tn; }
     const tw = performance.now();
@@ -9915,7 +9972,7 @@ function hzDayView(day){
   if (agenda) for (const [a, b] of dvClashSpans(ents)) mt += `<i class="hz-mcx" style="left:${pc(a)}%;width:${((b - a) / full * 100).toFixed(3)}%"></i>`;
   gsets.forEach((gs, i) => { for (const s of gs){
     const a = toMin(s.start), b = toMin(s.end), [col] = CAT_COLORS[s.cat];
-    mt += `<i class="hz-mtk" style="--c:${col};left:${pc(a)}%;width:${((b - a) / full * 100).toFixed(3)}%;top:${((i + off) / R * 100).toFixed(2)}%;height:${(0.8 / R * 100).toFixed(2)}%"></i>`;
+    mt += `<i class="hz-mtk" data-mk="${s.id}" style="--c:${col};left:${pc(a)}%;width:${((b - a) / full * 100).toFixed(3)}%;top:${((i + off) / R * 100).toFixed(2)}%;height:${(0.8 / R * 100).toFixed(2)}%"></i>`;
   } });
   let mh = '';
   // a label on every hour; hzMapLabels shows as many as fit apart at the drawn width

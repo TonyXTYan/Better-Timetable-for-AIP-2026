@@ -1019,6 +1019,57 @@ that a press only swaps and animates:
 - **Starting the change itself on pointerdown** (not at release) would save the hold. It needs a
   reversible change, because a cancelled press must undo a redraw. Same review.
 
+## 14. Filters (owner: "animations in the event cards and minimap and various views when toggling these filters")
+
+Applies to streams toggled, only, select or deselect all, reset, a group badge and search (the
+page's `filt` change), in List, Calendar (Horizontal and Vertical), a day and All week, and Full
+program and My agenda.
+- **Cards that stay** are carried as one object, as in List <-> Calendar: a surface per pair, with
+  the fill and stream edge moving and scaling and the text cross-fading (section 12).
+- **Cards that leave** shrink to 90% and fade where they stand, over 60% of the move.
+- **Cards that arrive** grow in from 90% and fade in where they land, a few ms apart.
+- **The Horizontal minimap.** Each tick now carries its session's id (`data-mk` in
+  46-horizontal.js, an attribute only). In the head's ghost:
+  - ticks that stay move and scale to their new place in the new day's span;
+  - ticks that leave fade out, and new ones fade in;
+  - the visible window and its shades move with them.
+  - The head is held until they arrive, then gives way to the real one, which shows the same.
+- **Rapid toggles retarget.** A new change starts from where everything shows; the earlier one's
+  ghosts are kept in place and faded out (section 9).
+- **The place** is filterPlace's, as before.
+- **Found and fixed on the way.** In a filter's redraw the page turns scroll anchoring off
+  (filterNoAnchor). With that, Chromium moved the page by itself (164 -> 972px) as a Horizontal
+  day was drawn again: no script asked for it, and inside a view transition's redraw it doesn't
+  happen.
+  - The engine now notes where the redraw meant the page to be (where it was, or where the
+    page's own scroll calls put it), and puts it back if anchoring was off and the page moved
+    without a call.
+  - The Fade tier runs the same redraw outside a view transition and may have the same jump.
+    Not checked; worth a test.
+
+Horizontal, a day, Streams "only AIP", at 25, 50 and 75%:
+
+![filter Horizontal](img/filter-fh.jpg)
+
+List, a day:
+
+![filter list](img/filter-fl.jpg)
+
+All week, Vertical:
+
+![filter week](img/filter-fw.jpg)
+
+- **Known imperfection:** the Horizontal ruler's hour labels in the head's ghost stay on the old
+  scale until the head gives way at the end, while the bars below already move to the new scale.
+- **Checks:**
+  - cardjit (List <-> Calendar; Full program <-> My agenda with 30 saved): 0 reversals.
+  - chaos: d1280 seed 11 had 76 reversals (25 clean); p390 seed 11 110 (2 clean); d1280 seed 12
+    46 (3 clean). No page errors and no invariant failures in any.
+  - xbrowser, Chromium: 24/24.
+- **xbrowser:** the wait before the next press is now timed in the page, from when its click
+  handler saw the last press, not by the runner's clock. On Windows Firefox the runner's clock
+  started earlier than the browser's dispatch, which shortened the wait there.
+
 ## Decisions
 
 Each entry gives what was decided, why, the numbers, and how to reverse it.
@@ -1109,3 +1160,8 @@ Each entry gives what was decided, why, the numbers, and how to reverse it.
 22. **Old-side pre-measure at pointerdown (flipPrepare)**, reused only when nothing changed since.
     The next view is **not** pre-built, because of duplicate ids and unmeasurable detached DOM; see
     section 13 for the design that would do it.
+23. **Filters use the same surfaces as List <-> Calendar.** Leaving cards shrink and fade;
+    arriving cards grow in. The minimap morphs inside its head's ghost.
+24. **After the redraw, the engine puts back a scroll the page did not ask for** while its anchoring
+    was off (`meant`). Only window.scrollTo and window.scrollBy count as the page asking.
+25. **xbrowser times the undo-window wait in the page** (`__xbPress`), not by the runner's clock.

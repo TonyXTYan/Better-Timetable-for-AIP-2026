@@ -96,6 +96,7 @@ async function run(b, name, dev, c, engine){
       }
     });
   });
+  await ctx.addInitScript(() => { addEventListener('click', () => { window.__xbPress = performance.now(); }, true); });
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message));
   p.on('console', m => { if (m.type() === 'error' && !KNOWN.test(m.text())) errs.push('console: ' + m.text()); });
@@ -120,8 +121,11 @@ async function run(b, name, dev, c, engine){
     });
     const r0 = await p.evaluate(() => { window.__flipStat = null; if (window.__pt) window.__pt = []; return window.__txprof.length; });
     const l = p.locator(sel).first();
-    if (lastPress) await sleep(Math.max(0, lastPress + undoMs - Date.now()));
-    lastPress = Date.now();
+    // (timed in the page, from when its click handler saw the last press: the runner's own
+    // clock starts earlier than a slow browser's dispatch, which shortened the wait there
+    // (Windows Firefox: the flag-on page then took the undo path))
+    if (lastPress) await p.waitForFunction(ms => performance.now() - (window.__xbPress || 0) >= ms, undoMs, { timeout: 15000, polling: 50 }).catch(() => {});
+    lastPress = 1;
     if (phone) await l.tap(); else await l.click();
     await sleep(1600);
     // (then settled: no change pending or moving (viewTx, the engine's flipCur, data-flip),

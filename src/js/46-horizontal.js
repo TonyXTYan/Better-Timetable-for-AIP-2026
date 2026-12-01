@@ -270,7 +270,7 @@ function hzDayView(day){
   if (agenda) for (const [a, b] of dvClashSpans(ents)) mt += `<i class="hz-mcx" style="left:${pc(a)}%;width:${((b - a) / full * 100).toFixed(3)}%"></i>`;
   gsets.forEach((gs, i) => { for (const s of gs){
     const a = toMin(s.start), b = toMin(s.end), [col] = CAT_COLORS[s.cat];
-    mt += `<i class="hz-mtk" style="--c:${col};left:${pc(a)}%;width:${((b - a) / full * 100).toFixed(3)}%;top:${((i + off) / R * 100).toFixed(2)}%;height:${(0.8 / R * 100).toFixed(2)}%"></i>`;
+    mt += `<i class="hz-mtk" data-mk="${s.id}" style="--c:${col};left:${pc(a)}%;width:${((b - a) / full * 100).toFixed(3)}%;top:${((i + off) / R * 100).toFixed(2)}%;height:${(0.8 / R * 100).toFixed(2)}%"></i>`;
   } });
   let mh = '';
   // a label on every hour; hzMapLabels shows as many as fit apart at the drawn width
