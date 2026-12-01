@@ -2743,10 +2743,12 @@ button.bd-cxkey:hover{border-color:var(--ink);background:var(--cx-plate-hover,va
   .bd-scale .bd-range::-webkit-slider-thumb{margin-top:0;height:100%}
   .bd-scale .bd-thumb{z-index:2;top:0;margin:0;height:calc(var(--mmh) + 6px);left:calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--bd-f));width:max(var(--thumb),(100% - var(--thumb)) / var(--bd-n1,1) + 4px);translate:-50% 0;border:2px solid var(--accent);border-radius:var(--r-tag);background:color-mix(in srgb,var(--accent) 10%,transparent);box-shadow:0 0 0 1px var(--surface-2),inset 0 0 0 1px color-mix(in srgb,var(--card) 70%,transparent)}
   .bd-mc{position:absolute;top:0;bottom:0;margin:0 1px}
-  .bd-mc>i{position:absolute;height:max(1px,calc(100% / var(--rows) - 1px));min-width:2px;border-radius:1px;background:var(--c);opacity:.2;transition:opacity calc(.1s * var(--mo)) ease}
+  .bd-mc>i{position:absolute;height:max(1px,calc(100% / var(--rows) - 1px));min-width:2px;border-radius:1px;background:color-mix(in srgb,var(--c) calc(var(--fa,.15) * 100%),var(--card));transition:background-color calc(.1s * var(--mo)) ease}
   .bd-mm1 .bd-mc>i{--p:min(100% / var(--n),4px);top:calc(50% + (var(--k) - var(--n) / 2) * var(--p));height:max(1px,calc(var(--p) - 1px))}
-  .bd-mc.cur>i{opacity:.45}
-  .bd-mc>i.on{opacity:1;box-shadow:0 0 0 1px var(--card)}
+  .bd-mc.cur>i{background:color-mix(in srgb,var(--c) min(100%,calc(var(--fa,.15) * 250%)),var(--card))}
+  /* (unsaved bars a solid mix with the strip, not see-through: where a stream's sessions run
+     side by side in one row, see-through bars added up, so busy streams looked darker) */
+  .bd-mc>i.on{z-index:1;background:var(--c);box-shadow:0 0 0 1px var(--card)}
   /* the first slot of a day: a rule in the gap before it, standing past the strip */
   .bd-mc.day::before{content:"";position:absolute;left:-2.5px;top:-9px;bottom:-4px;width:1.5px;background:var(--day-rule,var(--ink-2))}
   /* a clash: a fringe along the cell's top edge, as on the calendars' bars; a possible clash: a dashed one */
@@ -12767,13 +12769,47 @@ function bdLayoutMap(firsts){
       + ss.map((s, k) => {
         const a = (toMin(s.start) - t0) / span, w = Math.max(0, toMin(s.end) - toMin(s.start)) / span;
         const y = one ? `--k:${k};--n:${ss.length}` : `top:${(cats.indexOf(s.cat) / R * 100).toFixed(2)}%`;
-        return `<i style="--c:${CAT_COLORS[s.cat][0]};left:${(a * 100).toFixed(2)}%;width:${(w * 100).toFixed(2)}%;${y}"></i>`;
+        return `<i style="--c:${CAT_COLORS[s.cat][0]};--fa:var(--fa-${s.cat},.15);left:${(a * 100).toFixed(2)}%;width:${(w * 100).toFixed(2)}%;${y}"></i>`;
       }).join('') + '</span>';
   });
   mm.innerHTML = html;
   bd.mm = [...mm.children].map((cell, i) => ({ cell, bars: [...cell.children], ss: lists[i] }));
 }
+// An unsaved bar fades by its own colour: each stream's alpha is set so its bar stands the
+// same small perceived difference (BD_MM_FADE, as OKLab distance, which counts a colour's
+// vividness as well as its lightness) off the strip's background, so a dark or vivid stream
+// fades as far as a pale one looks; worked out again when the background changes (theme).
+const BD_MM_FADE = .08;
+function bdMmFades(){
+  const mm = bdEl('bdMm'), probe = document.createElement('i');
+  probe.style.cssText = 'position:absolute;visibility:hidden;background:none';
+  mm.append(probe);
+  const rgb = v => {
+    probe.style.color = ''; probe.style.color = v;
+    const t = getComputedStyle(probe).color, n = (t.match(/[\d.]+/g) || []).map(Number);
+    return /^color\(/.test(t) ? n.slice(0, 3).map(x => x * 255) : n.slice(0, 3);
+  };
+  const bg = rgb('var(--card)'), key = bg.join();
+  if (bd.fadeKey !== key){
+    const ok = c => {
+      const [r, g, b] = c.map(x => (x /= 255) <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4);
+      const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+      return [.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s];
+    };
+    const con = (a, b) => { const x = ok(a), y = ok(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); };
+    BD_MM_CATS.forEach(cat => {
+      const c = rgb(CAT_COLORS[cat][0]);
+      if (c.length < 3 || bg.length < 3) return;
+      let lo = 0, hi = 1;
+      for (let k = 0; k < 14; k++){ const a = (lo + hi) / 2; if (con(bg.map((b, i) => b + (c[i] - b) * a), bg) < BD_MM_FADE) lo = a; else hi = a; }
+      mm.style.setProperty('--fa-' + cat, Math.min(.5, Math.max(.06, hi)).toFixed(3));
+    });
+    bd.fadeKey = key;
+  }
+  probe.remove();
+}
 function bdPaintMap(cx, sx){
+  bdMmFades();
   (bd.mm || []).forEach(({ cell, bars, ss }, i) => {
     let any = false;
     ss.forEach((s, k) => {
