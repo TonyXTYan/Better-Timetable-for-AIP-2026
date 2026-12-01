@@ -354,7 +354,9 @@ function segSlide(g, from, to, was, wasBox, live, prev){
   if (sl.prev){ sl.a.startTime = sl.c.startTime = t0; for (const k of sl.k || []) k.startTime = t0; }
   g._segSlide = sl;
   segSliding.add(g);
-  sl.a.onfinish = () => { if (g._segSlide === sl){ segInkDone(g); segStop(g); } };
+  // (while the engine's change runs, in the next frame's own style work: ended at once, the
+  // reads of its animations' state restyled the whole new view in WebKit (89.5ms))
+  sl.a.onfinish = () => { const end = () => { if (g._segSlide === sl){ segInkDone(g); segStop(g); } }; if (typeof flipBusy === 'function' && flipBusy()) requestAnimationFrame(end); else end(); };
   // (the chosen option's fill stays aside for as long as this slide, however late it began)
   if (g.classList.contains('seg-moving')) segMoving(g);
   // (begun while the screen stands still for a view transition's snapshots: held from its
@@ -613,10 +615,14 @@ function segObs(){
         const g = m.target.closest(SEG_GROUPS);
         if (g) seen.set(g, seen.get(g) || (m.target === g && m.attributeName === 'hidden'));
       }
-      for (const [g, snap] of seen){
+      // (while the engine's change runs (?engine=flip), in the next frame: placed now, it
+      // read the toolbar's layout right after the new view went in, a full restyle of it in
+      // WebKit (109ms on the owner's Mac))
+      const go = () => { for (const [g, snap] of seen){
         if (g._segDefer){ if (snap) g._segDefer.snap = true; continue; }
         segPlace(g, snap);
-      }
+      } };
+      if (typeof flipBusy === 'function' && flipBusy()) requestAnimationFrame(go); else go();
     }),
     drawn: [],
   });

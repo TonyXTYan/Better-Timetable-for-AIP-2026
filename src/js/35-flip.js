@@ -414,9 +414,14 @@ function flipStart(kind, fn, opts, R, tb){
   // press's pointerdown measured of it, unchanged since (flipPrepare)
   // (?d22=1: the motion this press started in its own frame, toward the predicted view,
   // d22SpecStart: its scan and ghosts are this change's, its moves retargeted in finish)
-  const sp = D22_ON && D22.spec && D22.spec.kind === kind && D22.spec.marks === marks && !slide ? D22.spec : null;
-  if (D22_ON && D22.spec && !sp) d22SpecEnd();
-  D22.spec = null;
+  // (a day's slide begun at the press: only #main's leaving, taken over by the slide in)
+  const S_pre = [];
+  const spm = D22_ON ? D22.spec : null;
+  const sp = spm && !spm.slide && !spm.dim && spm.kind === kind && spm.marks === marks && !slide ? spm : null;
+  const spS = spm && ((spm.slide && slide) || spm.dim) ? spm : null;
+  if (spm && !sp && !spS) d22SpecEnd();
+  if (D22_ON) D22.spec = null;
+  if (spS) S_pre.push(spS.mainA);
   const prep = slide || sp ? null : flipTakePrep(marks);
   const old = slide ? null : sp ? sp.old : prep ? prep.old : flipScan(null, marks);
   // (a day tab's slide: the items on the screen, where they are. An item both days show in
@@ -435,7 +440,7 @@ function flipStart(kind, fn, opts, R, tb){
   // (one owner of everything the change sets on the page, from here: ended (flipEnd) by
   // the change's own end, by another change, or by an exception anywhere in it, it undoes
   // all of it; and flipCur is set through the redraw too, so the page's idle work waits)
-  const S = { live: [], shown: [], off: [], L: null, done: false, judge: null, held: false, stat: null };
+  const S = { live: [...S_pre], shown: [], off: [], L: null, done: false, judge: null, held: false, stat: null };
   flipLookCache = new Map();
   const cur = flipCur = { end(){ flipEnd(S, cur); }, handoff(){
     const r = S.L && S.L.root;
@@ -455,6 +460,9 @@ function flipStart(kind, fn, opts, R, tb){
   // nearest the middle of the screen first, as many as the budget has)
   const cap = flipCap();
   const G = sp ? sp.G : prep || flipGhosts(old, cap);
+  // (an idle-made layer put in transparent, as flip-idle, ?d22=1)
+  if (G.L.root.style.opacity){ G.L.root.style.opacity = ''; G.L.root.classList.replace('flip-idle', 'flip-layer'); }
+  if (D22_ON && D22.idleL === G.L.root) D22.idleL = null;
   if (sp){ for (const s of sp.anims.values()) S.live.push(s.a); S.live.push(sp.mainA); if (R) R.d.spec = sp.ms; }
   const L = S.L = G.L, ghosts = G.ghosts;
   let held = G.held;
@@ -733,7 +741,7 @@ function flipStart(kind, fn, opts, R, tb){
     const tw = performance.now();
     const clip = flipClip(holes, 0);
     if (clip) L.its.style.clipPath = clip;
-    if ((ghosts.size || L.cvs.firstChild) && !L.root.isConnected) document.body.append(L.root);
+    if ((ghosts.size || L.cvs.firstChild) && !L.root.isConnected) flipHost().append(L.root);
     if (R && sp) txpAt('retarget', R);
     for (const f of plan) f();
     // (the page under it all: the old one's ghosts over the new one coming in)
@@ -741,7 +749,11 @@ function flipStart(kind, fn, opts, R, tb){
     live.push(slide ? main.animate(still ? [{ opacity: .25 }, { opacity: 1 }] : [{ opacity: .25, translate: `${kind === 'fwd' ? 24 : -24}px 0px` }, { opacity: 1, translate: '0px 0px' }], { duration: FLIP_SLIDE_MS * k, easing: EASE })
       : main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: IN, easing: EASE }));
     if (sp) sp.mainA.cancel();   // (the old view's fade, held at 0 till now)
-    root.dataset.flip = kind;
+    if (spS) spS.mainA.cancel();   // (and a day's leaving, by the slide in)
+    // (the change's kind on the engine's own state, not on <html>: an attribute there
+    // restyled the whole page in WebKit at the first animated frame (86ms, the owner's Mac);
+    // no style reads it)
+    flipKindNow = kind;
     const stat = S.stat = { kind, pairs, nest, split, fold, rises, fades, far, wild, held, cap, ghosts: ghosts.size, items: pairs + nest + split + fold + rises + ghosts.size, redraw: Math.round(redraw), old: R ? Math.round(R.d.old) : undefined };
     window.__flipStat = stat;
     // (the engine's own work, with the new scan and the plan; and the wait for its first
@@ -799,7 +811,7 @@ function flipEnd(S, cur){
   const root = document.documentElement;
   root.style.overflowAnchor = '';
   for (const b of S.shown){ b._flipH = 0; b.style.contentVisibility = ''; b.style.height = ''; b.style.boxSizing = ''; }
-  delete root.dataset.flip;
+  flipKindNow = '';
   if (flipCur === cur) flipCur = null;
 }
 // (the items on the screen now, by key and rect (flipScan's), for a slide: flipStill tells
@@ -840,5 +852,16 @@ function flipJudgeTier(S){
 // mxBlockIdxSoon) waits, as it does for a view transition: it made long frames and moved
 // the page under the motion)
 function flipBusy(){ return !!flipCur; }
+let flipKindNow = '';
+// Where the ghosts' layers (and ?d22=1's probe) go in: a box of no size made once, in
+// <body> from the start, so putting a layer in changes nothing <body> itself holds (a
+// rule like html:has(> body > dialog[open]) then has nothing to look at again: WebKit
+// restyled the whole page for each layer put in <body>)
+function flipHost(){
+  let h = flipHost.el;
+  if (!h || !h.isConnected){ h = flipHost.el = document.createElement('div'); h.className = 'flip-host'; h.style.cssText = 'display:contents'; h.setAttribute('aria-hidden', 'true'); document.body.append(h); }
+  return h;
+}
+queueMicrotask(() => { if (flipOn()) flipHost(); });
 // (anything else that changes the view ends one still moving)
 function flipCut(){ if (flipCur) flipCur.end(); }

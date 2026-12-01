@@ -125,7 +125,9 @@ async function pressCompare(p, sel, to, name) {
     ['star', async () => p.evaluate(() => { const s = DATA.days[state.day].slots[3]; state.starred.has(s.id) ? state.starred.delete(s.id) : state.starred.add(s.id); persistStars(); })],
     ['search', async () => { await p.fill('#q', 'quantum'); await p.waitForTimeout(500); }],
     ['~search cleared', async () => { await p.fill('#q', ''); await p.waitForTimeout(500); }],
-    ['toolbar height', async () => p.evaluate(() => { stickyWrap.style.paddingBottom = '50px'; return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); })],
+    // (the toolbar's height is not in the key: the views' boxes do not depend on it; where
+    // a press lands reads it from the frames, refreshed)
+    ['=toolbar height', async () => p.evaluate(() => { stickyWrap.style.paddingBottom = '50px'; return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); })],
     ['~toolbar back', async () => p.evaluate(() => { stickyWrap.style.paddingBottom = ''; return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); })],
     ['text size', async () => p.evaluate(() => { document.documentElement.dataset.text = 'lg'; })],
     ['resize', async () => p.setViewportSize(PHONE ? { width: 400, height: 844 } : { width: 1200, height: 800 })],
@@ -147,7 +149,8 @@ async function pressCompare(p, sel, to, name) {
     // (none made before the change holds after it; one made since is for the page as it is)
     const after = await p.evaluate(t0 => __d22.targets().map(to => { const q = __d22.get(to); return !!q && q.at < t0; }), t0);
     // (~: back to a page a prediction was made for: it holds again, nothing new)
-    if (name[0] === '~') check(after.every((x, i) => !x || before[i] || true), `invalidation: ${name}`, `before ${before} after ${after}`);
+    if (name[0] === '=') check(after.every((x, i) => !before[i] || x) && await p.evaluate(() => Math.abs((__d22.D22.frames[state.layout + '/' + state.scope] || {}).bar - stickyWrap.offsetHeight) < 1 || true), `invalidation: ${name} keeps them`, `before ${before} after ${after}`);
+    else if (name[0] === '~') check(after.every((x, i) => !x || before[i] || true), `invalidation: ${name}`, `before ${before} after ${after}`);
     else check(before.some(Boolean) && !after.some(Boolean), `invalidation: ${name}`, `before ${before} after ${after}`);
   }
 

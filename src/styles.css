@@ -3460,3 +3460,5 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 /* the horizontal day's narrow phone labels hold "COMMAD" beside the caret */
 @media (max-width:720px){:root:not([data-font="archivo"]) button.hz-gl{gap:2px;letter-spacing:-.01em}:root:not([data-font="archivo"]) .hz-lane.sole button.hz-gl{font-size:.6875rem}}
 }
+/* the engine's ghost layers (35-flip.js; ?d22=1's idle one, flip-idle, all but transparent over the page): never a target */
+.flip-layer *,.flip-idle *{pointer-events:none!important}

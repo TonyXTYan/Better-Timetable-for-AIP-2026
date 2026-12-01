@@ -3586,6 +3586,8 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 /* the horizontal day's narrow phone labels hold "COMMAD" beside the caret */
 @media (max-width:720px){:root:not([data-font="archivo"]) button.hz-gl{gap:2px;letter-spacing:-.01em}:root:not([data-font="archivo"]) .hz-lane.sole button.hz-gl{font-size:.6875rem}}
 }
+/* the engine's ghost layers (35-flip.js; ?d22=1's idle one, flip-idle, all but transparent over the page): never a target */
+.flip-layer *,.flip-idle *{pointer-events:none!important}
 </style>
 </head>
 <body>
@@ -8501,9 +8503,14 @@ function flipStart(kind, fn, opts, R, tb){
   // press's pointerdown measured of it, unchanged since (flipPrepare)
   // (?d22=1: the motion this press started in its own frame, toward the predicted view,
   // d22SpecStart: its scan and ghosts are this change's, its moves retargeted in finish)
-  const sp = D22_ON && D22.spec && D22.spec.kind === kind && D22.spec.marks === marks && !slide ? D22.spec : null;
-  if (D22_ON && D22.spec && !sp) d22SpecEnd();
-  D22.spec = null;
+  // (a day's slide begun at the press: only #main's leaving, taken over by the slide in)
+  const S_pre = [];
+  const spm = D22_ON ? D22.spec : null;
+  const sp = spm && !spm.slide && !spm.dim && spm.kind === kind && spm.marks === marks && !slide ? spm : null;
+  const spS = spm && ((spm.slide && slide) || spm.dim) ? spm : null;
+  if (spm && !sp && !spS) d22SpecEnd();
+  if (D22_ON) D22.spec = null;
+  if (spS) S_pre.push(spS.mainA);
   const prep = slide || sp ? null : flipTakePrep(marks);
   const old = slide ? null : sp ? sp.old : prep ? prep.old : flipScan(null, marks);
   // (a day tab's slide: the items on the screen, where they are. An item both days show in
@@ -8522,7 +8529,7 @@ function flipStart(kind, fn, opts, R, tb){
   // (one owner of everything the change sets on the page, from here: ended (flipEnd) by
   // the change's own end, by another change, or by an exception anywhere in it, it undoes
   // all of it; and flipCur is set through the redraw too, so the page's idle work waits)
-  const S = { live: [], shown: [], off: [], L: null, done: false, judge: null, held: false, stat: null };
+  const S = { live: [...S_pre], shown: [], off: [], L: null, done: false, judge: null, held: false, stat: null };
   flipLookCache = new Map();
   const cur = flipCur = { end(){ flipEnd(S, cur); }, handoff(){
     const r = S.L && S.L.root;
@@ -8542,6 +8549,9 @@ function flipStart(kind, fn, opts, R, tb){
   // nearest the middle of the screen first, as many as the budget has)
   const cap = flipCap();
   const G = sp ? sp.G : prep || flipGhosts(old, cap);
+  // (an idle-made layer put in transparent, as flip-idle, ?d22=1)
+  if (G.L.root.style.opacity){ G.L.root.style.opacity = ''; G.L.root.classList.replace('flip-idle', 'flip-layer'); }
+  if (D22_ON && D22.idleL === G.L.root) D22.idleL = null;
   if (sp){ for (const s of sp.anims.values()) S.live.push(s.a); S.live.push(sp.mainA); if (R) R.d.spec = sp.ms; }
   const L = S.L = G.L, ghosts = G.ghosts;
   let held = G.held;
@@ -8820,7 +8830,7 @@ function flipStart(kind, fn, opts, R, tb){
     const tw = performance.now();
     const clip = flipClip(holes, 0);
     if (clip) L.its.style.clipPath = clip;
-    if ((ghosts.size || L.cvs.firstChild) && !L.root.isConnected) document.body.append(L.root);
+    if ((ghosts.size || L.cvs.firstChild) && !L.root.isConnected) flipHost().append(L.root);
     if (R && sp) txpAt('retarget', R);
     for (const f of plan) f();
     // (the page under it all: the old one's ghosts over the new one coming in)
@@ -8828,7 +8838,11 @@ function flipStart(kind, fn, opts, R, tb){
     live.push(slide ? main.animate(still ? [{ opacity: .25 }, { opacity: 1 }] : [{ opacity: .25, translate: `${kind === 'fwd' ? 24 : -24}px 0px` }, { opacity: 1, translate: '0px 0px' }], { duration: FLIP_SLIDE_MS * k, easing: EASE })
       : main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: IN, easing: EASE }));
     if (sp) sp.mainA.cancel();   // (the old view's fade, held at 0 till now)
-    root.dataset.flip = kind;
+    if (spS) spS.mainA.cancel();   // (and a day's leaving, by the slide in)
+    // (the change's kind on the engine's own state, not on <html>: an attribute there
+    // restyled the whole page in WebKit at the first animated frame (86ms, the owner's Mac);
+    // no style reads it)
+    flipKindNow = kind;
     const stat = S.stat = { kind, pairs, nest, split, fold, rises, fades, far, wild, held, cap, ghosts: ghosts.size, items: pairs + nest + split + fold + rises + ghosts.size, redraw: Math.round(redraw), old: R ? Math.round(R.d.old) : undefined };
     window.__flipStat = stat;
     // (the engine's own work, with the new scan and the plan; and the wait for its first
@@ -8886,7 +8900,7 @@ function flipEnd(S, cur){
   const root = document.documentElement;
   root.style.overflowAnchor = '';
   for (const b of S.shown){ b._flipH = 0; b.style.contentVisibility = ''; b.style.height = ''; b.style.boxSizing = ''; }
-  delete root.dataset.flip;
+  flipKindNow = '';
   if (flipCur === cur) flipCur = null;
 }
 // (the items on the screen now, by key and rect (flipScan's), for a slide: flipStill tells
@@ -8927,6 +8941,17 @@ function flipJudgeTier(S){
 // mxBlockIdxSoon) waits, as it does for a view transition: it made long frames and moved
 // the page under the motion)
 function flipBusy(){ return !!flipCur; }
+let flipKindNow = '';
+// Where the ghosts' layers (and ?d22=1's probe) go in: a box of no size made once, in
+// <body> from the start, so putting a layer in changes nothing <body> itself holds (a
+// rule like html:has(> body > dialog[open]) then has nothing to look at again: WebKit
+// restyled the whole page for each layer put in <body>)
+function flipHost(){
+  let h = flipHost.el;
+  if (!h || !h.isConnected){ h = flipHost.el = document.createElement('div'); h.className = 'flip-host'; h.style.cssText = 'display:contents'; h.setAttribute('aria-hidden', 'true'); document.body.append(h); }
+  return h;
+}
+queueMicrotask(() => { if (flipOn()) flipHost(); });
 // (anything else that changes the view ends one still moving)
 function flipCut(){ if (flipCur) flipCur.end(); }
 // Decision 22, stage 1: the other view, predicted while the page is idle (?d22=1 only;
@@ -8943,12 +8968,17 @@ function flipCut(){ if (flipCur) flipCur.end(); }
 // It is good for as long as its key holds: everything the view is drawn from, and the
 // page around it (sizes, toolbar height, fonts, the now minute, open details, the data).
 const D22_ON = /[?&]d22=1(&|$)/.test(location.search);
-const D22 = { preds: new Map(), skipped: new Set(), queue: [], job: 0, gen: 0, inputAt: 0, down: false, barH: 0, frames: {},
+const D22 = { preds: new Map(), skipped: new Set(), est: {}, pend: null, queue: [], job: 0, gen: 0, inputAt: 0, down: false, barH: 0, frames: {},
   stat: { probes: 0, ms: [], hits: 0, miss: 0, stale: 0, skip: {}, inval: {} } };
-// Idle time: requestIdleCallback, or (Safari) a 50ms timer standing in for one with 8ms.
+// Idle time: requestIdleCallback, or (Safari, which has none) a timer after the next
+// frame: a task that starts just after a frame has most of the frame's time before the
+// next, and none of the page's frames is waiting on it (d22Run itself waits for 400ms
+// with no input). It stands in with a deadline of 40ms from its start: a fixed 8ms, as
+// before, never let a probe's second slice run in Safari (it needs the time its last one
+// took), so Safari made almost no predictions.
 function idleSoon(f, timeout = 2000){
   if (window.requestIdleCallback) return requestIdleCallback(f, { timeout });
-  return setTimeout(() => f({ didTimeout: false, timeRemaining: () => 8 }), 50);
+  return setTimeout(() => requestAnimationFrame(() => setTimeout(() => { const t = performance.now(); f({ didTimeout: false, timeRemaining: () => Math.max(0, 40 - (performance.now() - t)) }); })), 50);
 }
 const idleCancel = id => window.cancelIdleCallback ? cancelIdleCallback(id) : clearTimeout(id);
 const D22_MAX = () => PHONE_MQ.matches ? 1 : 4;
@@ -8964,7 +8994,7 @@ function d22Key(to = {}){
   return [v.layout, v.scope, v.day, cal ? v.orient : '', cal && !ag && v.day !== 'all' && v.programTalks ? 1 : 0,
     ag ? `${v.aq}|${[...v.acats].sort()}|${incP}${v.hideClashes ? 1 : 0}${v.softClashes ? 1 : 0}` : `${v.q}|${[...v.cats].sort()}|${v.group || ''}`,
     hzPart, viewGen, innerWidth, innerHeight, remPx(), devicePixelRatio, de.font || '', de.text || '', nowPart,
-    D22.barH, D22.gen, document.getElementById('expandAll').textContent].join('|');
+    D22.gen, document.getElementById('expandAll').textContent].join('|');
 }
 // The views a press could go to from here, the likeliest first.
 function d22Targets(){
@@ -9022,17 +9052,26 @@ function d22Read(root, within = [root]){
 const D22_STRIP = ['id', 'name', 'for', 'form', 'list', 'headers', 'autofocus', 'aria-labelledby', 'aria-describedby', 'aria-controls', 'aria-owns', 'aria-activedescendant', 'aria-details', 'aria-errormessage', 'popovertarget', 'anchor', 'tabindex'];
 const D22_SEL = D22_STRIP.map(a => `[${a}]`).join(',') + ',img,iframe';
 // The probe: the view `to` drawn out of sight, read, and gone, in one go.
+// In two slices, each in an idle callback of its own (d22Run): the copy built, detached
+// (d22ProbeBuild: the cached fragment cloned or the markup parsed, stripped), then put in,
+// fitted, read and taken out (d22ProbeLay), only in an idle period long enough for what
+// that last took, and dropped if input is waiting meanwhile. The second is one view's
+// style and layout, which cannot be split further.
 function d22Probe(to){
+  const B = d22ProbeBuild(to);
+  return B && d22ProbeLay(B);
+}
+function d22ProbeBuild(to){
   const v = { ...state, ...to }, t0 = performance.now(), agenda = document.getElementById('agenda');
   let src = null, from = '';
   if (v.layout === 'calendar'){
     const hit = calCache.get(calCacheKey(to));
     if (hit){ src = hit.frag.cloneNode(true); from = 'cache'; src._sc = hit; }
-  } else if (v.scope === 'program' && v.day !== 'all'){
-    const L = listDayCache.get(v.day);
+  } else if (v.scope === 'program'){
+    const L = v.day === 'all' ? listAllCache : listDayCache.get(v.day);
     if (L && L.frag && listUnchanged(L) && !L.phs.size){ src = L.frag.cloneNode(true); from = 'list'; }
     else return d22Skip('list-' + (!L ? 'none' : L.phs && L.phs.size ? 'lazy' : 'stale'));
-  } else return d22Skip(v.scope === 'agenda' ? 'agenda-list' : 'list-all');
+  } else return d22Skip('agenda-list');
   // (the calendar from its markup: its builders read #agenda's width, the program list's
   // or the calendar's own, the same box; My agenda's list has it hidden)
   if (!src){
@@ -9059,14 +9098,20 @@ function d22Probe(to){
   const t2 = performance.now();
   root.append(src);
   wrap.append(root);
+  return { to, v, src, from, fresh, a, wrap, root, build: performance.now() - t0, strip: t2 - t1, key: d22Key(to) };
+}
+function d22ProbeLay(B){
+  const { v, src, from, fresh, a, wrap, root } = B, t2 = performance.now();
   // (what the fit writes outside the copy, put back after: the canvas's kept minute and
   // zoom, the now marks, the zoom buttons' watchers)
-  const left = { ...HZ.left }, zoom = { ...HZ.zoom }, pn = paintNow, sa = segAdopt;
+  // (and a Horizontal day's text fit, left out: it fits the words inside bars and talks,
+  // whose boxes it leaves as they are (hzDraw), and was most of a probe's cost)
+  const left = { ...HZ.left }, zoom = { ...HZ.zoom }, pn = paintNow, sa = segAdopt, ff = hzFitFirst;
   let out = null, anchor = null;
-  document.body.append(wrap);
+  flipHost().append(wrap);
   try {
     if (fresh){
-      paintNow = () => {}; segAdopt = () => {};
+      paintNow = () => {}; segAdopt = () => {}; hzFitFirst = (h, sl, tw, mid) => { if (mid) mid(); };
       if (root.querySelector('.hz-day')) hzDraw(root);
       weekFit(root);
     } else if (from === 'cache'){
@@ -9099,15 +9144,16 @@ function d22Probe(to){
     out.stick = x ? layStick(x) : 0;
     if (D22.check) D22.check(wrap);   // (tests/d22.js: what the probe holds while it is in)
   } finally {
-    paintNow = pn; segAdopt = sa;
+    paintNow = pn; segAdopt = sa; hzFitFirst = ff;
     wrap.remove();
     for (const k in HZ.left) if (!(k in left)) delete HZ.left[k];
     Object.assign(HZ.left, left);
     for (const k in HZ.zoom) if (!(k in zoom)) delete HZ.zoom[k];
     Object.assign(HZ.zoom, zoom);
   }
-  const ms = performance.now() - t0;
-  (D22.stat.ph = D22.stat.ph || []).push([from, +(t1 - t0).toFixed(1), +(t2 - t1).toFixed(1), +(performance.now() - t2).toFixed(1)]);
+  const ms = performance.now() - t2;
+  (D22.stat.ph = D22.stat.ph || []).push([from, +B.build.toFixed(1), +B.strip.toFixed(1), +ms.toFixed(1)]);
+  D22.est[from] = Math.max(ms, (D22.est[from] || 0) * .7);
   if (D22.stat.ph.length > 50) D22.stat.ph.shift();
   D22.stat.probes++;
   D22.stat.ms.push(+ms.toFixed(2));
@@ -9135,11 +9181,12 @@ function d22Fresh(p){
   const a = layAnchor();
   return !!a && a.key === p.anchor;
 }
-function d22Get(to){
+function d22Get(to, count = false){
   const key = d22Key(to);
   let p = key && D22.preds.get(key);
   if (p && !d22Fresh(p)){ D22.stat.stale++; D22.preds.delete(key); p = null; }
-  if (p) D22.stat.hits++; else D22.stat.miss++;
+  // (counted once per press, by the press-time start)
+  if (count){ if (p) D22.stat.hits++; else D22.stat.miss++; }
   return p || null;
 }
 // What the page frames a view with, as last seen (where #agenda starts in the page, the
@@ -9185,9 +9232,9 @@ function d22Soon(){
 }
 function d22Run(dl){
   D22.job = 0;
-  const now = performance.now(), wait = 1000 - (now - D22.inputAt);
+  const now = performance.now(), wait = 250 - (now - D22.inputAt);
   if (document.hidden) return;
-  if (D22.down || wait > 0 || flipBusy() || document.documentElement.dataset.viewTx || motionReduced()){
+  if (D22.down || wait > 0 || flipBusy() || D22.spec || D22.rev || viewTx || document.documentElement.dataset.viewTx || motionReduced()){
     D22.job = setTimeout(() => { D22.job = 0; d22Soon(); }, Math.max(wait, 200));
     return;
   }
@@ -9196,16 +9243,42 @@ function d22Run(dl){
     return;
   }
   d22Frame();
+  const left = () => !dl || dl.didTimeout ? 50 : dl.timeRemaining();
+  const pend = D22.pend;
+  if (pend){
+    D22.pend = null;
+    // (the second slice: only if the page is as it was built for, no input is waiting,
+    // and this idle period is as long as the last such slice took)
+    const key = d22Key(pend.to);
+    if (key === pend.key && !D22.preds.has(key)){
+      const need = Math.min(45, D22.est[pend.from] || 16), est = D22.est[pend.from] || 0;
+      // (a slow device, where this slice took over 60ms: only after 3s with no input, and
+      // never one over 150ms: a press arriving then would wait for it. The press still
+      // starts the old view's leaving at once without a prediction)
+      if (est > 150 || (est > 60 && performance.now() - D22.inputAt < 3000)){ D22.stat.slow = (D22.stat.slow || 0) + 1; if (est <= 150) D22.pend = pend; else D22.skipped.add(key); D22.job = setTimeout(() => { D22.job = 0; d22Soon(); }, 1000); return; }
+      if (navigator.scheduling && navigator.scheduling.isInputPending && navigator.scheduling.isInputPending()){ D22.stat.aborts = (D22.stat.aborts || 0) + 1; d22Soon(); return; }
+      if (left() < need && !(dl && dl.didTimeout)){ D22.pend = pend; D22.stat.waits = (D22.stat.waits || 0) + 1; d22Soon(); return; }
+      D22.lastProbe = performance.now();
+      const p = d22ProbeLay(pend);
+      if (p){
+        p.key = key; p.to = pend.to;
+        D22.preds.set(key, p);
+        while (D22.preds.size > D22_MAX()) D22.preds.delete(D22.preds.keys().next().value);
+      } else { D22.skipped.add(key); if (D22.skipped.size > 64) D22.skipped.clear(); }
+    }
+    if (!PHONE_MQ.matches) d22Soon();
+    return;
+  }
   for (const to of d22Targets()){
     const key = d22Key(to);
     if (!key || D22.skipped.has(key)) continue;
     const old = D22.preds.get(key);
     if (old && d22Fresh(old)) continue;
     if (old) D22.preds.delete(key);
-    if (dl && !dl.didTimeout && dl.timeRemaining() < 4){ d22Soon(); return; }
-    D22.lastProbe = performance.now();
-    if (!d22Predict(to)){ D22.skipped.add(key); if (D22.skipped.size > 64) D22.skipped.clear(); }
-    if (PHONE_MQ.matches) return;
+    if (left() < 4){ d22Soon(); return; }
+    const B = d22ProbeBuild(to);
+    if (!B){ D22.skipped.add(key); if (D22.skipped.size > 64) D22.skipped.clear(); }
+    else D22.pend = B;
     d22Soon();
     return;
   }
@@ -9213,8 +9286,18 @@ function d22Run(dl){
   // press (List <-> Calendar's), so its own frame only sets them off (flipTakePrep keeps
   // them while nothing changes))
   if (flipOn() && (!flipPrepd || flipDirty || flipPrepd.y !== scrollY) && (!dl || dl.didTimeout || dl.timeRemaining() > 6)){
+    if (D22.idleL){ D22.idleL.remove(); D22.idleL = null; }
     flipPrepare(true);
     if (flipPrepd){
+      // (its layer put in now, all but transparent, so the browser has made its layers and
+      // painted the ghosts before the press: their first frame at the press cost 28-37ms in
+      // Safari. Taken out at any other press or key: page-wide queries (Expand all's) must
+      // not find the copies)
+      const r = flipPrepd.L.root;
+      r.style.opacity = '.001';
+      r.classList.replace('flip-layer', 'flip-idle');
+      flipHost().append(r);
+      D22.idleL = r;
       flipPrepd.idle = true;
       D22.stat.idlePrep = (D22.stat.idlePrep || 0) + 1;
       if (state.scope !== 'participants') D22.idleAnchor = { a: layAnchor(), y: scrollY, x: scrollX, gen: viewGen };
@@ -9240,7 +9323,11 @@ if (D22_ON) queueMicrotask(() => {
   // every view's place under it)
   if (window.ResizeObserver) new ResizeObserver(es => {
     const h = Math.round(es[0].borderBoxSize ? es[0].borderBoxSize[0].blockSize : es[0].contentRect.height);
-    if (h !== D22.barH){ D22.barH = h; D22.stat.inval.toolbar = (D22.stat.inval.toolbar || 0) + 1; d22Soon(); }
+    // (not in the key: the views' boxes do not depend on it; only where a press lands does,
+    // and that reads the toolbar's height from the views' frames, refreshed here. In the
+    // key, every fold of the compact toolbar on a scroll dropped all predictions: 12
+    // invalidations in a short session on the owner's Mac)
+    if (h !== D22.barH){ D22.barH = h; D22.stat.tb = (D22.stat.tb || 0) + 1; d22Soon(); }
   }).observe(stickyWrap, { box: 'border-box' });
   addEventListener('resize', () => d22Soon());
   // (a view drawn again, a star: the keys may have moved on)
@@ -9301,54 +9388,86 @@ function d22SpecEnd(){
 function d22SpecStart(kind, o, early = false){
   const cur = D22.spec;
   if (!early && cur && cur.early){
-    // (the click on the switch it was started for: it goes on; the place is read now, as
-    // the press reads it, and only differs from the one predicted if the page changed)
-    if (cur.kind === kind && JSON.stringify(cur.to) === JSON.stringify(o.to)){ txPre(o); d22Commit(cur); return; }
+    // (the click on the switch it was started for: it goes on, as the change the click
+    // asks for; the place is read now, as the press reads it, and only differs from the
+    // one predicted if the page changed)
+    if ((cur.btn && cur.btn === o.pressEl) || (cur.kind === kind && JSON.stringify(cur.to) === JSON.stringify(o.to))){ txPre(o); cur.kind = kind; d22Commit(cur); return; }
     d22Reverse(true);
   }
   d22SpecEnd();
   const no = why => { D22.stat.why = why; D22.stat['spec-' + why] = (D22.stat['spec-' + why] || 0) + 1; };
-  if (!D22_ON || motionReduced() || flipCur || !d22SpecKind(kind, o)) return no(flipCur ? 'busy' : 'off');
-  const p = d22Get(o.to);
-  if (!p) return no('no prediction');
-  const t0 = performance.now();
+  if (!D22_ON || motionReduced() || flipCur || !o.to) return no(flipCur ? 'busy' : 'off');
+  const t0 = performance.now(), main = document.getElementById('main');
+  // (a day tab's slide: the old day starts leaving at the press, the way the new one comes
+  // in, flipStart's slide taking over from there; nothing to predict)
+  const narrowed = viewQ() || state.cats.size < Object.keys(DATA.cats).length;
+  if ((kind === 'fwd' || kind === 'back') && !narrowed && o.to.day !== undefined){
+    const MS = FLIP_SLIDE_MS * motionK() * .5, dx = kind === 'fwd' ? -12 : 12;
+    const mainA = main.animate([{ opacity: 1, translate: '0px 0px' }, { opacity: .25, translate: `${dx}px 0px` }], { duration: MS, easing: 'linear', fill: 'forwards' });
+    D22.spec = { kind, to: o.to, slide: true, old: null, G: { L: { root: document.createElement('div') } }, anims: new Map(), mainA, MS, marks: false, t0, early, btn: o.pressEl || o.btn || null, ms: performance.now() - t0 };
+    D22.stat.why = 'slide';
+    D22.stat.specs = (D22.stat.specs || 0) + 1;
+    return;
+  }
+  const p = d22SpecKind(kind, o) ? d22Get(o.to, true) : null;
   if (!early) txPre(o);   // (the reader's place, read now, once: the redraw's own read finds it done)
   const v = { ...state, ...o.to }, ag = document.getElementById('agenda').getBoundingClientRect();
-  let top0 = ag.top, hz;
+  let top0 = ag.top, hz, why = p ? '' : d22SpecKind(kind, o) ? 'no prediction' : 'not predicted (' + (o.pair || kind) + ')';
   const hzKey0 = v.layout === 'calendar' && v.orient === 'h' && v.day !== 'all' && DATA.days[v.day] ? (v.scope === 'agenda' ? 'a:' : '') + DATA.days[v.day].date : null;
-  if (kind === 'lay'){
+  if (p && kind === 'lay'){
     // (the view's frame as last seen; one not seen yet as this one's, the toolbar's height
     // for it as tbPredict will set it: the retarget takes up the difference)
     const f = d22FrameFor(o.to.layout), a = o.anchor, land = a && !a.top && f ? d22Land(a, p, o.to.layout, f) : null;
     // (at the program's top or above it, or no item to keep: the new view starts at its
     // top, the page where it is (or back at the program's top))
     if (f && (!a || a.top)) top0 = f.top - Math.min(scrollY, programTop());
-    else if (!land || !f) return no(!f ? 'no frame' : 'not landed');
+    else if (!land || !f) why = !f ? 'no frame' : 'not landed';
     else top0 = f.top - land.scroll;
     if (hzKey0 && a) hz = !a.again && a.day === state.day ? a.min - (PHONE_MQ.matches ? 15 : 30) : HZ.left[hzKey0];
   } else if (hzKey0) hz = HZ.left[hzKey0];
+  // (no prediction: the old view's ghosts are put up where they are and the view fades
+  // under them, the moves starting with the redraw (flipStart takes them as its own);
+  // the press still shows at once)
   const marks = kind === 'lay' ? true : o.marks === true || o.marks === 'dated' ? 'dated' : false;
-  const prep = flipTakePrep(marks), old = prep ? prep.old : flipScan(null, marks);
+  const prep = flipTakePrep(marks);
+  // (no ghosts made ready, and either no prediction to move them to or a device where
+  // making them at the press is slow (over 12ms last time: Safari on the owner's Mac): only
+  // the old view dims at the press, and the change makes its ghosts as without one)
+  if (!prep && (!p || why || (D22.scanMs || 0) > 12)){
+    const mainA = main.animate([{ opacity: 1 }, { opacity: .7 }], { duration: 120 * motionK(), easing: 'linear', fill: 'forwards' });
+    D22.spec = { kind, to: o.to, dim: true, old: null, G: { L: { root: document.createElement('div') } }, anims: new Map(), mainA, MS: 120, marks, t0, early, btn: o.pressEl || o.btn || null, ms: performance.now() - t0 };
+    D22.stat.why = why || 'no ghosts ready';
+    D22.stat['spec-' + D22.stat.why] = (D22.stat['spec-' + D22.stat.why] || 0) + 1;
+    D22.stat.specs = (D22.stat.specs || 0) + 1;
+    return;
+  }
+  const ts = performance.now(), old = prep ? prep.old : flipScan(null, marks);
   flipLookCache = new Map();
   const G = prep || flipGhosts(old, flipCap());
+  if (!prep) D22.scanMs = D22.scanMs === undefined ? performance.now() - ts : D22.scanMs * .6 + (performance.now() - ts) * .4;
   const MS = (kind === 'lay' || o.pair === 'orient' ? FLIP_LAY_MS : FLIP_MS) * motionK();
-  const pk = new Map([...p.rects.keys()].map(k => [mxSafe(k), k]));
   const anims = new Map(), vw = innerWidth, vh = innerHeight;
   // (Horizontal <-> Vertical keeps the reader's place by its own rule (orientKeep), not
   // predicted yet: its ghosts wait for the redraw, the old view's fade starts at the press)
-  if (o.pair !== 'orient') for (const [key, { it, g }] of G.ghosts){
-    if (it.kind !== 'item') continue;
-    const n = d22View(p, pk.get(key), top0, ag.left, hz);
-    if (!n) continue;
-    const dx = n.left - it.r.left, dy = n.top - it.r.top;
-    if (Math.abs(dy) > vh * 1.5 || Math.abs(dx) > vw * 1.5 || (Math.abs(dx) < .5 && Math.abs(dy) < .5)) continue;
-    anims.set(key, { g, dx, dy, a: g.animate([{ translate: '0px 0px' }, { translate: `${dx.toFixed(1)}px ${dy.toFixed(1)}px` }], { duration: MS, easing: FLIP_EASE, fill: 'forwards' }) });
+  if (p && !why && o.pair !== 'orient'){
+    const pk = new Map([...p.rects.keys()].map(k => [mxSafe(k), k]));
+    for (const [key, { it, g }] of G.ghosts){
+      if (it.kind !== 'item') continue;
+      const n = d22View(p, pk.get(key), top0, ag.left, hz);
+      if (!n) continue;
+      const dx = n.left - it.r.left, dy = n.top - it.r.top;
+      if (Math.abs(dy) > vh * 1.5 || Math.abs(dx) > vw * 1.5 || (Math.abs(dx) < .5 && Math.abs(dy) < .5)) continue;
+      anims.set(key, { g, dx, dy, a: g.animate([{ translate: '0px 0px' }, { translate: `${dx.toFixed(1)}px ${dy.toFixed(1)}px` }], { duration: MS, easing: FLIP_EASE, fill: 'forwards' }) });
+    }
   }
-  const main = document.getElementById('main');
   const mainA = main.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MS * .25, easing: 'linear', fill: 'forwards' });
-  if (!G.L.root.isConnected) document.body.append(G.L.root);
-  D22.spec = { kind, to: o.to, old, G, anims, mainA, MS, marks, t0, early, ms: performance.now() - t0 };
-  D22.stat.why = '';
+  if (!G.L.root.isConnected) flipHost().append(G.L.root);
+  G.L.root.style.opacity = '';
+  G.L.root.classList.replace('flip-idle', 'flip-layer');
+  if (D22.idleL === G.L.root) D22.idleL = null;
+  D22.spec = { kind, to: o.to, old, G, anims, mainA, MS, marks, t0, early, btn: o.pressEl || o.btn || null, ms: performance.now() - t0 };
+  D22.stat.why = why;
+  if (why) D22.stat['spec-' + why] = (D22.stat['spec-' + why] || 0) + 1;
   D22.stat.specLast = { ghosts: G.ghosts.size, moving: anims.size, prep: !!prep, ms: +(performance.now() - t0).toFixed(1) };
   D22.stat.specs = (D22.stat.specs || 0) + 1;
 }
@@ -9383,7 +9502,9 @@ function d22Fade(c, s, live, k){
 function d22Move(c, s, r, live, FADE){
   const n = c.n, { P, T } = r, px = x => x.toFixed(1) + 'px', ins = (a, b) => `inset(0px ${px(Math.max(0, a))} ${px(Math.max(0, b))} 0px)`, NO = 'inset(0px 0px 0px 0px)';
   const o = { duration: r.dur, easing: r.ease };
-  const cw = n.r.width - c.o.r.width, ch = n.r.height - c.o.r.height, sz = Math.abs(cw) >= 1 || Math.abs(ch) >= 1;
+  // (no clip-path: WebKit runs a clip-path animation on the main thread, and the redraw's
+  // long task would hold it; the ghost fades as it goes, the item comes at its own size)
+  const sz = false, cw = 0, ch = 0;
   live.push(s.g.animate(sz ? [{ translate: `${px(P[0])} ${px(P[1])}`, clipPath: NO }, { translate: `${px(T[0])} ${px(T[1])}`, clipPath: ins(-cw, -ch) }]
     : [{ translate: `${px(P[0])} ${px(P[1])}` }, { translate: `${px(T[0])} ${px(T[1])}` }], { ...o, fill: 'forwards' }));
   live.push(s.g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, easing: 'linear', fill: 'forwards' }));
@@ -9399,7 +9520,7 @@ function d22Move(c, s, r, live, FADE){
 // announcement change at the click, as before. A touch only pre-warms (the prediction, the
 // old view's scan): a finger going down is as often a scroll. While it moves, #main takes
 // no pointer events (put back at the click or the reverse).
-const D22_SW = '#scheduleLayout [data-layout], #programOrient [data-orient], #programLevel [data-level]';
+const D22_SW = '#scheduleLayout [data-layout], #programOrient [data-orient], #programLevel [data-level], #scheduleScope > button, #daytabs .daytab';
 // (the change a switch's press would make, as its click handler asks withTransition for it)
 function d22PressFor(b){
   if (!b || b.getAttribute('aria-pressed') === 'true' || b.hidden || b.disabled || b.closest('[hidden]')) return null;
@@ -9414,6 +9535,17 @@ function d22PressFor(b){
     D22.anchor = u ? null : { a, y: scrollY, x: scrollX, gen: viewGen, w: innerWidth };
     return { kind: 'lay', o: { to: { layout: to }, pair: 'layout', anchor: a } };
   }
+  if (b.dataset.scope){
+    const to = b.dataset.scope;
+    if (to === 'participants') return null;   // (not the engine's: a view transition)
+    return { kind: 'fade', o: { to: { scope: to }, pair: 'scope', btn: b } };
+  }
+  if (b.matches('.daytab')){
+    const d = b.dataset.day === 'all' ? 'all' : +b.dataset.day;
+    // (Vertical's days slide by themselves (vtSlideTo, txPending alone): not the engine's)
+    if (state.layout === 'calendar' && state.orient === 'v' && state.day !== 'all' && d !== 'all') return null;
+    return { kind: d !== 'all' && state.day !== 'all' ? (d > state.day ? 'fwd' : 'back') : 'day', o: { to: { day: d }, btn: b } };
+  }
   if (state.layout !== 'calendar') return null;
   if (b.dataset.orient) return { kind: 'fade', o: { to: { orient: b.dataset.orient }, pair: 'orient' } };
   if (b.dataset.level && state.day !== 'all') return { kind: 'mx', o: { to: { programTalks: b.dataset.level === 'talks' }, pair: 'level' } };
@@ -9423,7 +9555,7 @@ function d22Early(b, how, pid){
   d22RevDone();
   if (D22.spec || flipCur || viewTx || document.querySelector('dialog[open]')) return;
   const w = d22PressFor(b);
-  if (!w || !flipFor(w.kind, w.o)) return;
+  if (!w || (w.kind !== 'day' && !flipFor(w.kind, w.o))) return;
   d22SpecStart(w.kind, w.o, true);
   const sp = D22.spec;
   if (!sp) return;
@@ -9487,20 +9619,34 @@ function d22Reverse(now = false){
 }
 function d22RevDone(){ if (D22.rev) D22.rev.done(); }
 if (D22_ON) queueMicrotask(() => {
+  // (a press or key that is not a switch's: the idle layer out, before its click)
+  const idleOut = () => { if (D22.idleL){ D22.idleL.remove(); D22.idleL = null; } };
   document.addEventListener('pointerdown', e => {
     const b = e.target.closest && e.target.closest(D22_SW);
-    if (!b) return;
+    if (!b) return idleOut();
     // (a touch: only made ready, the prediction if there is none, the old view's scan by
     // flipPrepare's own listener)
-    if (e.pointerType === 'touch'){ const w = d22PressFor(b); if (w && !d22Get(w.o.to)) requestAnimationFrame(() => setTimeout(() => d22Predict(w.o.to))); return; }
-    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.detail > 1) return;
+    if (e.pointerType === 'touch'){ const w = d22PressFor(b); if (w && !d22Get(w.o.to)) requestAnimationFrame(() => setTimeout(() => d22Predict(w.o.to))); if (!w) idleOut(); return; }
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.detail > 1) return idleOut();
     d22Early(b, 'pointer', e.pointerId);
+    if (!D22.spec) idleOut();   // (a press that started nothing here (Participants: a view transition) takes it out too)
   }, { capture: true, passive: true });
   document.addEventListener('keydown', e => {
-    if (e.key !== ' ' || e.repeat) return;
     const b = e.target.closest && e.target.closest(D22_SW);
-    if (b) d22Early(b, 'key', null);
+    if (!b) return idleOut();
+    if ((e.key !== ' ' && e.key !== 'Enter') || e.repeat) return;
+    if (e.key === ' ') d22Early(b, 'key', null);
+    if (!d22PressFor(b)) idleOut();
   }, true);
+  // (?d22late=1, an experiment for Safari: the address written once the change has ended,
+  // not at its click: Safari's own Reader check ran 200-244ms in the list, after a switch's
+  // history.replaceState, freezing the motion)
+  if (/[?&]d22late=1(&|$)/.test(location.search)){
+    const wh = writeHash;
+    let due = false;
+    const later = () => { if (flipBusy() || D22.spec){ setTimeout(later, 100); return; } due = false; wh(); };
+    window.writeHash = function(){ if (flipBusy() || D22.spec || viewTx){ if (!due){ due = true; setTimeout(later, 100); } return; } return wh.apply(this, arguments); };
+  }
 });
 
 // ---- ?hud=1: a small readout in a corner, for timing presses on a real device with no
@@ -9520,7 +9666,7 @@ if (HUD_ON) queueMicrotask(() => {
   const show = () => { box.textContent = lines.slice(-5).join('\n') || 'hud: press a view switch'; if (!box.isConnected) document.documentElement.append(box); };
   let cur = null;
   const sig = () => [state.layout, state.scope, state.orient, state.programTalks, state.day].join('|');
-  const moving = () => !!(D22.spec || document.documentElement.dataset.flip !== undefined || document.documentElement.dataset.viewTx);
+  const moving = () => !!(D22.spec || flipKindNow || document.documentElement.dataset.viewTx);
   const start = (b, t) => {
     if (b.getAttribute('aria-pressed') === 'true' || b.classList.contains('on')) return;
     const st = D22.stat, c = cur = { name: (b.dataset.scope || b.dataset.layout || b.dataset.orient || b.dataset.level || (b.dataset.day && 'day ' + b.dataset.day) || b.textContent.trim().split(/\s+/).slice(0, 2).join(' ')).slice(0, 12), t, early: st.early || 0, why0: st.why, specs: st.specs || 0, motion: null, click: null, paint: null, sig: sig() };
@@ -9541,9 +9687,12 @@ if (HUD_ON) queueMicrotask(() => {
     c.done = true;
     if (cur === c) cur = null;
     const st = D22.stat, how = (st.early || 0) > c.early ? 'early' : (st.specs || 0) > c.specs ? 'click' : '';
-    const res = !D22_ON ? 'd22 off' : how ? 'hit ' + how : 'miss ' + (st.why || (c.click === null ? 'no click' : 'not predicted'));
+    // (hit: the motion started at the press toward a prediction; a press with none still
+    // starts the old view's leaving there: "<how> only: <why>")
+    const res = !D22_ON ? 'd22 off' : how ? (st.why ? how + ' only: ' + st.why : 'hit ' + how) : 'miss ' + (st.why || (c.click === null ? 'no click' : 'not started'));
     const f = v => v === null ? '  -  ' : String(Math.round(v)).padStart(4) + 'ms';
-    lines.push(`${c.name.padEnd(12)} ${res.padEnd(26)} press→move ${f(c.motion)}  click→paint ${f(c.paint)}`);
+    (window.__hud = window.__hud || []).push({ name: c.name, res, move: c.motion === null ? null : Math.round(c.motion), paint: c.paint === null ? null : Math.round(c.paint) });
+    lines.push(`${c.name.padEnd(12)} ${res.padEnd(30)} press→move ${f(c.motion)}  click→paint ${f(c.paint)}`);
     show();
   };
   // (on the window: before the page's own listeners, the press-time motion's among them)
@@ -9589,7 +9738,7 @@ function withTransition(kind, fn, from, opts = {}){
     const go = () => { txPre(o); txStart(kind, fn, from, o); }, run = txTimed(fn, o), now = () => { txPre(o); run(); };
     if (R) R.freezes = freeze;
     // (?d22=1: the motion starts in the press's own frame, toward the predicted view)
-    const d22go = D22_ON && !freeze && d22SpecKind(kind, o) && flipFor(kind, o) ? () => d22SpecStart(kind, o) : null;
+    const d22go = D22_ON && !freeze && flipFor(kind, o) ? () => d22SpecStart(kind, o) : null;
     txPending(opts.press, go, now, freeze, first > 0, d22go);
     return;
   }
@@ -12682,6 +12831,7 @@ document.getElementById('scheduleLayout').addEventListener('click', e => {
   const pre = o => {
     const t1 = TXP ? performance.now() : 0;
     a = u ? u.a && { ...u.a, again: true } : (D22_ON && d22AnchorTake()) || layAnchor();
+    if (!u && a && a.origin && !flipFor('lay', o)) layOrigin(a.origin);
     if (TXP && txpLive(txpCur)) txpCur.d.anchor = performance.now() - t1;   // (?txprof=1: the old view's place, measured)
     if (rec) rec.a = a;
     o.at = a && { date: DATA.days[a.day].date, min: a.min };
@@ -12693,7 +12843,11 @@ document.getElementById('scheduleLayout').addEventListener('click', e => {
     // (the toolbar takes the calendar's switches, or leaves them: the heads stuck under it
     // go under its new edge now, before the item is placed and the new view measured, not
     // once the browser reports its new size)
-    syncToolbarHeight();
+    // (?d22=1: the height the toolbar had last time in this view (tbPredict has set it), not
+    // read: a read here restyled the whole new view in WebKit (88ms on the owner's Mac), and
+    // the toolbar's own watcher corrects it if it is wrong)
+    if (D22_ON && !TB.on && TB.hBy.has(tbViewKey()) && TB.rootH === TB.hBy.get(tbViewKey()) && !TB.anim && !TB.shift) TB.h = TB.rootH;
+    else syncToolbarHeight();
     return layLand(a);
   }, null, { to: { layout: to }, pair: 'layout', dir: to === 'calendar' ? 'in' : 'out', reshape: true, sight: true, nest: true, cap: layCap(to), pre, press: button });
 });
@@ -12775,13 +12929,16 @@ function layAnchor(kind = 'lay'){
   const slot = s || t.s, start = t ? t.t.s : s.start, day = DATA.days.findIndex(d => d.slots.includes(slot));
   const key = tid ? 't-' + tid : 's-' + sid, r = el.getBoundingClientRect();
   const keys = [key, ...DATA.days[day].slots.filter(x => x.start === slot.start && 's-' + x.id !== key).map(x => 's-' + x.id)];
-  // (the new page comes in about it)
-  if (kind === 'lay') layOrigin(`${Math.round(r.left + Math.min(r.width, 160) / 2)}px ${Math.round(Math.max(0, r.top))}px`);
+  // (the new page comes in about it: set by the press, layOrigin, and only for a view
+  // transition's change. Written here, a rule in a style sheet, WebKit restyled the whole
+  // page at the next read of its layout (25ms in a calendar, 100 in a list on the owner's
+  // Mac), and this ran at the press and in idle time for the engine, which never uses it)
+  const origin = kind === 'lay' ? `${Math.round(r.left + Math.min(r.width, 160) / 2)}px ${Math.round(Math.max(0, r.top))}px` : null;
   const lead = back && back.key === key && back.ret || key;
   if (lead !== key){ const i = keys.indexOf(lead); if (i > 0) keys.splice(i, 1); keys.unshift(lead); }
   const top = !back && window.scrollY <= programTop() + 8;
   const again = !!(back && back.key === key);
-  return { key: lead, keys, y: again ? back.y : r.top, again, from: r.top, day, min: toMin(start), top };
+  return { key: lead, keys, y: again ? back.y : r.top, again, from: r.top, day, min: toMin(start), top, origin };
 }
 // No item to keep (an empty stretch of a calendar, or a list scrolled past its items): the
 // time of day you were at, as Horizontal <-> Vertical and Full program <-> My agenda keep
@@ -12818,6 +12975,9 @@ function layOrigin(o){
     document.head.append(st);
     layOrigin.rule = st.sheet.cssRules[0].style;
   }
+  // (a rule's change restyles the page: only when it is another place)
+  if (layOrigin.o === o) return;
+  layOrigin.o = o;
   layOrigin.rule.setProperty('transform-origin', o);
 }
 // A calendar item's session and talk; a week's "+N" chip stands for the first item it folds.
@@ -19251,7 +19411,9 @@ function segSlide(g, from, to, was, wasBox, live, prev){
   if (sl.prev){ sl.a.startTime = sl.c.startTime = t0; for (const k of sl.k || []) k.startTime = t0; }
   g._segSlide = sl;
   segSliding.add(g);
-  sl.a.onfinish = () => { if (g._segSlide === sl){ segInkDone(g); segStop(g); } };
+  // (while the engine's change runs, in the next frame's own style work: ended at once, the
+  // reads of its animations' state restyled the whole new view in WebKit (89.5ms))
+  sl.a.onfinish = () => { const end = () => { if (g._segSlide === sl){ segInkDone(g); segStop(g); } }; if (typeof flipBusy === 'function' && flipBusy()) requestAnimationFrame(end); else end(); };
   // (the chosen option's fill stays aside for as long as this slide, however late it began)
   if (g.classList.contains('seg-moving')) segMoving(g);
   // (begun while the screen stands still for a view transition's snapshots: held from its
@@ -19510,10 +19672,14 @@ function segObs(){
         const g = m.target.closest(SEG_GROUPS);
         if (g) seen.set(g, seen.get(g) || (m.target === g && m.attributeName === 'hidden'));
       }
-      for (const [g, snap] of seen){
+      // (while the engine's change runs (?engine=flip), in the next frame: placed now, it
+      // read the toolbar's layout right after the new view went in, a full restyle of it in
+      // WebKit (109ms on the owner's Mac))
+      const go = () => { for (const [g, snap] of seen){
         if (g._segDefer){ if (snap) g._segDefer.snap = true; continue; }
         segPlace(g, snap);
-      }
+      } };
+      if (typeof flipBusy === 'function' && flipBusy()) requestAnimationFrame(go); else go();
     }),
     drawn: [],
   });

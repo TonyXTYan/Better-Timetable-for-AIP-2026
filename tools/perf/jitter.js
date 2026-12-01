@@ -72,7 +72,7 @@ fs.mkdirSync(OUT, { recursive: true });
         const cs = getComputedStyle(g, '::before'), m = new DOMMatrixReadOnly(cs.transform === 'none' ? undefined : cs.transform);
         const er = g.getBoundingClientRect(), x = er.left + g.clientLeft - g.scrollLeft + m.m41;
         const c = /inset\(([-\d.]+)px ([-\d.]+)px/.exec(cs.clipPath || ''), bw = parseFloat(cs.width);
-        window.__jl.push({ t: performance.timeOrigin + performance.now(), l: x, r: x + bw - (c ? +c[2] : 0), vt: document.documentElement.dataset.viewTx || '', frz: !!(g._segFrz), fl: document.documentElement.dataset.flip || '' });
+        window.__jl.push({ t: performance.timeOrigin + performance.now(), l: x, r: x + bw - (c ? +c[2] : 0), vt: document.documentElement.dataset.viewTx || '', frz: !!(g._segFrz), fl: (typeof flipKindNow !== 'undefined' && flipKindNow) || document.documentElement.dataset.flip || '' });
         if (performance.now() - t0 < 1800 * (window.__cpu || 1)) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);

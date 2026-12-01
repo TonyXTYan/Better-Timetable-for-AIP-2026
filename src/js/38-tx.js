@@ -26,7 +26,7 @@ function withTransition(kind, fn, from, opts = {}){
     const go = () => { txPre(o); txStart(kind, fn, from, o); }, run = txTimed(fn, o), now = () => { txPre(o); run(); };
     if (R) R.freezes = freeze;
     // (?d22=1: the motion starts in the press's own frame, toward the predicted view)
-    const d22go = D22_ON && !freeze && d22SpecKind(kind, o) && flipFor(kind, o) ? () => d22SpecStart(kind, o) : null;
+    const d22go = D22_ON && !freeze && flipFor(kind, o) ? () => d22SpecStart(kind, o) : null;
     txPending(opts.press, go, now, freeze, first > 0, d22go);
     return;
   }

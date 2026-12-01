@@ -3,6 +3,8 @@
 // the workflow .github/workflows/xbrowser.yml installs all three).
 // node tools/perf/xbrowser.js [--browsers chromium,firefox,webkit] [--devs d1280,p390]
 //   [--out <file.json>] [--repo <dir>] [--cases a,b] [--trace-place] [--hold N] [--holds 1]
+//   --hud 1: the flag-on (engine) runs also take ?d22=1&hud=1 and print, per press, the page's own readout: hit or miss
+//     (and why), press -> first moving frame, click -> first frame painted with the new view (WebKit on CI: the Mac numbers)
 //   --hold N: every press is held N ms (mouse down, wait, up; on the phone size too: a mouse or pen press
 //   at that width, as touch has no hold here) before it is released. 0 (the default): a click or tap, as before.
 //   --holds 1: adds one hold case per device (layout-day-hold, List <-> Calendar, and orient-hold, the
@@ -33,6 +35,7 @@
 // Exits 1 if any check failed in a browser that ran. Writes a JSON report (--out).
 const path = require('path'), fs = require('fs');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
+const HUD = +arg('hud', 0);   // --hud 1: the flag-on runs add ?d22=1&hud=1 (Decision 22) and report the page's press timings (see below)
 const W = path.resolve(arg('repo', path.resolve(__dirname, '..', '..')));
 const pw = require(W + '/tests/lib/pw');
 // (the page over http from a tiny static server of the repo folder, not file://: WebKit
@@ -115,7 +118,7 @@ async function run(b, name, dev, c, engine){
   const p = await ctx.newPage(), errs = [];
   p.on('pageerror', e => errs.push(e.message));
   p.on('console', m => { if (m.type() === 'error' && !KNOWN.test(m.text())) errs.push('console: ' + m.text()); });
-  await p.goto(`${pageUrl()}?now=${NOW}&engine=${engine}&txprof=1&txmo=0${c.hash ? '#' + c.hash : ''}`);
+  await p.goto(`${pageUrl()}?now=${NOW}&engine=${engine}&txprof=1&txmo=0${HUD && engine === 'flip' ? '&d22=1&hud=1' : ''}${c.hash ? '#' + c.hash : ''}`);
   await p.waitForTimeout(1500);
   // (the page at rest before the first press: a list (All week's above all) fills its time
   // blocks lazily after load, and then measures their heights in idle time; on a runner that
@@ -167,7 +170,7 @@ async function run(b, name, dev, c, engine){
     // software in CI, is given up to 10s, the others 4s. One that never settles is a failure)
     const settled = await p.evaluate(lim => new Promise(ok => {
       const t0 = performance.now();
-      const busy = () => (typeof viewTx !== 'undefined' && viewTx) || (typeof flipCur !== 'undefined' && flipCur) || document.documentElement.dataset.flip !== undefined
+      const busy = () => (typeof viewTx !== 'undefined' && viewTx) || (typeof flipCur !== 'undefined' && flipCur) || (typeof flipKindNow !== 'undefined' && !!flipKindNow) || document.documentElement.dataset.flip !== undefined
         // (script animations only, the engine's and the page's own: a CSS animation (a star's
         // pop) can stay 'running' at 0 in Firefox while its element is not drawn)
         || document.getElementById('main').getAnimations({ subtree: true }).some(a => a.playState === 'running' && a.effect && a.animationName === undefined && a.transitionProperty === undefined && a.effect.getComputedTiming().iterations !== Infinity);
@@ -177,7 +180,7 @@ async function run(b, name, dev, c, engine){
         if (quiet >= 2) ok(Math.round(performance.now() - t0));
         else if (performance.now() - t0 > lim){
           // (what is still busy, for --trace-place)
-          if (window.__pt) window.__pt.push('UNSETTLED viewTx=' + !!(typeof viewTx !== 'undefined' && viewTx) + ' flipCur=' + !!(typeof flipCur !== 'undefined' && flipCur) + ' data-flip=' + document.documentElement.dataset.flip + ' y' + Math.round(scrollY) + ' anims: '
+          if (window.__pt) window.__pt.push('UNSETTLED viewTx=' + !!(typeof viewTx !== 'undefined' && viewTx) + ' flipCur=' + !!(typeof flipCur !== 'undefined' && flipCur) + ' flip=' + (typeof flipKindNow !== 'undefined' ? flipKindNow : document.documentElement.dataset.flip) + ' y' + Math.round(scrollY) + ' anims: '
             + document.getElementById('main').getAnimations({ subtree: true }).filter(a => a.playState === 'running').slice(0, 8).map(a => (a.animationName || a.transitionProperty || 'js') + '@' + ((a.effect.target && (a.effect.target.className || a.effect.target.id)) + '').slice(0, 30) + ' t' + Math.round(a.currentTime) + '/' + JSON.stringify(a.effect.getComputedTiming().endTime)).join(' | '));
           ok(-1);
         }
@@ -200,6 +203,9 @@ async function run(b, name, dev, c, engine){
         // (the switch went through withTransition: a txprof record of a kind the engine takes)
         tx: window.__txprof.slice(r0).map(r => r.kind || r.sw).join(',') };
     }, r0);
+    // (--hud 1: the page's own readout of this press, ?hud=1: hit or miss, press -> the first
+    // frame the view moved, click -> the first frame painted with the new view)
+    if (HUD && engine === 'flip'){ await sleep(300); st.hud = await p.evaluate(() => (window.__hud || []).slice(-1)[0] || null); }
     if (TRACE) st.trail = await p.evaluate(() => { const t = window.__pt || []; window.__pt = []; return t; });
     steps.push({ sel, settled, ...(hold ? { hold } : {}), ...st });
   }
@@ -244,6 +250,7 @@ async function run(b, name, dev, c, engine){
       const row = { dev, case: c.name, ok: !checks.length, checks, notes, gapMax: gap, gapMaxOff: gapOff, fps: med(fps), fpsOff: med(fpsOff), items: on.steps.map(s => s.flip ? s.flip.items : null), steps: { flip: on.steps, off: off.steps } };
       R.cases.push(row);
       if (!row.ok) bad++;
+      if (HUD) for (const [k, st] of on.steps.entries()) if (st.hud) console.log(`    hud #${k} ${st.hud.name}: ${st.hud.res}, press→move ${st.hud.move}ms, click→paint ${st.hud.paint}ms`);
       console.log(`${name} ${R.version} ${dev} ${c.name}: ${row.ok ? 'PASS' : 'FAIL'} gapMax ${gap}ms (off ${gapOff}) fps ${row.fps} (off ${row.fpsOff}) items ${row.items.join(',')}${checks.length ? '\n    ' + checks.join('\n    ') : ''}${notes.length ? '\n    note ' + notes.join('\n    note ') : ''}`);
       if (TRACE && !row.ok) for (const [eng, r] of [['flip', on], ['off', off]]) r.steps.forEach((st, k) => { console.log(`    -- ${eng} #${k} ${st.sel} settled ${st.settled} -> ${st.view} ${st.first}@${st.top} y${st.y}`); for (const l of st.trail || []) console.log('       ' + l); });
     }

@@ -26,6 +26,7 @@ document.getElementById('scheduleLayout').addEventListener('click', e => {
   const pre = o => {
     const t1 = TXP ? performance.now() : 0;
     a = u ? u.a && { ...u.a, again: true } : (D22_ON && d22AnchorTake()) || layAnchor();
+    if (!u && a && a.origin && !flipFor('lay', o)) layOrigin(a.origin);
     if (TXP && txpLive(txpCur)) txpCur.d.anchor = performance.now() - t1;   // (?txprof=1: the old view's place, measured)
     if (rec) rec.a = a;
     o.at = a && { date: DATA.days[a.day].date, min: a.min };
@@ -37,7 +38,11 @@ document.getElementById('scheduleLayout').addEventListener('click', e => {
     // (the toolbar takes the calendar's switches, or leaves them: the heads stuck under it
     // go under its new edge now, before the item is placed and the new view measured, not
     // once the browser reports its new size)
-    syncToolbarHeight();
+    // (?d22=1: the height the toolbar had last time in this view (tbPredict has set it), not
+    // read: a read here restyled the whole new view in WebKit (88ms on the owner's Mac), and
+    // the toolbar's own watcher corrects it if it is wrong)
+    if (D22_ON && !TB.on && TB.hBy.has(tbViewKey()) && TB.rootH === TB.hBy.get(tbViewKey()) && !TB.anim && !TB.shift) TB.h = TB.rootH;
+    else syncToolbarHeight();
     return layLand(a);
   }, null, { to: { layout: to }, pair: 'layout', dir: to === 'calendar' ? 'in' : 'out', reshape: true, sight: true, nest: true, cap: layCap(to), pre, press: button });
 });
@@ -119,13 +124,16 @@ function layAnchor(kind = 'lay'){
   const slot = s || t.s, start = t ? t.t.s : s.start, day = DATA.days.findIndex(d => d.slots.includes(slot));
   const key = tid ? 't-' + tid : 's-' + sid, r = el.getBoundingClientRect();
   const keys = [key, ...DATA.days[day].slots.filter(x => x.start === slot.start && 's-' + x.id !== key).map(x => 's-' + x.id)];
-  // (the new page comes in about it)
-  if (kind === 'lay') layOrigin(`${Math.round(r.left + Math.min(r.width, 160) / 2)}px ${Math.round(Math.max(0, r.top))}px`);
+  // (the new page comes in about it: set by the press, layOrigin, and only for a view
+  // transition's change. Written here, a rule in a style sheet, WebKit restyled the whole
+  // page at the next read of its layout (25ms in a calendar, 100 in a list on the owner's
+  // Mac), and this ran at the press and in idle time for the engine, which never uses it)
+  const origin = kind === 'lay' ? `${Math.round(r.left + Math.min(r.width, 160) / 2)}px ${Math.round(Math.max(0, r.top))}px` : null;
   const lead = back && back.key === key && back.ret || key;
   if (lead !== key){ const i = keys.indexOf(lead); if (i > 0) keys.splice(i, 1); keys.unshift(lead); }
   const top = !back && window.scrollY <= programTop() + 8;
   const again = !!(back && back.key === key);
-  return { key: lead, keys, y: again ? back.y : r.top, again, from: r.top, day, min: toMin(start), top };
+  return { key: lead, keys, y: again ? back.y : r.top, again, from: r.top, day, min: toMin(start), top, origin };
 }
 // No item to keep (an empty stretch of a calendar, or a list scrolled past its items): the
 // time of day you were at, as Horizontal <-> Vertical and Full program <-> My agenda keep
@@ -162,6 +170,9 @@ function layOrigin(o){
     document.head.append(st);
     layOrigin.rule = st.sheet.cssRules[0].style;
   }
+  // (a rule's change restyles the page: only when it is another place)
+  if (layOrigin.o === o) return;
+  layOrigin.o = o;
   layOrigin.rule.setProperty('transform-origin', o);
 }
 // A calendar item's session and talk; a week's "+N" chip stands for the first item it folds.

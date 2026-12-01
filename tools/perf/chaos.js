@@ -3,6 +3,7 @@
 //   [--steps 150] [--seed 1] [--browser chromium|firefox|webkit] [--out dir] [--strict 1] [--frames 1]
 //   [--stars 30] [--thr fps=45,p95=34,...] [--repo dir] [--headed 1] [--channel chromium|chrome]
 //   [--d22 1]    the page with the Decision 22 predictor on (?d22=1): its probes run at idle between presses
+//   [--mingap N] every step at least N ms after the last one ended (with --d22 1: idle time for the predictor)
 //   [--holds 1]  Decision 22: about a third of the presses on a control are, instead of the plain press, one of
 //     hold-then-drag-off-the-button-and-release (desktop), a CDP touch start then touchcancel (Chromium),
 //     Escape pressed in the middle of a hold (desktop), Space held on a focused control, a short hold of
@@ -28,7 +29,7 @@ const W = path.resolve(arg('repo', path.resolve(__dirname, '..', '..')));
 const pw = require(W + '/tests/lib/pw');
 const ENGINE = arg('engine', 'flip'), VX = arg('vx', 'morph'), DEV = arg('dev', 'd1280'), CPU = +arg('cpu', 1);
 const STEPS = +arg('steps', 150), SEED = +arg('seed', 1), BROWSER = arg('browser', 'chromium'), STRICT = +arg('strict', 0) ? 1 : 0;
-const D22 = +arg('d22', 0) ? 1 : 0;   // --d22 1: the page with the predictor on (?d22=1)
+const D22 = +arg('d22', 0) ? 1 : 0, MINGAP = +arg('mingap', 0);   // --mingap N: every step at least N ms after the last (the predictor's idle time)   // --d22 1: the page with the predictor on (?d22=1)
 const FRAMES = +arg('frames', 0), STARS = +arg('stars', 30), HOLDS = +arg('holds', 0) ? 1 : 0;
 const OUT = path.resolve(arg('out', path.join(__dirname, 'out', 'chaos')));
 const phone = DEV.startsWith('p');
@@ -591,10 +592,14 @@ function cardStats(frs){
       await sleep(rint(100, 400));
       await drain(); analyseUpTo(i);
     } else await sleep(rec.gapAfter);
+    if (MINGAP) await sleep(Math.max(0, MINGAP - (rec.gapKind === 'long' ? 500 : rec.gapAfter)));
     if (i % 25 === 24) process.stdout.write(`  ${i + 1}/${STEPS} (${Math.round((Date.now() - t0wall) / 1000)}s)\n`);
   }
   await sleep(1400 * Math.max(1, CPU));
   await drain(); analyseUpTo(STEPS);
+  // (--d22 1: how the presses on view switches started: toward a prediction (hit), or
+  // without one, and why)
+  const d22s = D22 ? await p.evaluate(() => { const s = window.__d22 && __d22.D22.stat; if (!s) return null; const o = { specs: s.specs || 0, early: s.early || 0, commits: s.commits || 0, reverses: s.reverses || 0, probes: s.probes, slow: s.slow || 0, aborts: s.aborts || 0, why: {} }; for (const k in s) if (k.startsWith('spec-')) o.why[k.slice(5)] = s[k]; o.hits = o.specs - Object.values(o.why).reduce((a, b) => a + b, 0); return o; }) : null;
   const meta = await p.evaluate(() => { let va = null; try { va = typeof vxAuto !== 'undefined' ? vxAuto : null; } catch (e) {} return { display: localStorage.getItem('aip2026-display'), vxAuto: va, types: window.__c.types, url: location.href, ua: navigator.userAgent }; });
   if (cdp && FRAMES) await cdp.send('Page.stopScreencast').catch(() => {});
   // ---- totals
@@ -645,6 +650,10 @@ function cardStats(frs){
   L(`  cards: ${total.cardSteps} switches  reversals ${total.cardRev} in ${total.cardRevSteps} steps (${total.cardRevClean} in uninterrupted ones)`);
   L(`  scroll jumps not the tester's: ${total.scrollJumps} in ${total.scrollJumpSteps} steps (bounces ${total.scrollBounce})`);
   if (HOLDS) L(`  hold actions (--holds 1): ${total.holdActions} of ${recs.length} steps: ${Object.entries(recs.reduce((m, r) => { if (r.mode && !['mouse', 'tap', 'key', 'wheel', 'swipe', 'none'].includes(r.mode)) m[r.mode] = (m[r.mode] || 0) + 1; return m; }, {})).map(([k, n]) => k + ' ' + n).join(', ')}`);
+  // (hits: of the presses on the switches it predicts (layout, orientation, level); the
+  // others (scope, day tabs, week) start without one, "not predicted (...)")
+  if (d22s){ const miss = Object.entries(d22s.why).filter(([k]) => !k.startsWith('not predicted')).reduce((a, [, v]) => a + v, 0); d22s.rate = d22s.hits + miss ? Math.round(d22s.hits / (d22s.hits + miss) * 100) : null; }
+  if (d22s) L(`  d22: hit rate ${d22s.rate}% (${d22s.hits} hits) of ${d22s.specs} press-time starts, early ${d22s.early} (commits ${d22s.commits}, reverses ${d22s.reverses}), probes ${d22s.probes}, slow ${d22s.slow}, aborts ${d22s.aborts}; without a prediction: ${JSON.stringify(d22s.why)}`);
   L(`  invariants: ${total.invariantFailures} failures in ${total.invariantSteps} of ${nChecks} checks   errors: ${total.errors}`);
   L(`  thresholds ${warn.length ? 'WARN: ' + warn.join('; ') : 'ok'}  (${JSON.stringify(THR)})`);
   for (const e of errors.slice(0, 8)) L(`  ERROR step ${e.step} ${e.kind}: ${e.msg}`);
