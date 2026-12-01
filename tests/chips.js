@@ -105,7 +105,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
         return { m, inG, i: bd.i, ...clean() };
       });
       ok(r5.m.ghosts === 1 && r5.m.fx === 0 && r5.ids && !r5.left && !r5.anims && !r5.ghosts, tag + ' slot change mid-motion: slot motion takes over, clean ' + JSON.stringify(r5));
-      // 6. a chip that leaves the slot with none: on to the next slot with a fade
+      // 6. a chip that leaves the slot with none: on to the nearest slot that has some, with a step's slide (ghost)
       const r6 = await p.evaluate(async () => {
         chip('').click(); await new Promise(r => setTimeout(r, 1000));
         bdGo(bd.slots.findIndex(sl => bdSessions(sl).every(s => s.cat === 'plenary'))); await new Promise(r => setTimeout(r, 800));
@@ -113,9 +113,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++
         chip('anzcop').click();
         const m = mine();
         await new Promise(r => setTimeout(r, 1000));
-        return { k0, k1: bd.slots[bd.i].key, m, ...clean() };
+        const t = k => Date.parse(k.replace(' ', 'T')), k1 = bd.slots[bd.i].key, near = Math.min(...bd.slots.map(s => Math.abs(t(s.key) - t(k0))));
+        return { k0, k1, nearest: Math.abs(t(k1) - t(k0)) === near, m, ...clean() };
       });
-      ok(r6.k1 > r6.k0 && r6.m.ghosts === 0 && r6.m.anims >= 1 && r6.ids && !r6.left, tag + ' chip leaving the slot empty: next slot fades in ' + JSON.stringify(r6));
+      ok(r6.k1 !== r6.k0 && r6.nearest && r6.m.ghosts === 1 && r6.m.anims >= 1 && r6.ids && !r6.left, tag + ' chip leaving the slot empty: slides to the nearest slot ' + JSON.stringify(r6));
       // 7. close mid-motion, reopen
       const r7 = await p.evaluate(async () => {
         chip('').click(); await new Promise(r => setTimeout(r, 1000));
