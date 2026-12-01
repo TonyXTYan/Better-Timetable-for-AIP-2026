@@ -31,20 +31,30 @@
  *    scope); `export`s dropped. Image mode (swarmBuild, swarmBuildAll, parseRegions,
  *    autoRegions, imageSource, normalizeImages, inset) is left out: only page mode is used.
  *  - The agents are physicists, coloured with the page's own stream colours (CSS variables).
- *  - The cursor layer is inert as well as aria-hidden, and takes a class name.
+ *  - The cursor layer is inert as well as aria-hidden, and takes a class name, and can carry a
+ *    one-line hint (how to stop it).
  *  - Name tags use the page's font; drag boxes are tinted with their cursor's colour.
- *  - Blocks are measured once, as their part inside the viewport (a scroll ends the swarm, so
- *    nothing moves while it runs): no layout reads per frame, and a block that runs past the
- *    screen is drawn to the screen's edge.
+ *  - A one-off build measures its blocks once, as their part inside the viewport (nothing
+ *    scrolls while it runs): no layout reads per frame, and a block that runs past the screen
+ *    is drawn to the screen's edge. A persistent one (below) measures them live, once a frame.
  *  - Every block given is in view, so all are "seen" at once (upstream waits on an
  *    IntersectionObserver whose -10% bottom margin would never see a block at the very bottom).
+ *  - Scheduling is a dispatcher, not agents pulling tasks: a task that is ready goes to the
+ *    free cursor nearest it, at most `cap` at once. The frame loop stops while nothing moves.
+ *  - Persistent mode (options.persist): after the blocks given, the swarm stays. Free cursors
+ *    drift slowly at the screen's sides (Web Animations, so the compositor runs it and the
+ *    page's main thread stays idle), and every block that comes near the screen later (a scroll,
+ *    a sideways scroller, a block the page renders) is hidden and built as it comes into view.
+ *    A block left waiting too long, or far down the queue, sweeps in without a cursor. A hidden
+ *    tab pauses it; flush() reveals all that waits; finish() ends it in about 300ms: everything
+ *    shows at once, the cursors fly off and fade.
  *  - Reduced motion follows the page's own setting (motionReduced()); the CSS fallback check
  *    for data-swarm-pending is dropped (the page has no such CSS).
  *  - release() also puts the style attribute back as it was written (or removes it), so the DOM
  *    comes back exactly as it was.
  *  - The glue at the end (swarmEgg) keeps the reader's last place in the program, goes back
  *    there on a press (the button is in the footer), picks the blocks on screen, sets the pace
- *    and wires the footer button, skipping, focus and the reduced-motion cross-fade.
+ *    and wires the footer button, stopping, focus and the reduced-motion cross-fade.
  */
 const swarmEgg = (() => {
   "use strict";
@@ -69,6 +79,13 @@ const swarmEgg = (() => {
   const HIDDEN = "inset(0 0 100% 0)";
   const sweep = (e) => `inset(-40px -40px calc(${(1 - e) * 100}% - ${e * 40}px) -40px)`;
   const ABORT = Symbol("swarm-build destroyed");
+  // AIP: what is live, for tests/swarm.js (swarmEgg.debug()): observers, listeners and blocks
+  // held, each back to 0 once a swarm has gone; how many blocks were drawn by a cursor or swept
+  // in without one, so far; and the egg's phase (off, first: the first build, on: it stays).
+  const live = { observers: 0, listeners: 0, held: 0, drawn: 0, swept: 0, phase: "off" };
+  // AIP: a persistent swarm's blocks measure themselves at most once per stamp; the frame loop
+  // and the dispatcher each start a new one.
+  let stamp = 0;
 
   function el(tag, style, parent) {
     const node = document.createElement(tag);
@@ -106,17 +123,22 @@ const swarmEgg = (() => {
   /** Each block's own clip-path, kept while any swarm holds it, so overlapping swarms restore it once. */
   const owned = new WeakMap();
   function hold(node) {
-    // AIP: also remember the style attribute as written (see release).
-    const entry = owned.get(node) ?? { clip: node.style.clipPath, inert: node.inert, attr: node.getAttribute("style"), css: node.style.cssText, count: 0 };
+    // AIP: also remember the style attribute as written (see release), and the opacity (a
+    // persistent swarm hides with it).
+    const entry = owned.get(node) ?? { clip: node.style.clipPath, opacity: node.style.opacity, inert: node.inert, attr: node.getAttribute("style"), css: node.style.cssText, count: 0 };
     entry.count++;
+    live.held++;
     owned.set(node, entry);
     return entry;
   }
   function release(node) {
     const entry = owned.get(node);
-    if (!entry || --entry.count > 0) return;
+    if (!entry) return;
+    live.held--;
+    if (--entry.count > 0) return;
     owned.delete(node);
     node.style.clipPath = entry.clip;
+    node.style.opacity = entry.opacity; // AIP
     node.inert = entry.inert;
     // AIP: unless something else changed its inline style meanwhile, put the style attribute
     // back as it was written (or take it away), not as the browser writes it out again.
@@ -126,20 +148,27 @@ const swarmEgg = (() => {
     }
   }
 
-  const stopped = { finished: Promise.resolve(), finish() {}, destroy() {}, setSpeed() {} };
+  const stopped = { finished: Promise.resolve(), finish() {}, destroy() {}, setSpeed() {}, flush() {} };
+  const T = (p, s = 1) => `translate3d(${p.x}px, ${p.y}px, 0) scale(${s})`;
 
   /**
    * The shared engine: a swarm of cursors works through `tasks`. Each task is a rectangle the
    * cursor drags out, then a `reveal` tween. A task starts once it has scrolled into view and
    * its `parent` task is built.
    */
-  function runSwarm(tasks, { prepare, observe, settleAll, onFrame = () => {}, options }) {
+  function runSwarm(tasks, { prepare, observe, settleAll, onBuilt = () => {}, onFrame = () => {}, options }) {
     const { start = "now", zIndex = 2147483000, onDone } = options;
     const agents = options.agents?.length ? options.agents : DEFAULT_AGENTS;
     let speed = options.speed > 0 ? options.speed : 1;
+    // AIP: persistent mode, and how many blocks build at once.
+    const persist = !!options.persist;
+    const cap = options.cap > 0 ? options.cap : Infinity;
+    const STALE = 600; // ms a ready block may wait for a cursor before it comes in by itself
 
-    let state = "idle"; // idle, running, ended
+    let state = "idle"; // idle, running, leaving (AIP: a persistent swarm's last 300ms), ended
     let done = false; // finish() was called: every tween jumps to its end
+    let rush = false; // AIP: the same for one task, on flush()
+    let paused = false; // AIP: the tab is hidden
     let resolveFinished;
     const finished = new Promise((r) => (resolveFinished = r));
     const cleanups = [];
@@ -148,6 +177,7 @@ const swarmEgg = (() => {
     const active = new Set();
     let frame = 0;
     let last = 0;
+    let stoppedAt = 0; // AIP: when the loop last stopped
     const settle = (tw, t) => {
       tw.update(t);
       if (t >= 1) {
@@ -156,20 +186,34 @@ const swarmEgg = (() => {
       }
     };
     const tick = (now) => {
+      frame = 0;
+      stamp++;
       // Clamped so a tab coming back from the background doesn't jump to the end.
       const dt = last ? Math.min(now - last, 100) * speed : 0;
       last = now;
       for (const tw of [...active]) settle(tw, Math.min(1, (tw.t += dt / tw.duration)));
       render();
+      // AIP: only while something moves (a free cursor drifts by itself); tween() starts it again.
+      if (active.size || boxes.size) frame = requestAnimationFrame(tick);
+      else stoppedAt = now;
+    };
+    const kick = () => {
+      if (frame || paused || state !== "running") return;
+      // (a tween that follows one just ended, in the same frame's promise callbacks, keeps time;
+      // after a real pause the clock starts again)
+      if (performance.now() - stoppedAt > 50) last = 0;
       frame = requestAnimationFrame(tick);
     };
     /** Animates t from 0 to 1 over `seconds`; rejects with ABORT once the swarm has ended. */
     const tween = (seconds, update = () => {}) =>
       new Promise((resolve, reject) => {
-        if (state === "ended") return reject(ABORT);
+        if (state === "ended" || state === "leaving") return reject(ABORT);
         const tw = { t: 0, duration: Math.max(1, seconds * 1000), update, resolve, reject };
-        if (done) settle(tw, 1);
-        else active.add(tw);
+        if (done || rush) settle(tw, 1);
+        else {
+          active.add(tw);
+          kick();
+        }
       });
 
     // Cursors and drag boxes live in one fixed layer and follow the page through scroll and resize.
@@ -184,28 +228,40 @@ const swarmEgg = (() => {
     // AIP: inert too, and a class name to find it by.
     stage.inert = true;
     if (options.className) stage.className = options.className;
+    // AIP: a small hint at the bottom (the live note says it to a screen reader).
+    if (options.hint) {
+      const hint = el(
+        "div",
+        {
+          position: "absolute",
+          left: "50%",
+          bottom: "calc(14px + env(safe-area-inset-bottom, 0px))",
+          transform: "translateX(-50%)",
+          whiteSpace: "nowrap",
+          borderRadius: "999px",
+          padding: "4px 12px",
+          font: "600 12px/16px var(--font, system-ui), sans-serif",
+          background: "color-mix(in srgb, var(--ink, #16181c) 82%, transparent)",
+          color: "var(--bg, #fff)",
+          opacity: "0",
+        },
+        stage,
+      );
+      hint.className = "swarm-egg-hint";
+      hint.textContent = options.hint;
+      hint.animate([{ opacity: 0 }, { opacity: 0.9 }], { duration: 300, delay: 500, fill: "forwards" });
+    }
     document.body.appendChild(stage);
     cleanups.push(() => stage.remove());
     cleanups.push(prepare());
 
     // Scheduling: agents pull the first task that is in view and whose parent is built.
+    // AIP: a dispatcher instead: each ready task, in order, goes to the nearest free cursor.
     const wakers = new Set();
     const wake = () => {
       wakers.forEach((r) => r());
       wakers.clear();
-    };
-    cleanups.push(observe(wake));
-    const next = async () => {
-      for (;;) {
-        if (state === "ended") throw ABORT;
-        const task = tasks.find((t) => !t.taken && (done || t.seen) && (!t.parent || t.parent.built));
-        if (task) {
-          task.taken = true;
-          return task;
-        }
-        if (tasks.every((t) => t.taken)) return null;
-        await new Promise((r) => wakers.add(r));
-      }
+      dispatch();
     };
 
     /** An anchor is a point in fractions of a task's rectangle, or in viewport pixels. */
@@ -215,10 +271,12 @@ const swarmEgg = (() => {
       return { x: r.left + a.fx * r.width, y: r.top + a.fy * r.height };
     };
 
-    const count = Math.max(1, Math.min(agents.length, tasks.length));
+    // AIP: a persistent swarm keeps every cursor (upstream: no more than there are tasks).
+    const count = Math.max(1, persist ? agents.length : Math.min(agents.length, tasks.length));
     const cursors = Array.from({ length: count }, (_, a) => {
       const agent = { text: "#fff", ...agents[a % agents.length] };
-      const node = el("div", { position: "absolute", left: "0", top: "0", transformOrigin: "0 0" }, stage);
+      // AIP: an opacity transition (an idle cursor is dimmed, see goIdle).
+      const node = el("div", { position: "absolute", left: "0", top: "0", transformOrigin: "0 0", transition: "opacity 0.3s" }, stage);
       node.appendChild(cursorIcon(agent.color));
       const label = el(
         "span",
@@ -246,25 +304,31 @@ const swarmEgg = (() => {
       const start = offstage();
       // Place it offstage now, so it never flashes at the top-left before the first frame.
       node.style.transform = `translate3d(${start.x}px, ${start.y}px, 0)`;
-      return { agent, node, label, flip: false, offstage, from: start, to: start, p: 1, ease: easeInOut, scale: 1 };
+      // AIP: idle (drifting), its drift animation and timer, and which side of the screen it keeps to.
+      return { agent, node, label, flip: false, offstage, from: start, to: start, p: 1, ease: easeInOut, scale: 1,
+        idle: false, anim: null, timer: 0, side: a % 2 };
     });
 
+    const flipFor = (c, x) => {
+      c.labelWidth ||= c.label.offsetWidth;
+      const flip = x > innerWidth - c.labelWidth - 24;
+      if (flip !== c.flip) {
+        c.flip = flip;
+        c.label.style.transform = flip ? "translateX(calc(-100% - 16px))" : "";
+      }
+    };
     const boxes = new Set();
     const render = () => {
       onFrame();
       for (const c of cursors) {
+        if (c.idle) continue; // AIP: a drifting cursor moves by its own animation
         const a = resolve(c.from);
         const b = resolve(c.to);
         const t = c.ease(c.p);
         const x = lerp(a.x, b.x, t);
         c.node.style.transform = `translate3d(${x}px, ${lerp(a.y, b.y, t)}px, 0) scale(${c.scale})`;
         // Near the right edge the name tag sits left of the arrow, so it is never cut off.
-        c.labelWidth ||= c.label.offsetWidth;
-        const flip = x > innerWidth - c.labelWidth - 24;
-        if (flip !== c.flip) {
-          c.flip = flip;
-          c.label.style.transform = flip ? "translateX(calc(-100% - 16px))" : "";
-        }
+        flipFor(c, x);
       }
       for (const b of boxes) {
         const r = b.task.rect();
@@ -285,6 +349,88 @@ const swarmEgg = (() => {
         c.p = t;
         update(t);
       });
+    };
+
+    // AIP: where a cursor is now. `exact` reads a drifting one's animated transform (a style
+    // read); otherwise its drift is estimated, which is close enough to pick the nearest.
+    const here = (c, exact) => {
+      if (c.idle) {
+        const d = c.drift;
+        if (!d || !c.anim) return c.to;
+        if (exact) {
+          const m = getComputedStyle(c.node).transform;
+          if (m && m !== "none") {
+            const q = new DOMMatrixReadOnly(m);
+            return { x: q.m41, y: q.m42 };
+          }
+        }
+        const t = easeInOut(Math.min(1, Math.max(0, (performance.now() - d.t0) / d.dur)));
+        return { x: lerp(d.from.x, d.to.x, t), y: lerp(d.from.y, d.to.y, t) };
+      }
+      const a = resolve(c.from);
+      const b = resolve(c.to);
+      const t = c.ease(c.p);
+      return { x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t) };
+    };
+
+    // AIP: a free cursor in a persistent swarm drifts lazily near the screen's sides (out of
+    // the way of the reading column on a wide screen), a step at a time with pauses, on the
+    // compositor: nothing of it runs on the page's main thread between steps.
+    const spot = (c, from) => {
+      const w = innerWidth;
+      const h = innerHeight;
+      const band = c.side ? [w * 0.8, w - 28] : [12, Math.max(40, w * 0.2)];
+      const inView = from.x > -20 && from.x < w + 20 && from.y > -20 && from.y < h + 20;
+      const rnd = (a, b) => a + Math.random() * (b - a);
+      const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+      if (!inView) return { x: rnd(...band), y: rnd(h * 0.2, h * 0.8) };
+      return { x: clamp(from.x + rnd(-70, 70), ...band), y: clamp(from.y + rnd(-150, 150), h * 0.12, h * 0.86) };
+    };
+    const drift = (c, wait) => {
+      clearTimeout(c.timer);
+      c.timer = setTimeout(() => {
+        c.timer = 0;
+        if (!c.idle || paused || state !== "running") return;
+        const from = c.to;
+        const to = spot(c, from);
+        const dur = 2600 + Math.random() * 1600;
+        flipFor(c, to.x);
+        c.drift = { from, to, t0: performance.now(), dur };
+        c.to = c.from = to;
+        const anim = c.node.animate([{ transform: T(from) }, { transform: T(to) }], { duration: dur, easing: "ease-in-out", fill: "forwards" });
+        c.anim = anim;
+        anim.onfinish = () => {
+          if (c.anim !== anim) return;
+          c.node.style.transform = T(to);
+          anim.cancel();
+          c.anim = null;
+          drift(c, 500 + Math.random() * 1500);
+        };
+      }, wait);
+    };
+    const goIdle = (c) => {
+      if (!persist || state !== "running" || c.idle) return;
+      const p = here(c);
+      c.from = c.to = p;
+      c.p = 1;
+      c.scale = 1;
+      c.node.style.transform = T(p);
+      // (dimmed while it waits, as on a phone it drifts over the text)
+      c.node.style.opacity = "0.7";
+      c.idle = true;
+      drift(c, 150 + Math.random() * 600);
+    };
+    const stopIdle = (c) => {
+      if (!c.idle) return;
+      clearTimeout(c.timer);
+      const p = here(c, true);
+      c.anim?.cancel();
+      c.anim = null;
+      c.idle = false;
+      c.from = c.to = p;
+      c.p = 1;
+      c.node.style.transform = T(p, c.scale);
+      c.node.style.opacity = "";
     };
 
     async function draw(c, task) {
@@ -328,26 +474,34 @@ const swarmEgg = (() => {
         box.node,
       );
 
-      await move(c, { task, fx: 0, fy: 0 }, 0.7);
-      c.scale = 0.85;
-      boxes.add(box);
-      render();
-      box.node.style.visibility = "";
-      const { width, height } = task.size();
-      if (task.rect().bottom > innerHeight - 24) Object.assign(badge.style, { top: "auto", bottom: "4px" });
-      const area = Math.min(1, (task.rect().width * task.rect().height) / (innerWidth * innerHeight));
-      await move(c, { task, fx: 1, fy: 1 }, 0.4 + area * 0.6, easeInOut, (t) => {
-        box.e = easeInOut(t);
-        const w = Math.round(box.e * width);
-        const h = Math.round(box.e * height);
-        // No "0 × 0" tag while the drag is just starting.
-        badge.style.visibility = w && h ? "" : "hidden";
-        badge.textContent = `${w} × ${h}`;
-      });
-      c.scale = 1;
-      await task.reveal(tween, c);
-      task.built = true;
-      wake();
+      try {
+        await move(c, { task, fx: 0, fy: 0 }, 0.7);
+        c.scale = 0.85;
+        boxes.add(box);
+        render();
+        box.node.style.visibility = "";
+        const { width, height } = task.size();
+        if (task.rect().bottom > innerHeight - 24) Object.assign(badge.style, { top: "auto", bottom: "4px" });
+        const area = Math.min(1, (task.rect().width * task.rect().height) / (innerWidth * innerHeight));
+        await move(c, { task, fx: 1, fy: 1 }, 0.4 + area * 0.6, easeInOut, (t) => {
+          box.e = easeInOut(t);
+          const w = Math.round(box.e * width);
+          const h = Math.round(box.e * height);
+          // No "0 × 0" tag while the drag is just starting.
+          badge.style.visibility = w && h ? "" : "hidden";
+          badge.textContent = `${w} × ${h}`;
+        });
+        c.scale = 1;
+        await task.reveal(tween, c);
+      } catch (error) {
+        // AIP: a swarm that ends mid-drag takes its box away at once.
+        boxes.delete(box);
+        box.node.remove();
+        throw error;
+      }
+      // AIP: builtOne (upstream: task.built = true; wake()).
+      live.drawn++;
+      builtOne(task);
       tween(0.25, (t) => (box.node.style.opacity = String(1 - t)))
         .catch(() => {})
         .finally(() => {
@@ -356,24 +510,159 @@ const swarmEgg = (() => {
         });
     }
 
-    async function run() {
-      frame = requestAnimationFrame(tick);
-      await Promise.all(
-        cursors.map(async (c, a) => {
-          await tween(a * 0.2);
-          for (let task = await next(); task; task = await next()) await draw(c, task);
-        }),
-      );
-      const exits = cursors.map((c) => tween(0.2).then(() => move(c, c.offstage(), 0.9, easeIn)));
-      await settleAll(tween);
-      await Promise.all(exits);
+    // AIP: the dispatcher. Each task that is ready (seen, its parent built), in order, goes to
+    // the free cursor nearest its top-left corner, with at most `cap` drawing at once. In a
+    // persistent swarm a ready task past the first `count` waiting, or one waiting longer than
+    // STALE, comes in by itself (a short sweep); the blocks given at the start always get a cursor.
+    const free = new Set();
+    let building = 0;
+    let quick = 0;
+    let firstLeft = persist ? tasks.length : 0;
+    let staleTimer = 0;
+    let dispatching = false;
+    let again = false;
+    let leaving = 0;
+    const exits = [];
+    const fail = (error) => {
+      if (error === ABORT) return;
+      console.error("swarm-build:", error);
+      end(true);
+    };
+    const builtOne = (task) => {
+      task.built = true;
+      if (persist) {
+        const i = tasks.indexOf(task);
+        if (i >= 0) tasks.splice(i, 1);
+      }
+      onBuilt(task);
+      if (task.first && --firstLeft === 0) options.onFirstBuilt?.();
+      wake();
+    };
+    const nearest = (task) => {
+      const r = task.rect();
+      let best = null;
+      let bd = Infinity;
+      for (const c of free) {
+        const p = here(c);
+        const d = Math.hypot(p.x - r.left, p.y - r.top);
+        if (d < bd) (bd = d), (best = c);
+      }
+      return best;
+    };
+    const launch = (task, c) => {
+      task.taken = true;
+      free.delete(c);
+      building++;
+      stopIdle(c);
+      draw(c, task).then(() => {
+        building--;
+        if (state !== "running") return;
+        free.add(c);
+        wake();
+        if (free.has(c)) goIdle(c);
+      }, fail);
+    };
+    const quickReveal = (task, instant) => {
+      task.taken = true;
+      live.swept++;
+      if (instant || rush || quick >= cap) {
+        task.quick(null);
+        builtOne(task);
+        return;
+      }
+      quick++;
+      task.quick(tween).then(() => {
+        quick--;
+        builtOne(task);
+      }, fail);
+    };
+    const dispatch = () => {
+      if (state !== "running" || paused) return;
+      if (dispatching) return void (again = true);
+      dispatching = true;
+      clearTimeout(staleTimer);
+      staleTimer = 0;
+      let soonest = Infinity;
+      do {
+        again = false;
+        stamp++;
+        const now = performance.now();
+        let waiting = 0;
+        for (const task of [...tasks]) {
+          if (task.taken || !(done || task.seen) || (task.parent && !task.parent.built)) continue;
+          task.readyAt ??= now;
+          if (free.size && building < cap) {
+            launch(task, nearest(task));
+            continue;
+          }
+          if (!persist || task.first) continue;
+          if (waiting >= count || now - task.readyAt > STALE) quickReveal(task);
+          else {
+            waiting++;
+            soonest = Math.min(soonest, task.readyAt + STALE);
+          }
+        }
+      } while (again && state === "running");
+      dispatching = false;
+      if (state !== "running") return;
+      // (the first blocks all done, some of them taken away by the page before they were)
+      if (firstLeft > 0 && !tasks.some((t) => t.first)) {
+        firstLeft = 0;
+        options.onFirstBuilt?.();
+      }
+      if (soonest < Infinity) staleTimer = setTimeout(dispatch, Math.max(16, soonest - performance.now() + 5));
+      // A one-off swarm: once every task is taken, each free cursor leaves.
+      if (!persist && tasks.every((t) => t.taken))
+        for (const c of [...free]) {
+          free.delete(c);
+          exits.push(tween(0.2).then(() => move(c, c.offstage(), 0.9, easeIn)));
+          if (++leaving === count) Promise.all(exits).then(() => settleAll(tween)).then(() => end(true), fail);
+        }
+    };
+
+    // AIP: a persistent swarm pauses while the tab is hidden (its timers would otherwise go on).
+    const onVisible = () => {
+      if (state !== "running") return;
+      if (document.hidden) {
+        paused = true;
+        cancelAnimationFrame(frame);
+        frame = 0;
+        clearTimeout(staleTimer);
+        for (const c of cursors) {
+          clearTimeout(c.timer);
+          c.anim?.pause();
+        }
+      } else if (paused) {
+        paused = false;
+        last = 0;
+        const now = performance.now();
+        for (const t of tasks) if (t.readyAt) t.readyAt = now;
+        kick();
+        for (const c of cursors) if (c.idle) c.anim ? c.anim.play() : drift(c, 300);
+        dispatch();
+      }
+    };
+    if (persist) {
+      document.addEventListener("visibilitychange", onVisible);
+      live.listeners++;
+      cleanups.push(() => {
+        document.removeEventListener("visibilitychange", onVisible);
+        live.listeners--;
+      });
     }
+    cleanups.push(() => {
+      clearTimeout(staleTimer);
+      for (const c of cursors) clearTimeout(c.timer);
+    });
+    cleanups.push(observe(wake));
 
     /** Removes everything the swarm added; `completed` decides whether onDone runs. */
+    let exitTimer = 0;
     const end = (completed) => {
       if (state === "ended") return;
       state = "ended";
       cancelAnimationFrame(frame);
+      clearTimeout(exitTimer);
       active.forEach((tw) => tw.reject(ABORT));
       active.clear();
       wake();
@@ -382,15 +671,40 @@ const swarmEgg = (() => {
       resolveFinished();
     };
 
+    // AIP: a persistent swarm's end. The page first and at once: every block still hidden
+    // shows, the observers go. Then the cursors fly outwards and fade, with the layer, in 300ms.
+    const leave = () => {
+      const at = cursors.map((c) => here(c, true));
+      state = "leaving";
+      cancelAnimationFrame(frame);
+      frame = 0;
+      active.forEach((tw) => tw.reject(ABORT));
+      active.clear();
+      cleanups.splice(1).reverse().forEach((fn) => fn());
+      cursors.forEach((c, i) => {
+        c.anim?.cancel();
+        c.anim = null;
+        const p = at[i];
+        const a = Math.atan2(p.y - innerHeight / 2, p.x - innerWidth / 2);
+        const q = { x: p.x + Math.cos(a) * 90, y: p.y + Math.sin(a) * 90 };
+        c.node.style.transform = T(p);
+        c.node.animate([{ transform: T(p) }, { transform: T(q) }], { duration: 260, easing: "ease-in", fill: "forwards" });
+      });
+      stage.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "ease-in", fill: "forwards" });
+      exitTimer = setTimeout(() => end(true), 280);
+    };
+
     const begin = () => {
       if (state !== "idle") return;
       state = "running";
-      run().then(
-        () => end(true),
-        (error) => {
-          if (error !== ABORT) console.error("swarm-build:", error);
-          end(error !== ABORT);
-        },
+      // AIP: the cursors join one by one (upstream: each pulls tasks after the same delay).
+      cursors.forEach((c, a) =>
+        tween(a * 0.2).then(() => {
+          if (state !== "running") return;
+          free.add(c);
+          dispatch();
+          if (free.has(c)) goIdle(c);
+        }, fail),
       );
     };
 
@@ -410,6 +724,8 @@ const swarmEgg = (() => {
       finish() {
         if (state === "idle") return end(true);
         if (state !== "running") return;
+        // AIP: a persistent swarm ends (see leave).
+        if (persist) return leave();
         done = true;
         wake();
         [...active].forEach((tw) => settle(tw, 1));
@@ -421,6 +737,15 @@ const swarmEgg = (() => {
       /** Changes the speed while it runs: 2 is twice as fast. */
       setSpeed(value) {
         if (value > 0) speed = value;
+      },
+      /** AIP: every task waiting, and every one being drawn, finishes now; a persistent swarm goes on. */
+      flush() {
+        if (state !== "running") return;
+        rush = true;
+        [...active].forEach((tw) => settle(tw, 1));
+        stamp++;
+        if (persist) for (const t of [...tasks]) if (!t.taken) quickReveal(t, true);
+        setTimeout(() => (rush = false), 0);
       },
     };
   }
@@ -455,6 +780,36 @@ const swarmEgg = (() => {
     return rt - l >= 8 && b - t >= 8 ? { left: l, top: t, width: rt - l, height: b - t, right: rt, bottom: b } : null;
   }
 
+  // AIP: the same, live, for a block that moves while it builds (a persistent swarm): its
+  // clipping ancestors are found once, then each read takes the rectangles alone. A block out
+  // of sight gives its whole box, so a cursor drawing it follows it off the screen.
+  function clippers(node) {
+    const out = [];
+    for (let p = node.parentElement; p && p !== document.body; p = p.parentElement) {
+      const cs = getComputedStyle(p);
+      if (cs.position === "fixed") break;
+      if (cs.overflowX !== "visible" || cs.overflowY !== "visible") out.push({ p, x: cs.overflowX !== "visible", y: cs.overflowY !== "visible" });
+    }
+    return out;
+  }
+  function viewPart(node, clips) {
+    const r = node.getBoundingClientRect();
+    let l = Math.max(0, r.left), t = Math.max(0, r.top), rt = Math.min(innerWidth, r.right), b = Math.min(innerHeight, r.bottom);
+    for (const c of clips) {
+      if (!(l < rt && t < b)) break;
+      const q = c.p.getBoundingClientRect();
+      if (c.x) (l = Math.max(l, q.left)), (rt = Math.min(rt, q.right));
+      if (c.y) (t = Math.max(t, q.top)), (b = Math.min(b, q.bottom));
+    }
+    return l < rt && t < b ? { left: l, top: t, width: rt - l, height: b - t, right: rt, bottom: b } : null;
+  }
+  function liveRect(node, clips) {
+    const r = viewPart(node, clips);
+    if (r) return r;
+    const { left, top, width, height, right, bottom } = node.getBoundingClientRect();
+    return { left, top, width, height, right, bottom };
+  }
+
   /**
    * Builds live page elements in place. Every block is hidden, then a cursor drags out its box and
    * it sweeps in; plain-text blocks type themselves in. A block inside another block waits for it.
@@ -473,20 +828,47 @@ const swarmEgg = (() => {
       return stopped;
     }
     const typeSpeed = options.typeSpeed > 0 ? options.typeSpeed : 1;
+    // AIP: persistent mode: { blocks: a selector for every block it may build, accept(node):
+    // whether to build one that comes, built: blocks on screen now that are left as they are }.
+    const persist = options.persist || null;
 
     // Document order is reading order: top to bottom, parents before children.
-    const tasks = nodes.map((node) => ({ node, seen: false }));
+    const tasks = nodes.map((node) => ({ node, seen: false, first: !!persist }));
     const byNode = new Map(tasks.map((t) => [t.node, t]));
     tasks.forEach((task) => {
       for (let p = task.node.parentElement; p && !task.parent; p = p.parentElement) task.parent = byNode.get(p);
+    });
+    let expand = () => {};
+    const setup = (task) => {
       const { node } = task;
-      // AIP: measured once, the part in view (upstream: getBoundingClientRect on every call).
-      const box = visibleRect(node) || node.getBoundingClientRect();
-      task.rect = () => box;
-      task.size = () => ({ width: box.width, height: box.height });
+      if (persist) {
+        // AIP: measured live, at most once a frame (the page scrolls under a persistent swarm).
+        const clips = clippers(node);
+        let at = -1;
+        let box = null;
+        task.rect = () => {
+          if (at !== stamp || !box) {
+            at = stamp;
+            if (node.isConnected || !box) box = liveRect(node, clips);
+          }
+          return box;
+        };
+        task.size = () => {
+          const r = task.rect();
+          return { width: r.width, height: r.height };
+        };
+      } else {
+        // AIP: measured once, the part in view (upstream: getBoundingClientRect on every call).
+        const box = visibleRect(node) || node.getBoundingClientRect();
+        task.rect = () => box;
+        task.size = () => ({ width: box.width, height: box.height });
+      }
       task.radius = getComputedStyle(node).borderRadius;
       task.text = typeable(node);
       task.reveal = async (tween) => {
+        // AIP: the blocks inside it are hidden before it shows (see expand).
+        expand(task);
+        unveil(task, task.text ? task.clip : sweep(0));
         // Focusable again as soon as it starts to show, unless another swarm still hides it.
         if (owned.get(node)?.count <= 1) node.inert = task.inert;
         if (!task.text) {
@@ -514,27 +896,182 @@ const swarmEgg = (() => {
         restore();
         task.restore = null;
       };
-    });
+      // AIP: a block that comes in without a cursor: a short sweep, or at once without a tween.
+      task.quick = async (tween) => {
+        expand(task);
+        unveil(task, tween ? sweep(0) : task.clip);
+        if (owned.get(node)?.count <= 1) node.inert = task.inert;
+        if (tween) await tween(0.5, (t) => (node.style.clipPath = sweep(easeOut(t))));
+        node.style.clipPath = task.clip;
+      };
+    };
+    tasks.forEach(setup);
+    // Hides a block (out of the tab order and the accessibility tree too). AIP: a persistent
+    // swarm hides it with opacity until it starts to show (see below).
+    const hide = (t) => {
+      ({ clip: t.clip, opacity: t.opacity, inert: t.inert } = hold(t.node));
+      if (persist) t.node.style.opacity = "0";
+      else t.node.style.clipPath = HIDDEN;
+      t.node.inert = true;
+    };
+    // AIP: from opacity to the clip-path that sweeps it in (the sweep's start, or none).
+    const unveil = (t, clip) => {
+      if (!persist) return;
+      t.node.style.clipPath = clip;
+      t.node.style.opacity = t.opacity;
+    };
 
     const prepare = () => {
-      tasks.forEach((t) => {
-        ({ clip: t.clip, inert: t.inert } = hold(t.node));
-        t.node.style.clipPath = HIDDEN;
-        // Hidden blocks are out of the tab order and the accessibility tree.
-        t.node.inert = true;
-      });
+      tasks.forEach(hide);
       unpend();
+      // (byNode: every task of a one-off swarm; the ones still hidden of a persistent one)
       return () =>
-        tasks.forEach((t) => {
+        byNode.forEach((t) => {
           t.restore?.();
           release(t.node);
         });
     };
 
+    if (!persist)
+      return runSwarm(tasks, {
+        prepare,
+        observe: seenNow(tasks),
+        settleAll: async () => {},
+        options,
+      });
+
+    // ----------------------------------------------------------------------------------------
+    // AIP: persistent mode. Blocks nest (a card in its time block), and the swarm follows the
+    // nesting: a block is watched (an IntersectionObserver with a margin of half a screen) only
+    // once the block around it is built or there is none, as one that is hidden hides the
+    // blocks inside it. A block coming near is hidden; one in view (a second observer, no
+    // margin, so clipping by a sideways scroller counts) is ready to build. It is hidden with
+    // opacity until it starts to show, not clip-path: an IntersectionObserver counts a block's
+    // own clip-path, so a block hidden by it would never be seen. As a block starts
+    // to show, the blocks inside it on screen are hidden first, so they never flash, and the
+    // rest watched. A block the page adds (a MutationObserver) is hidden at once if it is
+    // near the screen. A built block stays built; its style attribute goes back as it was then.
+    const SEL = persist.blocks;
+    const accept = persist.accept || (() => true);
+    const built = new WeakSet(persist.built || []);
+    let nearIO = null;
+    let seenIO = null;
+    const outer = (d) => d.parentElement?.closest(SEL) || null;
+    const kids = (node) => [...node.querySelectorAll(SEL)].filter((d) => outer(d) === node);
+    const close = (d) => {
+      const r = d.getBoundingClientRect();
+      return (r.width || r.height) && r.bottom > -120 && r.top < innerHeight + 120 && r.right > -120 && r.left < innerWidth + 120;
+    };
+    const pend = (node, parent) => {
+      const task = { node, seen: false, parent: parent || undefined };
+      setup(task);
+      hide(task);
+      tasks.push(task);
+      byNode.set(node, task);
+      seenIO.observe(node);
+      return task;
+    };
+    // A block near the screen: hidden and queued, or (one not to build) left alone, with the
+    // blocks inside it looked at in its place.
+    const consider = (node) => {
+      if (built.has(node) || byNode.has(node) || !node.isConnected) return;
+      nearIO.unobserve(node);
+      const up = outer(node);
+      // (a block of less than 8px either way is left as it is, as the first build does)
+      const r = node.getBoundingClientRect();
+      if (accept(node) && r.width >= 8 && r.height >= 8) pend(node, up ? byNode.get(up) : null);
+      else {
+        built.add(node);
+        expand({ node });
+      }
+    };
+    const look = (d) => {
+      if (built.has(d) || byNode.has(d)) return;
+      if (close(d)) consider(d);
+      else nearIO.observe(d);
+    };
+    expand = (task) => {
+      if (task.expanded) return;
+      task.expanded = true;
+      for (const d of kids(task.node)) {
+        if (byNode.has(d)) continue;
+        if (built.has(d)) expand({ node: d });
+        else look(d);
+      }
+    };
+
+    const observe = (wake) => {
+      nearIO = new IntersectionObserver(
+        (entries) => {
+          for (const e of entries) if (e.isIntersecting) consider(e.target);
+          wake();
+        },
+        { rootMargin: "50% 25%", scrollMargin: "50%" },
+      );
+      seenIO = new IntersectionObserver((entries) => {
+        for (const e of entries) {
+          const t = byNode.get(e.target);
+          if (t) t.seen = e.isIntersecting;
+        }
+        wake();
+      });
+      // The page renders more: a block added is looked at unless the block around it is still
+      // waiting to show (it looks at its own when it does). A hidden block the page takes away
+      // before its cursor came is let go (the page may keep it, a list cached for later).
+      const mo = new MutationObserver((records) => {
+        for (const t of [...byNode.values()])
+          if (!t.taken && !t.node.isConnected) {
+            release(t.node);
+            byNode.delete(t.node);
+            seenIO.unobserve(t.node);
+            if (tasks.includes(t)) tasks.splice(tasks.indexOf(t), 1);
+          }
+        for (const r of records)
+          for (const n of r.addedNodes) {
+            if (n.nodeType !== 1 || !n.isConnected || n.closest(".swarm-egg")) continue;
+            const up = n.parentElement?.closest(SEL) || null;
+            if (up && !built.has(up) && !byNode.get(up)?.expanded) continue;
+            const tops = n.matches(SEL) ? [n] : [...n.querySelectorAll(SEL)].filter((d) => outer(d) === up);
+            tops.forEach(look);
+          }
+        wake();
+      });
+      live.observers += 3;
+      // The blocks given are on screen; the observer tells when one leaves before it is drawn.
+      tasks.forEach((t) => {
+        t.seen = true;
+        seenIO.observe(t.node);
+      });
+      // Every other block, from the outside in: around the ones given, or left as they are.
+      for (const n of document.querySelectorAll(SEL)) {
+        if (outer(n) || n.closest("dialog, .swarm-egg")) continue;
+        if (byNode.has(n)) continue;
+        if (built.has(n)) expand({ node: n });
+        else nearIO.observe(n);
+      }
+      mo.observe(document.body, { childList: true, subtree: true });
+      wake();
+      return () => {
+        nearIO.disconnect();
+        seenIO.disconnect();
+        mo.disconnect();
+        live.observers -= 3;
+      };
+    };
+
     return runSwarm(tasks, {
       prepare,
-      observe: seenNow(tasks),
+      observe,
       settleAll: async () => {},
+      // Built: its style attribute back as it was, and the blocks inside it watched.
+      onBuilt: (task) => {
+        if (!byNode.has(task.node)) return;
+        byNode.delete(task.node);
+        task.restore?.();
+        release(task.node);
+        built.add(task.node);
+        seenIO?.unobserve(task.node);
+      },
       options,
     });
   }
@@ -552,7 +1089,8 @@ const swarmEgg = (() => {
     "footer .cols > *", "footer h2", "footer .foot-display", "footer .foot-tips > li",
     "footer .foot-links > li", "footer .foot-facts > div", "footer .foot-egg",
   ].join(",");
-  const SWARM_CAP = 48; // blocks at most; the smallest leaves past it come in with their parent
+  const SWARM_CAP = 48; // blocks at most in the first build; the smallest leaves past it come in with their parent
+  const SWARM_AT_ONCE = 12; // blocks drawn at once, once the swarm stays
   const SWARM_NAMES = ["Curie", "Feynman", "Noether", "Bose", "Meitner", "Dirac", "Bragg", "Wu",
     "Raman", "Payne-Scott", "Pauli", "Rubin", "Fermi", "Oliphant"];
   // The stream colours (their solid fills, which carry white text in light and dark), then ink.
@@ -568,11 +1106,13 @@ const swarmEgg = (() => {
     });
   }
 
-  // The blocks of what is on screen now, parents first (document order), within the cap.
-  function swarmPick() {
-    const seen = [...document.querySelectorAll(SWARM_BLOCKS)].filter(
-      (n) => !n.closest("dialog, [hidden], .swarm-egg") && n.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) !== false && visibleRect(n),
-    );
+  // A block the swarm may build: not in a dialog or a hidden part, and showing.
+  const swarmOk = (n) => !n.closest("dialog, [hidden], .swarm-egg") && n.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) !== false;
+
+  // The blocks of what is on screen now, parents first (document order), within the cap; and
+  // all those on screen (the ones past the cap are left as they are, and count as built).
+  function swarmPickAll() {
+    const seen = [...document.querySelectorAll(SWARM_BLOCKS)].filter((n) => swarmOk(n) && visibleRect(n));
     const isLeaf = (n) => !seen.some((m) => m !== n && n.contains(m));
     let pick = seen;
     if (pick.length > SWARM_CAP) {
@@ -581,8 +1121,9 @@ const swarmEgg = (() => {
       const drop = new Set(leaves.slice(0, pick.length - SWARM_CAP));
       pick = pick.filter((n) => !drop.has(n));
     }
-    return pick;
+    return { pick, seen };
   }
+  const swarmPick = () => swarmPickAll().pick;
 
   let swarmNow = null; // the running swarm, if any
 
@@ -648,8 +1189,8 @@ const swarmEgg = (() => {
     });
   }
 
-  // At the end, or on a skip: stay at the program, focus on it, say where the reader is.
-  function swarmLand() {
+  // At the end: focus on the program, say where the reader is.
+  function swarmLand(persisted) {
     swarmNow = null;
     const main = swarmMain();
     if (main) {
@@ -660,7 +1201,8 @@ const swarmEgg = (() => {
       }
       main.focus({ preventScroll: true });
     }
-    swarmSay("Rebuilt by the swarm. You're at the program. (The button that did it is in the footer, under Tips.)");
+    swarmSay((persisted ? "Swarm mode is off. " : "Rebuilt by the swarm. ") +
+      (programFills() ? "You're at the program. " : "") + "(The button that did it is in the footer, under Tips.)");
   }
 
   // Reduced motion: no cursors, just a short dip to the page's ground and back.
@@ -672,9 +1214,13 @@ const swarmEgg = (() => {
     document.body.appendChild(veil);
     const a = veil.animate([{ opacity: 0 }, { opacity: 1, offset: 0.4 }, { opacity: 0 }], { duration: 560, easing: "ease-in-out" });
     swarmNow = { finish: () => a.finish() };
-    const done = () => { veil.remove(); swarmLand(); };
+    const done = () => { veil.remove(); swarmLand(false); };
     a.finished.then(done, done);
   }
+
+  // Window listeners, counted (for tests/swarm.js).
+  const swarmOn = (t, f, o) => { addEventListener(t, f, o); live.listeners++; };
+  const swarmOff = (t, f, o) => { removeEventListener(t, f, o); live.listeners--; };
 
   async function swarmPlay() {
     if (swarmNow) return swarmNow.finish();
@@ -685,49 +1231,112 @@ const swarmEgg = (() => {
       await swarmGo(swarmTarget(), reduced);
       swarmNow = null;
     }
-    swarmSay("Just for fun: a swarm of cursors is redrawing the program. Nothing on it changes. Press any key to skip.");
+    const coarse = matchMedia("(pointer: coarse)").matches;
+    const stop = coarse ? "Tap anywhere, or press any key, to stop." : "Press any key, or click anywhere, to stop.";
+    swarmSay(reduced
+      ? "Just for fun: the program fades out and back. Nothing on it changes."
+      : "Just for fun: swarm mode is on. A swarm of cursors redraws the program, and keeps redrawing what comes into view as you scroll. Nothing on it changes. " + stop);
     // (for tests/swarm.js: the page as it is here, at the place, is what comes back)
     document.dispatchEvent(new CustomEvent("swarm-egg-start"));
+    // Reduced motion: no swarm mode, the short fade only.
     if (reduced) return swarmFade();
-    const nodes = swarmPick();
+    const { pick: nodes, seen } = swarmPickAll();
     const n = nodes.length;
-    if (!n) return swarmLand();
-    // Pace: about 4s whatever the view (3s at Fast, 5s at Extra slow in Display options).
-    const target = { fast: 3, xslow: 5 }[document.documentElement.dataset.speed] || 4;
-    const nAgents = Math.min(SWARM_NAMES.length, Math.max(4, Math.ceil(n / 3.5)));
+    if (!n) return swarmLand(false);
+    // Pace of the first build: about 4s whatever the view (3s at Fast, 5s at Extra slow in
+    // Display options). Then each block that comes in takes well under a second.
+    const sp = document.documentElement.dataset.speed;
+    const target = { fast: 3, xslow: 5 }[sp] || 4;
+    const pace = { fast: 3, xslow: 1.8 }[sp] || 2.4;
+    // Enough cursors to keep up with a scroll, fewer on a phone's narrow screen.
+    const most = Math.min(SWARM_NAMES.length, SWARM_AT_ONCE, innerWidth < 600 ? 6 : 12);
+    const nAgents = Math.min(most, Math.max(5, Math.ceil(n / 3.5)));
     const est = Math.ceil(n / nAgents) * 1.75 + (nAgents - 1) * 0.2 * 0.5 + 1.2;
     const speed = Math.min(3.4, Math.max(1, est / target));
-    const swarm = swarmBuildPage(nodes, { agents: swarmAgents(nAgents), speed, typeSpeed: 1.6, className: "swarm-egg" });
+    const picked = new Set(nodes);
+    const swarm = swarmBuildPage(nodes, {
+      agents: swarmAgents(nAgents), speed, typeSpeed: 1.6, className: "swarm-egg", cap: SWARM_AT_ONCE,
+      hint: coarse ? "Tap or press any key to stop" : "Press any key or click to stop",
+      persist: { blocks: SWARM_BLOCKS, accept: swarmOk, built: seen.filter((x) => !picked.has(x)) },
+      onFirstBuilt: () => { swarm.setSpeed(pace); live.phase = "on"; },
+    });
     swarmNow = swarm;
+    live.phase = "first";
 
-    // Any key, click, scroll or resize skips to the end. A click that skips does nothing else.
+    // Scrolling (a wheel, a swipe, the scrollbar) goes on as usual. Any key, a click or a tap
+    // stops it, and does nothing else: the key and the click are swallowed, with the presses
+    // around a click (so no focus moves, no text selection starts). A touch may be the start
+    // of a scroll, so it stops it only once it has lifted as a tap: not moved more than 10px,
+    // within 700ms, and not taken by the browser for a scroll (pointercancel). (Not by its click:
+    // where the page handles a touch itself, a calendar's bar or day, no click may come.) The
+    // page's own pointer handlers do not see a touch meanwhile; its touch events, and the
+    // browser's scrolling, go on. A narrower or wider window reveals all that waits and goes
+    // on (a phone's bars coming and going change only the height).
     let eat = 0;
-    const skip = () => swarm.finish();
-    const onKey = (e) => { if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return; e.preventDefault(); e.stopPropagation(); skip(); };
-    const onDown = () => { eat = performance.now(); skip(); };
-    const onClick = (e) => { if (performance.now() - eat < 1000) { e.preventDefault(); e.stopPropagation(); eat = 0; } };
-    // A wheel, a swipe or a key is a scroll by the reader. The page also nudges the scroll a
-    // little by itself (the list's heights settle in idle time, and the browser keeps what is on
-    // screen in place), so a window scroll counts only once it has gone a quarter screen (a
-    // scrollbar drag).
-    const y0 = scrollY;
-    const onScroll = () => { if (Math.abs(scrollY - y0) > innerHeight / 4) skip(); };
-    const on = [["keydown", onKey, true], ["pointerdown", onDown, true], ["click", onClick, true], ["wheel", skip, { passive: true }],
-      ["touchmove", skip, { passive: true }], ["scroll", onScroll, { passive: true }], ["resize", skip, false]];
+    let tap = null;
+    const swallow = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
+    const end = () => { eat = performance.now(); swarm.finish(); };
+    const onKey = (e) => { if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return; swallow(e); swarm.finish(); };
+    const onDown = (e) => {
+      if (e.pointerType === "touch") {
+        e.stopImmediatePropagation();
+        if (e.isPrimary) tap = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
+        return;
+      }
+      const root = document.documentElement;
+      if (e.target === root && (e.clientX >= root.clientWidth || e.clientY >= root.clientHeight)) return;
+      swallow(e);
+      end();
+    };
+    const far = (e, t) => Math.hypot(e.clientX - t.x, e.clientY - t.y) > 10;
+    const onMove = (e) => { if (tap && e.pointerId === tap.id && far(e, tap)) tap = null; };
+    const onCancel = (e) => { if (tap && e.pointerId === tap.id) tap = null; };
+    const onUp = (e) => {
+      if (e.pointerType !== "touch") return;
+      e.stopImmediatePropagation();
+      const t = tap;
+      tap = null;
+      if (!t || e.pointerId !== t.id || far(e, t) || performance.now() - t.t > 700) return;
+      swallow(e);
+      end();
+    };
+    const onEat = (e) => { if (performance.now() - eat < 1000) swallow(e); };
+    const onClick = (e) => {
+      if (performance.now() - eat < 1000) return swallow(e);
+      if (!e.isTrusted) return;
+      swallow(e);
+      end();
+    };
+    let w0 = innerWidth;
+    const onResize = () => { if (innerWidth !== w0) { w0 = innerWidth; swarm.flush(); } };
+    const eats = [["mousedown", onEat, true], ["mouseup", onEat, true], ["auxclick", onEat, true], ["contextmenu", onEat, true]];
+    const on = [["keydown", onKey, true], ["pointerdown", onDown, true], ["pointermove", onMove, { capture: true, passive: true }],
+      ["pointercancel", onCancel, true], ["pointerup", onUp, true], ["click", onClick, true], ["resize", onResize, false], ...eats];
     // From the next task on, so the press that started it does not end it.
-    const arm = setTimeout(() => on.forEach(([t, f, o]) => addEventListener(t, f, o)), 0);
+    let armed = false;
+    const arm = setTimeout(() => { armed = true; on.forEach((a) => swarmOn(...a)); }, 0);
     swarm.finished.then(() => {
       clearTimeout(arm);
-      on.forEach(([t, f, o]) => removeEventListener(t, f, o));
-      // the click that skipped still comes after this: keep eating it for a moment
-      if (eat) { addEventListener("click", onClick, true); setTimeout(() => removeEventListener("click", onClick, true), 1000); }
-      swarmLand();
+      if (armed) on.forEach((a) => swarmOff(...a));
+      // the click that stopped it may still come after this: keep eating it for a moment
+      if (eat) {
+        const late = [["click", onEat, true], ...eats];
+        late.forEach((a) => swarmOn(...a));
+        setTimeout(() => late.forEach((a) => swarmOff(...a)), 1000);
+      }
+      live.phase = "off";
+      swarmLand(true);
     });
   }
 
   const btn = document.getElementById("swarmEggBtn");
   btn?.addEventListener("click", () => swarmPlay());
 
-  return { play: swarmPlay, pick: swarmPick, get running() { return !!swarmNow; } };
+  return {
+    play: swarmPlay,
+    pick: swarmPick,
+    get running() { return !!swarmNow; },
+    // (for tests/swarm.js: what is live now; all 0 once a swarm has gone and its last click is eaten)
+    debug: () => ({ ...live, layers: document.querySelectorAll(".swarm-egg").length }),
+  };
 })();
-
