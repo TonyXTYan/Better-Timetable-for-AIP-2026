@@ -507,6 +507,15 @@ function calCacheSync(root){
   calCache.delete(root._calKey);
   root._calKey = calCacheKey();
 }
+// The width a stashed calendar was drawn at (hit.w, against a scrollbar come or gone since)
+// is the view's as the browser last laid it out, told by a ResizeObserver, not read at the
+// stash: that comes after showView has changed the body's classes and the old view is out,
+// and a read there laid out the page (empty, between the two views) for that alone, apart
+// from the layout the new view has anyway (cal -> list: 6ms of 1x, a quarter of the redraw).
+// The view's box is as wide in either layout (the key has innerWidth); a hidden view's 0 is
+// not kept, so it is the width last shown. Without the observer, read as before.
+const calW = { w: 0 };
+if (window.ResizeObserver) new ResizeObserver(es => { for (const e of es){ const b = e.borderBoxSize && e.borderBoxSize[0], w = b ? b.inlineSize : e.contentRect.width; if (w > 0) calW.w = Math.round(w); } }).observe(document.getElementById('agenda'));
 function calCacheStash(main){
   const key = main && main._calKey;
   if (!key) return;
@@ -530,7 +539,7 @@ function calCacheStash(main){
   calCache.delete(key);
   calCache.set(key, {
     frag,
-    w: main.clientWidth,
+    w: calW.w || main.clientWidth,
     resultHtml: meta ? meta.resultHtml : result.innerHTML,
     rlQuiet: meta ? meta.rlQuiet : result.parentElement.classList.contains('rl-quiet'),
     weekScroll: wsc ? wsc.scrollLeft : 0,
