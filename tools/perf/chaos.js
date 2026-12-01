@@ -2,6 +2,11 @@
 // node tools/perf/chaos.js [--engine flip|vt] [--vx morph|fade|instant] [--dev d1280|p390] [--cpu 1|4]
 //   [--steps 150] [--seed 1] [--browser chromium|firefox|webkit] [--out dir] [--strict 1] [--frames 1]
 //   [--stars 30] [--thr fps=45,p95=34,...] [--repo dir] [--headed 1] [--channel chromium|chrome]
+//   [--holds 1]  Decision 22: about a third of the presses on a control are, instead of the plain press, one of
+//     hold-then-drag-off-the-button-and-release (desktop), a CDP touch start then touchcancel (Chromium),
+//     Escape pressed in the middle of a hold (desktop), Space held on a focused control, a short hold of
+//     40-150ms, or a second press on another switch while the first one's motion runs. Off (the default), the
+//     walk is exactly as before (the generator is not consulted for them), so runs stay comparable.
 // Each step presses one random visible, enabled control (view switches and day tabs weighted up;
 // stars, chips, Display, Build my agenda, search, "open a card", Now, and whatever is in an open dialog
 // too), as a mouse press with a 60-120ms hold (desktop), a tap (phone) or the keyboard (focus, sometimes
@@ -22,9 +27,10 @@ const W = path.resolve(arg('repo', path.resolve(__dirname, '..', '..')));
 const pw = require(W + '/tests/lib/pw');
 const ENGINE = arg('engine', 'flip'), VX = arg('vx', 'morph'), DEV = arg('dev', 'd1280'), CPU = +arg('cpu', 1);
 const STEPS = +arg('steps', 150), SEED = +arg('seed', 1), BROWSER = arg('browser', 'chromium'), STRICT = +arg('strict', 0) ? 1 : 0;
-const FRAMES = +arg('frames', 0), STARS = +arg('stars', 30);
+const FRAMES = +arg('frames', 0), STARS = +arg('stars', 30), HOLDS = +arg('holds', 0) ? 1 : 0;
 const OUT = path.resolve(arg('out', path.join(__dirname, 'out', 'chaos')));
 const phone = DEV.startsWith('p');
+const innerW = phone ? 390 : 1280, innerH = phone ? 844 : 800;   // (the viewport, as the context below sets it)
 // thresholds: a metric over its threshold is reported (WARN), fatal only with --strict 1
 const THR = { fps: 45, p95: 34, long50: 5, pillRev: 0, pillFreeze: 0, pillJump: 0, cardRev: 0, scrollJump: 0, longtask: 150 };
 for (const kv of arg('thr', '').split(',').filter(Boolean)){ const [k, v] = kv.split('='); if (k in THR) THR[k] = +v; }
@@ -223,6 +229,42 @@ function inst(cfg){
         if (Math.abs(a.l - o.left) > 3 || Math.abs(a.r - o.right) > 3 || (!a.ink && Math.abs(a.t - o.top) > 3)) f.push(`${id}: pill [${a.l.toFixed(1)},${a.r.toFixed(1)}] top ${a.t.toFixed(1)} not under pressed option [${o.left.toFixed(1)},${o.right.toFixed(1)}] top ${o.top.toFixed(1)}`);
       }
     }
+    // ---- Decision 22's: no duplicate ids, nothing of the prediction probe or flip layer left, #main usable,
+    // the switches agreeing with the state and the address
+    {
+      const seen = new Map();
+      for (const el of document.querySelectorAll('[id]')) seen.set(el.id, (seen.get(el.id) || 0) + 1);
+      let nd = 0;
+      for (const [id, n] of seen) if (n > 1 && nd++ < 4) f.push(`duplicate id "${id}" x${n}`);
+      let nl = 0;
+      const LEAK = /flip-layer|d22|probe/i;
+      for (const el of document.querySelectorAll('*')){
+        const bad = [...el.classList].find(k => LEAK.test(k)) || el.getAttributeNames().find(k => LEAK.test(k));
+        if (bad && nl++ < 4) f.push(`leftover ${LEAK.test(el.localName) ? '' : el.localName}${el.id ? '#' + el.id : ''} with class or attribute "${bad}"`);
+      }
+      if (+ms.opacity < .999) f.push(`#main opacity ${ms.opacity} (should be 1)`);
+      if (ms.pointerEvents === 'none') f.push('#main pointer-events none');
+      if (getComputedStyle(document.body).pointerEvents === 'none') f.push('body pointer-events none');
+      if (typeof state !== 'undefined'){
+        const hp = new URLSearchParams(location.hash.slice(1)), part = state.scope === 'participants';
+        const dayKey = state.day === 'all' ? 'all' : String(state.day);
+        const groups = [
+          ['#scheduleScope', 'scope', b => b.dataset.scope === state.scope, state.scope, 'view', (hp.get('view') || 'program') === state.scope],
+          ['#scheduleLayout', 'layout', b => b.dataset.layout === state.layout, state.layout, 'layout', (hp.get('layout') || 'list') === state.layout, part],
+          ['#programLevel', 'level', b => (b.dataset.level === 'talks') === (!!state.programTalks && state.day !== 'all'), state.programTalks ? 'talks' : 'sessions', 'talks', (hp.get('talks') === '1') === !!state.programTalks, part],
+          ['#programOrient', 'orient', b => b.dataset.orient === state.orient, state.orient, 'orient', state.layout !== 'calendar' || (hp.get('orient') === 'v') === (state.orient === 'v'), part],
+          ['#daytabs', 'day', b => b.dataset.day === dayKey, dayKey, 'day', (hp.get('day') || 'all') === (state.day === 'all' ? 'all' : DATA.days[state.day].date), part],
+        ];
+        for (const [gs, name, isTarget, want, hkey, hashOk, noHash] of groups){
+          const g = document.querySelector(gs); if (!g || !g.getClientRects().length || g.closest('[hidden]')) continue;
+          const bs = [...g.querySelectorAll(':scope > button:not(.ph), :scope > .daytab:not(.ph)')].filter(b => b.getClientRects().length && b.hasAttribute('aria-pressed'));
+          if (!bs.length) continue;
+          const pr = bs.filter(b => b.getAttribute('aria-pressed') === 'true'), bad = pr.filter(b => !isTarget(b)), miss = !pr.some(isTarget);
+          if (bad.length || miss) f.push(`${gs}: aria-pressed ${pr.map(b => b.dataset[name] || b.textContent.trim().slice(0, 12)).join('+') || 'none'} but state ${name} is ${want}`);
+          if (!noHash && !hashOk) f.push(`${gs}: address #${location.hash.slice(1)} disagrees with state ${name} ${want} (${hkey}=${hp.get(hkey)})`);
+        }
+      }
+    }
     for (const [gsel, osel, what] of intended){
       const el = document.querySelector(osel); if (!el || !el.getClientRects().length || el.closest('[hidden]')) continue;
       if (!isPressed(el)) f.push(`pressed option not aria-pressed: ${what} (${osel})`);
@@ -287,7 +329,7 @@ function cardStats(frs){
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-  const tag = `${DEV}-${ENGINE}-${VX}-${CPU}x-s${SEED}${BROWSER === 'chromium' ? '' : '-' + BROWSER}`;
+  const tag = `${DEV}-${ENGINE}-${VX}-${CPU}x-s${SEED}${BROWSER === 'chromium' ? '' : '-' + BROWSER}${HOLDS ? '-holds' : ''}`;
   const srv = await serve(), BASE = `http://127.0.0.1:${srv.address().port}`;
   const b = await pw[BROWSER].launch({ headless: !+arg('headed', 0), ...(BROWSER === 'chromium' ? { channel: arg('channel', 'chromium') } : {}) });
   // stars: saved items, as tests/crash-scope.js seeds them
@@ -331,10 +373,16 @@ function cardStats(frs){
       document.getElementById('main').style.opacity = '.7';
       document.getElementById('scheduleLayout').style.setProperty('--seg-x', '120px');
       document.querySelector('#scheduleScope > [aria-pressed="true"]').setAttribute('aria-pressed', 'false');
+      // (Decision 22's: a duplicate id, a probe and a d22 attribute, #main not clickable, an address that disagrees)
+      const dup = document.createElement('i'); dup.id = 'scheduleLayout'; dup.setAttribute('data-d22-x', '1'); document.body.append(dup);
+      const pr = document.createElement('i'); pr.className = 'x d22-probe'; document.body.append(pr);
+      document.getElementById('main').style.pointerEvents = 'none';
+      const h = new URLSearchParams(location.hash.slice(1)); h.set('layout', state.layout === 'list' ? 'calendar' : 'list'); history.replaceState(history.state, '', '#' + h);
     });
     const f = await p.evaluate(() => window.__c.check([]));
     console.log(f.join('\n'));
-    const want = [/data-view-tx/, /flip-layer/, /view-transition-name mx-x/, /opacity 0.7 on main|opacity 0.7/, /inline opacity 0.4/, /not under pressed option/, /0 options pressed/];
+    const want = [/data-view-tx/, /flip-layer/, /view-transition-name mx-x/, /opacity 0.7 on main|opacity 0.7/, /inline opacity 0.4/, /not under pressed option/, /0 options pressed/,
+      /duplicate id "scheduleLayout"/, /leftover .*"d22-probe"/, /leftover .*"data-d22-x"/, /#main opacity 0.7/, /#main pointer-events none/, /#scheduleScope: aria-pressed none but state scope/, /#scheduleLayout: address .* disagrees/];
     const miss = want.filter(w => !f.some(x => w.test(x)));
     console.log(miss.length ? 'SELFTEST FAILED, not seen: ' + miss.join(' ') : 'selftest ok: every planted defect was seen');
     process.exit(miss.length ? 1 : 0);
@@ -402,9 +450,49 @@ function cardStats(frs){
     if (recs[i]) recs[i].settledMs = st.ok ? st.ms : null;
     return f;
   };
-  const press = async (cand, mode) => {
+  // (--holds 1) a touch by CDP: start, wait, then end (a tap) or cancel
+  const touch = async (x, y, ms, end) => {
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await sleep(ms);
+    await cdp.send('Input.dispatchTouchEvent', { type: end ? 'touchEnd' : 'touchCancel', touchPoints: [] });
+  };
+  const SWITCHY = ['view', 'day', 'sort'];
+  // (the control's centre now: the toolbar can move (its fold on the phone) between choosing a control and
+  // pressing it; the press then goes where the control is, and the step records that it had moved, so a
+  // press that landed on a neighbour is not taken for the page losing it)
+  const fresh = async (cand, rec) => {
+    const r = await p.evaluate(s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; }, cand.sel);
+    if (r && (Math.abs(r.x - cand.x) > 3 || Math.abs(r.y - cand.y) > 3)){ if (rec) rec.moved = Math.round(Math.hypot(r.x - cand.x, r.y - cand.y)); return { ...cand, ...r }; }
+    return cand;
+  };
+  const press = async (cand, mode, cat) => {
     const x = cand.x, y = cand.y;
     if (mode === 'tap'){ await p.touchscreen.tap(x, y); return; }
+    if (mode === 'shortHold'){   // 40-150ms
+      const ms = rint(40, 150);
+      if (phone){ await touch(x, y, ms, true); return; }
+      await p.mouse.move(x + rint(-2, 2), y + rint(-2, 2), { steps: rint(1, 3) });
+      await p.mouse.down(); await sleep(ms); await p.mouse.up(); return;
+    }
+    if (mode === 'dragoff'){   // down on it, hold, slide off the button, release elsewhere: no click on it
+      await p.mouse.move(x, y, { steps: rint(1, 3) });
+      await p.mouse.down(); await sleep(rint(60, 220));
+      const ox = Math.max(4, Math.min(innerW - 4, x + (x < innerW / 2 ? 1 : -1) * rint(140, 260))), oy = Math.max(4, Math.min(innerH - 4, y + rint(30, 140)));
+      await p.mouse.move(ox, oy, { steps: rint(2, 6) }); await sleep(rint(20, 80));
+      await p.mouse.up(); return;
+    }
+    if (mode === 'tcancel'){ await touch(x, y, rint(40, 260), false); return; }
+    if (mode === 'escHold'){   // Escape in the middle of a hold
+      await p.mouse.move(x + rint(-2, 2), y + rint(-2, 2), { steps: rint(1, 3) });
+      await p.mouse.down(); await sleep(rint(40, 120));
+      await p.keyboard.press('Escape'); await sleep(rint(30, 120));
+      await p.mouse.up(); return;
+    }
+    if (mode === 'spaceHold'){   // Space held down on the focused control, then let go
+      await p.evaluate(s => { const e = document.querySelector(s); e && e.focus({ preventScroll: true }); }, cand.sel);
+      await sleep(rint(30, 80));
+      await p.keyboard.down('Space'); await sleep(rint(100, 450)); await p.keyboard.up('Space'); return;
+    }
     if (mode === 'mouse'){
       await p.mouse.move(x + rint(-2, 2), y + rint(-2, 2), { steps: rint(1, 4) });
       await p.mouse.down(); await sleep(rint(60, 120)); await p.mouse.up(); return;
@@ -433,14 +521,38 @@ function cardStats(frs){
         const cat = cats[k], list = cands[cat], cand = list[rint(0, list.length - 1)];
         if (cat === 'escape'){ rec.cat = 'escape'; rec.label = 'Escape'; rec.mode = 'key'; await p.evaluate(inf => window.__c.begin(inf), { cat: 'escape', label: 'Escape', gsel: null, mode: 'key' }); curStep = i; await p.keyboard.press('Escape'); }
         else {
-          const mode = phone ? (R() < .06 ? 'key' : 'tap') : (R() < .14 ? 'key' : 'mouse');
+          let mode = phone ? (R() < .06 ? 'key' : 'tap') : (R() < .14 ? 'key' : 'mouse');
+          // (--holds 1: a third of the presses outside a dialog become one of the hold actions; the generator is
+          // consulted for this only then, so the walk without the flag is unchanged)
+          if (HOLDS && cat !== 'dialog' && cat !== 'open' && R() < .35){
+            const opts = phone ? ['spaceHold', 'shortHold'] : ['dragoff', 'escHold', 'spaceHold', 'shortHold'];
+            if (cdp) opts.push('tcancel');
+            if (SWITCHY.includes(cat)) opts.push('second', 'second');
+            mode = opts[rint(0, opts.length - 1)];
+          }
           rec.cat = cat; rec.label = cand.label; rec.mode = mode; rec.sel = cand.sel;
           await p.evaluate(inf => window.__c.begin(inf), { cat, label: cand.label, gsel: cand.gsel, mode });
           curStep = i;
-          await press(cand, mode);
           let was = cand;
+          if (mode === 'second'){
+            // a press, then a second one on another switch while the first one's motion runs
+            await press(cand, phone ? 'tap' : 'shortHold', cat);
+            await sleep(rint(80, 260));
+            const c2 = await p.evaluate(() => window.__c.cands());
+            const l2 = SWITCHY.flatMap(k => c2[k] || []).filter(x => x.sel !== cand.sel);
+            if (l2.length){
+              const b2 = l2[rint(0, l2.length - 1)];
+              rec.label = cand.label + ' >> ' + b2.label; rec.second = b2.label;
+              await press(b2, phone ? 'tap' : 'shortHold', b2.cat);
+              was = b2;
+            }
+          } else await press(HOLDS && mode !== 'key' && mode !== 'spaceHold' ? await fresh(cand, rec) : cand, mode, cat);
           if (mode === 'key' && cand.gsel){ const a = await p.evaluate(() => window.__c.active()); if (a){ rec.sel = a.sel; rec.label = a.label + ' (key)'; was = { ...cand, sel: a.sel, gsel: a.gsel }; } }
-          if (was.gsel && ['view', 'day', 'sort'].includes(cat) || (cat === 'dialog' && was.gsel)) rec.intended = [was.gsel, was.sel, was.label];
+          if (mode === 'spaceHold' && cand.gsel){ const a = await p.evaluate(() => window.__c.active()); if (a){ rec.sel = a.sel; rec.label = a.label + ' (space)'; was = { ...cand, sel: a.sel, gsel: a.gsel }; } }
+          // (no press is expected to have taken effect after a drag off the button or a touch cancel; after Escape
+          // mid-hold it is not defined, the release may or may not click: none of them are asked for)
+          const noEffect = mode === 'dragoff' || mode === 'tcancel' || mode === 'escHold';
+          if (!noEffect && (was.gsel && SWITCHY.includes(was.cat || cat) || (cat === 'dialog' && was.gsel))) rec.intended = [was.gsel, was.sel, was.label];
           lastCand = cand;
         }
       }
@@ -494,6 +606,7 @@ function cardStats(frs){
     loafs: allLoaf.length, loafMax: r1(Math.max(0, ...allLoaf.map(x => x[1]))), loafBlocking: Math.round(allLoaf.reduce((a, c) => a + c[2], 0)),
     pillSteps: recs.filter(r => r.pill).length, pillRev: 0, pillRevClean: 0, pillRevSteps: 0, pillFreeze: 0, pillFreezeSteps: 0, pillJump: 0, pillJumpSteps: 0,
     cardSteps: recs.filter(r => r.cards).length, cardRev: 0, cardRevClean: 0, cardRevSteps: 0, scrollJumps: 0, scrollJumpSteps: 0, scrollBounce: 0,
+    holdActions: recs.filter(r => r.mode && !['mouse', 'tap', 'key', 'wheel', 'swipe', 'none'].includes(r.mode)).length,
     checks: nChecks, invariantFailures: invFail.reduce((a, c) => a + c.failures.length, 0), invariantSteps: invFail.length, errors: errors.length,
   };
   for (const r of recs){
@@ -514,7 +627,7 @@ function cardStats(frs){
   chk('card reversals (uninterrupted presses)', total.cardRevClean, THR.cardRev); chk('scroll jumps', total.scrollJumps, THR.scrollJump); chk('longtask max ms', total.longtaskMax, THR.longtask);
   const fatal = errors.length > 0 || invFail.length > 0 || (STRICT && warn.length > 0);
   // ---- offenders
-  const repro = i => `node tools/perf/chaos.js --engine ${ENGINE} --vx ${VX} --dev ${DEV} --cpu ${CPU} --seed ${SEED} --steps ${i + 1}${BROWSER === 'chromium' ? '' : ' --browser ' + BROWSER}`;
+  const repro = i => `node tools/perf/chaos.js --engine ${ENGINE} --vx ${VX} --dev ${DEV} --cpu ${CPU} --seed ${SEED} --steps ${i + 1}${BROWSER === 'chromium' ? '' : ' --browser ' + BROWSER}${HOLDS ? ' --holds 1' : ''}`;
   const offenders = [];
   const top = (name, key, n = 5) => recs.filter(r => key(r) > 0).sort((a, b) => key(b) - key(a)).slice(0, n).forEach(r => offenders.push({ kind: name, step: r.i, control: r.label, mode: r.mode, gapBefore: r.gapBefore, value: key(r), detail: r, repro: repro(r.i) }));
   top('pill reversal', r => r.pill ? r.pill.rev : 0); top('pill freeze', r => r.pill ? r.pill.freeze : 0); top('pill jump', r => r.pill ? r.pill.jump : 0);
@@ -529,6 +642,7 @@ function cardStats(frs){
   L(`  pill: ${total.pillSteps} slides  reversals ${total.pillRev} in ${total.pillRevSteps} steps (${total.pillRevClean} in uninterrupted ones)  freezes ${total.pillFreeze} (${total.pillFreezeSteps})  jumps ${total.pillJump} (${total.pillJumpSteps})`);
   L(`  cards: ${total.cardSteps} switches  reversals ${total.cardRev} in ${total.cardRevSteps} steps (${total.cardRevClean} in uninterrupted ones)`);
   L(`  scroll jumps not the tester's: ${total.scrollJumps} in ${total.scrollJumpSteps} steps (bounces ${total.scrollBounce})`);
+  if (HOLDS) L(`  hold actions (--holds 1): ${total.holdActions} of ${recs.length} steps: ${Object.entries(recs.reduce((m, r) => { if (r.mode && !['mouse', 'tap', 'key', 'wheel', 'swipe', 'none'].includes(r.mode)) m[r.mode] = (m[r.mode] || 0) + 1; return m; }, {})).map(([k, n]) => k + ' ' + n).join(', ')}`);
   L(`  invariants: ${total.invariantFailures} failures in ${total.invariantSteps} of ${nChecks} checks   errors: ${total.errors}`);
   L(`  thresholds ${warn.length ? 'WARN: ' + warn.join('; ') : 'ok'}  (${JSON.stringify(THR)})`);
   for (const e of errors.slice(0, 8)) L(`  ERROR step ${e.step} ${e.kind}: ${e.msg}`);
@@ -537,7 +651,7 @@ function cardStats(frs){
     L('  worst offenders:');
     for (const o of offenders.slice(0, 16)) L(`    ${o.kind} x${o.value}  step ${o.step}  ${o.control} [${o.mode}, gap before ${o.gapBefore}ms]${o.detail.frameDir ? '  frames ' + o.detail.frameDir : ''}\n      ${o.repro}`);
   }
-  const report = { tag, args: { engine: ENGINE, vx: VX, dev: DEV, cpu: CPU, steps: STEPS, seed: SEED, browser: BROWSER, strict: STRICT }, browserVersion: b.version(), thresholds: THR, warn, fatal, total, meta, errors, invariantFailures: invFail, offenders, steps: recs };
+  const report = { tag, args: { engine: ENGINE, vx: VX, dev: DEV, cpu: CPU, steps: STEPS, seed: SEED, browser: BROWSER, strict: STRICT, holds: HOLDS }, browserVersion: b.version(), thresholds: THR, warn, fatal, total, meta, errors, invariantFailures: invFail, offenders, steps: recs };
   fs.writeFileSync(path.join(OUT, `chaos-${tag}.json`), JSON.stringify(report, null, 1));
   fs.writeFileSync(path.join(OUT, `chaos-${tag}.txt`), lines.join('\n') + '\n');
   console.log(lines.join('\n'));

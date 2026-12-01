@@ -10,6 +10,7 @@ node tools/perf/chaos.js [--engine flip|vt] [--vx morph|fade|instant] [--dev d12
   [--steps 150] [--seed 1] [--browser chromium|firefox|webkit] [--out dir]
   [--strict 1] [--frames 1] [--stars 30] [--thr fps=45,p95=34,...] [--selftest 1] [--repo dir]
   [--headed 1] [--channel chromium|chrome]   (a visible window, the installed Chrome: real hardware)
+  [--holds 1]   (Decision 22: hold and cancel actions, see "Hold actions")
 ```
 
 Defaults: engine `flip`, vx `morph`, `d1280`, cpu 1, 150 steps, seed 1, chromium, output
@@ -77,7 +78,27 @@ Invariants, at rest:
    no inline opacity under 1, no finished `fill: forwards` animation holding one;
 7. `html` has no `data-view-tx*` or `data-flip` attribute; `#main` is not transformed.
 
+8. no duplicate element id in the document;
+9. nothing left of the prediction probe or the flip layer: no element with a class or attribute name containing
+   `flip-layer`, `d22` or `probe`;
+10. `#main` computed opacity 1 and pointer-events not `none` (nor `body`'s);
+11. each visible switch group (`#scheduleScope`, `#scheduleLayout`, `#programLevel`, `#programOrient`,
+    `#daytabs`) has `aria-pressed` on exactly the option `state` says, and (outside Participants, whose address
+    has no layout or day) the address hash says the same (`view`, `layout`, `talks`, `orient` in a calendar, `day`).
+
 A failure writes a screenshot (`inv-<tag>-step<NNN>.png`) of the page as it was.
+
+## Hold actions (`--holds 1`)
+
+Off by default, and then the generator is not consulted for them, so a walk is the same as before. On, about a
+third of the presses outside a dialog become one of: `dragoff` (mouse down, hold 60-220ms, slide off the button,
+release elsewhere; desktop), `tcancel` (CDP touch start, then touchcancel; Chromium), `escHold` (Escape in the
+middle of a mouse hold; desktop), `spaceHold` (Space held 100-450ms on the focused control), `shortHold` (a hold of
+40-150ms; a CDP touch on the phone), and `second` (a short press, then 80-260ms on, a second press on another
+switch: view, day or sort, so it lands mid-motion; twice the weight). The control is pressed where it is when
+pressed, not where it was when chosen (the phone's toolbar can move 50px in between; the step then has `moved`).
+After a drag off, a touch cancel or an Escape mid-hold no option is expected pressed (the invariants 8-11 still are);
+the summary lists the actions' counts, and the output files carry `-holds` in their name.
 
 ## Output
 

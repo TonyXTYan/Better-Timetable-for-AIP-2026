@@ -2,7 +2,12 @@
 // chromium, firefox, webkit (each skipped when it is not installed: locally only Chromium is;
 // the workflow .github/workflows/xbrowser.yml installs all three).
 // node tools/perf/xbrowser.js [--browsers chromium,firefox,webkit] [--devs d1280,p390]
-//   [--out <file.json>] [--repo <dir>] [--cases a,b] [--trace-place]
+//   [--out <file.json>] [--repo <dir>] [--cases a,b] [--trace-place] [--hold N] [--holds 1]
+//   --hold N: every press is held N ms (mouse down, wait, up; on the phone size too: a mouse or pen press
+//   at that width, as touch has no hold here) before it is released. 0 (the default): a click or tap, as before.
+//   --holds 1: adds one hold case per device (layout-day-hold, List <-> Calendar, and orient-hold, the
+//   Horizontal <-> Vertical day calendar; 120ms holds), run in every browser like the others, with the
+//   same checks; a case's own hold wins over --hold. Off by default, so a run without it is as it was.
 //   --trace-place: for each step, the place's trail (every scroll the page makes, with its
 //   caller; scroll events; the engine's phases and the anchor it keeps; layPrep/layLand/
 //   showView), and for a step that does not settle, what is still busy; printed under a
@@ -50,6 +55,7 @@ const REF = new Map();   // (Chromium's steps, flag on and off, by device and ca
 const ONLY = arg('cases', ''), TRACE = process.argv.includes('--trace-place');
 const BROWSERS = (b => b.includes('chromium') ? ['chromium', ...b.filter(x => x !== 'chromium')] : b)(arg('browsers', 'chromium,firefox,webkit').split(',')), DEVS = arg('devs', 'd1280,p390').split(',');
 const OUT = path.resolve(arg('out', path.join(W, 'tools', 'perf', 'out', 'xbrowser.json')));
+const HOLD = +arg('hold', 0), HOLDS = +arg('holds', 0) ? 1 : 0;
 const NOW = '2026-11-26T15:00', DAY = '2026-12-08';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const ORI = o => `#programOrient [data-orient=${o}]`, LEV = l => `#programLevel [data-level=${l}]`;
@@ -69,9 +75,14 @@ const CASES = [
   { name: 'week-cal', hash: `layout=calendar&day=${DAY}&orient=h`, at: 0, seq: [TAB('all'), TAB(2)] },
   { name: 'week-list', hash: `day=${DAY}`, at: 400, seq: [TAB('all'), TAB(2)] },
 ];
+// (--holds 1: held presses, on each device in each browser: the layout switch, and Horizontal <-> Vertical)
+if (HOLDS) CASES.push(
+  { name: 'layout-day-hold', hash: `day=${DAY}`, at: 900, seq: [LAY('calendar'), LAY('list'), LAY('calendar'), LAY('list')], hold: 120 },
+  { name: 'orient-hold', hash: `layout=calendar&day=${DAY}&orient=h`, at: 200, seq: [ORI('v'), ORI('h')], hold: 120 },
+);
 // (the cases whose switches the engine takes; one with no withTransition record (a change the
 // page applies at once) is not asked to)
-const FLIP_KINDS = new Set(['layout-day', 'layout-day-v', 'layout-week', 'scope-list', 'scope-cal', 'day-tabs', 'day-tabs-list', 'orient', 'level-h', 'level-v', 'week-cal', 'week-list']);
+const FLIP_KINDS = new Set(['layout-day-hold', 'orient-hold', 'layout-day', 'layout-day-v', 'layout-week', 'scope-list', 'scope-cal', 'day-tabs', 'day-tabs-list', 'orient', 'level-h', 'level-v', 'week-cal', 'week-list']);
 async function run(b, name, dev, c, engine){
   const phone = dev === 'p390';
   const ctx = await b.newContext(phone ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: name !== 'firefox', deviceScaleFactor: 2 } : { viewport: { width: 1280, height: 800 } });
@@ -122,7 +133,13 @@ async function run(b, name, dev, c, engine){
     const l = p.locator(sel).first();
     if (lastPress) await sleep(Math.max(0, lastPress + undoMs - Date.now()));
     lastPress = Date.now();
-    if (phone) await l.tap(); else await l.click();
+    const hold = c.hold ?? HOLD;
+    if (hold > 0){
+      // (held: the pointer on the middle of it, down, wait, up)
+      const bb = await l.boundingBox();
+      await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2);
+      await p.mouse.down(); await sleep(hold); await p.mouse.up();
+    } else if (phone) await l.tap(); else await l.click();
     await sleep(1600);
     // (then settled: no change pending or moving (viewTx, the engine's flipCur, data-flip),
     // no finite animation running in #main, and two quiet frames; WebKit, rendering in
@@ -163,7 +180,7 @@ async function run(b, name, dev, c, engine){
         tx: window.__txprof.slice(r0).map(r => r.kind || r.sw).join(',') };
     }, r0);
     if (TRACE) st.trail = await p.evaluate(() => { const t = window.__pt || []; window.__pt = []; return t; });
-    steps.push({ sel, settled, ...st });
+    steps.push({ sel, settled, ...(hold ? { hold } : {}), ...st });
   }
   await ctx.close();
   return { steps, errs };

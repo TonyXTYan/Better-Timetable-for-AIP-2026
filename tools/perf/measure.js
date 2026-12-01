@@ -7,7 +7,14 @@
 //               its tier, @fade). Omitted: as stored by nobody, i.e. auto, for older pages.
 //               Adds per sample pause (startViewTransition to ready: the screen held still).
 //   [--hold N]  desktop: mouse.down, wait N ms, mouse.up (0: Playwright's click, as before);
-//               phone taps are unchanged
+//               phone taps are unchanged. Every phase is read from the pointerdown (the record's
+//               pd), never from the click, so with a hold the times are "from the press": motion
+//               (anim0) is the first animation of the switch, fm the first motion of any kind (the
+//               earlier of anim0 and spec, below), and hold (the option) the N asked for.
+//               Decision 22 phases, absent from pages that do not emit them (then not shown): spec
+//               (the speculative motion started, from the press), retarget (the move to the real
+//               view began), probe (a prediction probe ran, from the press), taken from the
+//               record's top-level times, else from its d (parts) as ms: specD, retargetD, probeD
 //   [--cast 1]  pill continuity: a screencast of each press, read by pillcont.py (the pill's
 //               accent run along its group's row, frame by frame); adds per sample
 //               pMove (pill first moved), pArr (reached 95% of its travel), pGap (longest
@@ -98,7 +105,10 @@ const mode = xs => { const m = {}; for (const x of xs) m[x] = (m[x] || 0) + 1; r
 function gaps(r, ev){
   const t0 = r.pd ?? r.click ?? r.key ?? r.input ?? r.wt ?? r.at, g = {};
   const rel = k => r[k] !== undefined ? r[k] - t0 : undefined;
-  for (const k of ['pill', 'pillRaf', 'wt', 'press', 'pressRaf', 'go', 'svt', 'cb', 'render0', 'render1', 'layout1', 'fn1', 'reflow', 'after1', 'built', 'slide0', 'ready', 'raf1', 'anim0', 'moving', 'finished']) g[k] = rel(k);
+  for (const k of ['pill', 'pillRaf', 'wt', 'press', 'pressRaf', 'go', 'svt', 'cb', 'render0', 'render1', 'layout1', 'fn1', 'reflow', 'after1', 'built', 'slide0', 'ready', 'raf1', 'anim0', 'moving', 'finished', 'spec', 'retarget', 'probe']) g[k] = typeof r[k] === 'number' ? rel(k) : undefined;   // (spec, retarget, probe: Decision 22's, when the page has them)
+  // first motion of any kind, from the press: the speculative start where the page has one, else the switch's first animation
+  g.fm = [g.anim0, g.spec].filter(x => typeof x === 'number' && isFinite(x)).reduce((a, x) => a === undefined ? x : Math.min(a, x), undefined);
+  if (r.pd !== undefined && r.click !== undefined) g.pdClick = r.click - r.pd;   // (the hold as the page saw it)
   g.scans = r.after1 !== undefined ? rel('after1') : r.reflow !== undefined ? rel('reflow') : rel('built');
   const d = r.d || {};
   Object.assign(g, {
@@ -110,6 +120,7 @@ function gaps(r, ev){
     newSnap: r.ready !== undefined && r.after1 !== undefined ? r.ready - r.after1 : undefined,
     startWait: r.anim0 !== undefined && r.ready !== undefined ? r.anim0 - r.ready : undefined,
     evtDur: ev ? ev.duration : undefined, evtPaint: ev ? ev.startTime + ev.duration - t0 : undefined,
+    specD: d.spec, retargetD: d.retarget, probeD: d.probe,
     nodes0: r.nodes0, nodes1: r.nodes1, oldNamed: r.oldNamed, named: r.named, pairs: r.pairs, anims: r.anims, items: r.flipN ?? r.named, ghost: d.ghost,
   });
   for (const k in g) if (g[k] === undefined) delete g[k]; else g[k] = +g[k].toFixed(1);
@@ -216,7 +227,7 @@ async function press(p, sel, b){
     await ctx.close();
     // pill continuity, read from the frames once the page is gone (then the frames go)
     if (casts.length && BENCH){
-      const bf = path.join(OUT, `bench-${DEV}-${CPU}x-${SAVED}-${ENGINE || 'vt'}-${name}.json`);
+      const bf = path.join(OUT, `bench-${DEV}-${CPU}x-${SAVED}${HOLD ? '-h' + HOLD : ''}-${ENGINE || 'vt'}-${name}.json`);
       fs.writeFileSync(bf, JSON.stringify(casts.map(c => ({ dir: c.dir, frames: c.frames, tbY: c.geo.tbY, w: c.geo.w, t0e: c.t0e }))));
       const fm = JSON.parse(execFileSync('python3', ['-I', path.join(__dirname, 'frames.py'), bf], { encoding: 'utf8', maxBuffer: 1 << 26 }));
       fm.forEach((m, k) => { const x = {}; for (const [a, v] of Object.entries(m)) x['f' + a[0].toUpperCase() + a.slice(1)] = v; Object.assign(casts[k].sample, x); });
@@ -294,7 +305,11 @@ const RCOLS = [['first', 'rFirst'], ['gap', 'rGap'], ['p95', 'rP95'], ['frames',
 function table(rs){
   const L = [];
   const f = x => x === null || x === undefined ? '-' : String(Math.round(x));
-  const cols = BENCH ? (IS_CR ? BCOLS : RCOLS) : COLS, parts = BENCH ? [] : PARTS;
+  let cols = BENCH ? (IS_CR ? BCOLS : RCOLS) : COLS.slice();
+  const parts = BENCH ? [] : PARTS;
+  // (Decision 22's: a column only where some press has the phase; fm when a hold was asked or spec exists)
+  const has = k => rs.some(r => Object.values(r.switches).some(s => Object.values(s.dirs).some(d => d.med[k] != null)));
+  if (!BENCH){ if (HOLD || has('spec')) cols.push(['fm', 'fm']); for (const k of ['spec', 'retarget', 'probe']) if (has(k)) cols.push([k, k]); }
   L.push(['config', 'switch', 'dir', ...cols.map(c => c[0]), '|', ...parts.map(c => c[0]), 'kinds'].join('\t'));
   for (const r of rs) for (const [sn, s] of Object.entries(r.switches)) for (const [dn, d] of Object.entries(s.dirs)){
     const v = k => { const pc = k.endsWith('100'), kk = pc ? k.slice(0, -3) : k; const x = kk.startsWith('p90:') ? d.p90[kk.slice(4)] : kk.startsWith('min:') ? (d.min || {})[kk.slice(4)] : d.med[kk]; return pc && x != null ? x * 100 : x; };
