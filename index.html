@@ -5469,11 +5469,17 @@ function filterHold(y, y0){
 }
 // (the browser's own keeping of the place is off meanwhile, until two frames on: it would
 // otherwise move the page again, after this, on the next frame)
+// (on <body> too: with it off on <html> alone, Chromium still kept a place, and one far off,
+// as a calendar was drawn anew outside a view transition (Fade, Instant): the page moved by
+// itself, 161 -> 1365px as a stream was turned off in a Vertical day above the program's
+// top, which nothing put back, and 544 -> 2432 in a Horizontal day, put back only by
+// filterHold. With <body>'s off as well it does not move: as with anchoring on, or off on
+// every element)
 let filterNA = 0;
 function filterNoAnchor(){
-  const st = document.documentElement.style, n = ++filterNA;
-  st.overflowAnchor = 'none';
-  requestAnimationFrame(() => requestAnimationFrame(() => { if (n === filterNA) st.overflowAnchor = ''; }));
+  const st = document.documentElement.style, bs = document.body.style, n = ++filterNA;
+  st.overflowAnchor = bs.overflowAnchor = 'none';
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (n === filterNA) st.overflowAnchor = bs.overflowAnchor = ''; }));
 }
 function filterUnhold(){
   if (!filterHeld) return;
