@@ -625,10 +625,19 @@ function segObs(){
         const g = m.target.closest(SEG_GROUPS);
         if (g) seen.set(g, seen.get(g) || (m.target === g && m.attributeName === 'hidden'));
       }
-      for (const [g, snap] of seen){
+      const go = () => { for (const [g, snap] of seen){
         if (g._segDefer){ if (snap) g._segDefer.snap = true; continue; }
         segPlace(g, snap);
-      }
+      } };
+      // (changes a view transition's redraw made (its old picture taken, segFrozen), told
+      // just after its update ends, where inVT no longer sends them to segLate: placed in
+      // the next frame, the transition's first moving one in Chromium, as segLate places a
+      // group drawn anew, the chosen option showing its own fill until then. Placed here,
+      // their first read worked out the style of the whole new view again, which the
+      // update's last writes (mxName's, <html>'s data-view-tx-new) had just put out of date,
+      // ahead of the transition's own pass: about 110ms in Safari timelines, 124 elements
+      // in Chromium's)
+      if (segFrozen) requestAnimationFrame(go); else go();
     }),
     drawn: [],
   });
