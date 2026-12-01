@@ -2605,6 +2605,11 @@ button.bd-cxkey:hover{border-color:var(--ink);background:var(--cx-plate-hover,va
   .bd-scale .bd-rail::before{content:"";position:absolute;left:0;right:0;top:3px;height:var(--mmh);box-sizing:border-box;background:var(--card);border:1px solid var(--line);border-radius:var(--r-tag)}
   .bd-scale .bd-rail::after{content:"";position:absolute;left:0;bottom:0;height:2px;width:calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--bd-f));border-radius:var(--r-line);background:var(--accent)}
   .bd-scale .bd-rail{background:linear-gradient(var(--field-line),var(--field-line)) 0 calc(100% - .5px) / 100% 1px no-repeat}
+  /* (the native thumb one cell wide, the strip's width over the slots: then the slots are
+     equal cells across the whole strip and every slot's centre, the first and last too, is
+     where the browser puts the thumb for it; a fixed thumb left the end cells cut to part
+     width and the frame half off them) */
+  .bd-scale{container-type:inline-size;--thumb:calc(100cqw / var(--bd-n,1))}
   .bd-mm{display:block;position:absolute;z-index:0;left:calc(var(--thumb) / 2);right:calc(var(--thumb) / 2);top:9px;height:calc(var(--mmh) - 8px);pointer-events:none}
   .bd-scale .bd-range{position:relative;z-index:1;height:calc(var(--mmh) + 9px)}
   .bd-scale .bd-range::-webkit-slider-runnable-track{height:100%;background:none}

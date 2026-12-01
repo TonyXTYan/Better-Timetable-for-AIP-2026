@@ -341,6 +341,8 @@ function bdPlace(box, idx, keepAll){
   }
 }
 function bdLayoutScale(){
+  // (first: the thumb's width, and so the labels' inset, follows the number of slots)
+  bdEl('bdScale').style.setProperty('--bd-n', Math.max(1, bd.slots.length));
   const firsts = bd.slots.map((sl, i) => i).filter(i => i === 0 || bd.slots[i].di !== bd.slots[i - 1].di);
   bdEl('bdTicks').innerHTML = bd.slots.map((sl, i) =>
     `<span class="bd-tick${firsts.includes(i) ? ' day' : ''}" style="left:${(bdFrac(i) * 100).toFixed(3)}%"></span>`).join('');
