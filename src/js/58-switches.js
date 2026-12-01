@@ -246,12 +246,8 @@ function layLand(a, kind = 'lay'){
   const stick = layStick(el);
   // (in sight, and in the upper part of it: where reading goes on; but straight back,
   // exactly where it was)
-  const place = () => {
-    window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + window.scrollY - a.y), behavior: 'instant' });
-    if (exact) return;
-    const top = stickyWrap.getBoundingClientRect().bottom + stick + 12, low = Math.max(top, innerHeight * .45), y = el.getBoundingClientRect().top;
-    if (y < top || y > low) window.scrollBy({ top: y - (y < top ? top : low), behavior: 'instant' });
-  };
+  const go = t => { window.scrollTo({ top: t, behavior: 'instant' }); return window.scrollY; };
+  const place = () => layPlace(el.getBoundingClientRect().top + window.scrollY, a, { go, bar: () => stickyWrap.getBoundingClientRect().bottom, stick, vh: innerHeight, exact });
   place();
   // A list: the blocks around it filled now, and those just above it (which the browser
   // draws next, until then at their estimated heights) measured, so it stays where it
@@ -269,6 +265,15 @@ function layLand(a, kind = 'lay'){
   const ids = layIds(el), key = ids.tid ? 't-' + ids.tid : 's-' + ids.sid, r = el.getBoundingClientRect();
   layBack = { key, el, top: r.top, left: r.left, y: a.from, layout: state.layout, scope: state.scope, kind, ret: key !== a.keys[0] ? a.keys[0] : null };
   return el;
+}
+// Where the page scrolls to land an item whose top is docTop in the page (layLand's rule,
+// apart from the page, so a predicted view (36-predict.js) lands by it too): o.go(t) scrolls
+// to t and gives the scroll it got (the page clamps it), o.bar() the toolbar's bottom there.
+function layPlace(docTop, a, o){
+  const at = o.go(Math.max(0, docTop - a.y));
+  if (o.exact) return at;
+  const top = o.bar() + o.stick + 12, low = Math.max(top, o.vh * .45), y = docTop - at;
+  return y < top || y > low ? o.go(at + y - (y < top ? top : low)) : at;
 }
 // (its own block too: one not drawn yet is only as tall as its estimate, and if that falls
 // short of the item, the block ends above the screen and is never drawn, the item in it

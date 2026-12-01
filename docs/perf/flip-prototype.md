@@ -1101,6 +1101,50 @@ All week, Vertical:
 - Result: every switch in endjump ends within 0.5px (worst 0.31px desktop, 0.43px phone), both
   ways. cardjit: 0 reversals. chaos: no errors or invariant failures. xbrowser Chromium: all pass.
 
+## 16. Predicted views (the plan approved as "Decision 22"), stage 1: the predictor
+
+Behind `?d22=1` only; nothing reads its predictions yet (stages 2 and 3 will). `src/js/36-predict.js`.
+
+- **What it predicts.** At idle, for the switches you could press next (List <-> Calendar; in a
+  calendar day also Horizontal <-> Vertical and Sessions <-> Talks), every item's box in the view the
+  press would show, in the view's own terms: #agenda's box, or for an item in a sideways or upright
+  scroller, that scroller's content. One prediction then serves whichever item the press keeps your
+  place by. `d22Land` turns one into the scroll the press lands at, by the same rule as the page
+  (`layPlace`, pulled out of `layLand`, which now calls it; flag-off behaviour unchanged).
+- **Where the view comes from.** The calendar's cached fragment (`calCache`), cloned; else the
+  calendar's markup from its own string builders (`viewHtmlFor`: the state for the call only, then
+  put back). A day list only from its cache (`listDayCache`, unchanged and fully filled). Not
+  predicted yet: All week's list, My agenda's list (its own container), day tabs, Full program <->
+  My agenda.
+- **The probe.** The copy goes into a `div.d22-probe` appended to `<body>`: fixed, `visibility:
+  hidden`, `contain: strict`, `inert`, `aria-hidden`, no pointer events, its ids, names, `for`,
+  aria id references, autofocus and tab stops stripped. It is read and removed in the same task, so
+  it is never painted: find in page and assistive technology never see it, and no page query runs
+  while it is in except the fit the view's own drawing does on it (`hzDraw`, `weekFit`, on the copy).
+  What that fit writes elsewhere is put back (`HZ.left`, `HZ.zoom`; `paintNow` and `segAdopt` are
+  stubbed for the call). A list is drawn whole only about the item you are at (1.5 screens each
+  way); the prediction holds while that item stays the one you are at.
+- **Invalidation.** A prediction is used only when its key matches the page: the view's state
+  (scope, day, orientation, level, search, streams, grouping, My agenda's options), `viewGen` (stars,
+  data), the window (width, height, rem, device pixel ratio), font and text size, the now minute on a
+  congress day, Horizontal's zoom and folded lanes, Expand all, and the toolbar's height (a
+  border-box ResizeObserver: the toolbar's 50px move after a star's toast drops the predictions at
+  once). Fonts loading and a details element toggling drop them all.
+- **When it runs.** In idle callbacks (a 50ms timer where there are none), after a second with no
+  input, never with a pointer down, a change running, reduced motion, or the page hidden; one probe
+  per slice; on a phone one prediction, at most one probe every 2s. A view that cannot be predicted
+  is not tried again until its key changes.
+- **tests/d22.js** (Chromium, 1280x800): predicted against real boxes after normal clicks (List ->
+  Calendar from markup, Calendar -> List from the cache, Horizontal <-> Vertical, Sessions <-> Talks):
+  100% within 2px, worst 0.9px; the landing scroll exact (Calendar -> List). The invalidation matrix
+  (star, search, toolbar height, text size, width, height, now minute, viewGen). Leaks: no ids,
+  names, label targets or tab stops in a probe; hidden, inert, aria-hidden; gone before the task
+  ends (checked in a microtask and a timer); no duplicate ids; state and HZ memory unchanged.
+- **Cost.** One probe is one view's style and layout, and the fit: median 35-45ms, p95 100-140ms at
+  1x (Horizontal with Talks the most, from its text fit). That is about the redraw itself, moved to
+  idle time, but as one task: well over the plan's 16ms. Stage 2 will gate on it (the plan's p95 rule)
+  and the probe may need splitting (build in one slice, fit and read in the next).
+
 ## Decisions
 
 Each entry gives what was decided, why, the numbers, and how to reverse it.
@@ -1199,3 +1243,15 @@ Each entry gives what was decided, why, the numbers, and how to reverse it.
 26. **Blocks are held at their real heights, not the estimated ones.** They are drawn whole before
     being held. The browser's anchoring keeps the place through that, and endjump guards the result
     in CI.
+27. **Predictions are boxes in the view's own terms, never a DOM to show** (stage 1 of the
+    approved plan). The probe is in the page for one task and is never painted.
+    - Why: no duplicate ids, nothing for find in page, assistive technology or the page's queries;
+      a prediction can only steer motion, and a wrong one costs a retarget, not a wrong page.
+    - Reverse: `?d22=1` off (the default) loads nothing of it.
+28. **layPlace is the one landing rule** for the page and the predictor (`layLand` calls it with
+    the live page; `d22Land` with a predicted one).
+29. **xbrowser scrolls to a case's place only after the list's lazy fill and a second of quiet.**
+    The p390 layout-week failure on macOS WebKit (the same item 27px apart, its sign alternating
+    between runs, flag on and off alike) was the harness: the place at the first press depended on
+    whether the fill's heights came in above it before or after the harness scrolled, and WebKit
+    kept the scroll, not what was under it. The page lands the same either way once it is at rest.

@@ -117,8 +117,6 @@ async function run(b, name, dev, c, engine){
   p.on('console', m => { if (m.type() === 'error' && !KNOWN.test(m.text())) errs.push('console: ' + m.text()); });
   await p.goto(`${pageUrl()}?now=${NOW}&engine=${engine}&txprof=1&txmo=0${c.hash ? '#' + c.hash : ''}`);
   await p.waitForTimeout(1500);
-  if (c.at) await p.evaluate(at => window.scrollTo({ top: programTop() + at, behavior: 'instant' }), c.at);
-  await p.waitForTimeout(600);
   // (the page at rest before the first press: a list (All week's above all) fills its time
   // blocks lazily after load, and then measures their heights in idle time; on a runner that
   // stalls (macOS WebKit, 1s and more) the first press could land before or after that, and
@@ -126,6 +124,14 @@ async function run(b, name, dev, c, engine){
   // the fill's end, then a second of quiet)
   await p.waitForFunction(() => !document.querySelector('#agenda .block, #agenda .day-section') || state.layout !== 'list' || window.__xbLazy, null, { timeout: 30000, polling: 100 }).catch(() => {});
   await p.waitForFunction(() => !window.__xbLazy || performance.now() - window.__xbLazy > 1000, null, { timeout: 30000, polling: 100 }).catch(() => {});
+  // (and only then scrolled to the case's place: scrolled before, the place read at the first
+  // press depended on whether the fill's heights came in above it before or after the
+  // scroll, and WebKit, with no scroll anchoring, kept the scroll, not what was under it: the
+  // phone's All week list, macOS, 27px either way between runs, flag on or off alike)
+  if (c.at){
+    await p.evaluate(at => window.scrollTo({ top: programTop() + at, behavior: 'instant' }), c.at);
+    await p.waitForTimeout(600);
+  }
   const steps = [];
   // (each press out of the page's undo window for the one before it: List <-> Calendar
   // pressed back within 1000ms x motionK (2 at Normal) undoes it, from where it began

@@ -2,6 +2,7 @@
 // node tools/perf/chaos.js [--engine flip|vt] [--vx morph|fade|instant] [--dev d1280|p390] [--cpu 1|4]
 //   [--steps 150] [--seed 1] [--browser chromium|firefox|webkit] [--out dir] [--strict 1] [--frames 1]
 //   [--stars 30] [--thr fps=45,p95=34,...] [--repo dir] [--headed 1] [--channel chromium|chrome]
+//   [--d22 1]    the page with the Decision 22 predictor on (?d22=1): its probes run at idle between presses
 //   [--holds 1]  Decision 22: about a third of the presses on a control are, instead of the plain press, one of
 //     hold-then-drag-off-the-button-and-release (desktop), a CDP touch start then touchcancel (Chromium),
 //     Escape pressed in the middle of a hold (desktop), Space held on a focused control, a short hold of
@@ -27,6 +28,7 @@ const W = path.resolve(arg('repo', path.resolve(__dirname, '..', '..')));
 const pw = require(W + '/tests/lib/pw');
 const ENGINE = arg('engine', 'flip'), VX = arg('vx', 'morph'), DEV = arg('dev', 'd1280'), CPU = +arg('cpu', 1);
 const STEPS = +arg('steps', 150), SEED = +arg('seed', 1), BROWSER = arg('browser', 'chromium'), STRICT = +arg('strict', 0) ? 1 : 0;
+const D22 = +arg('d22', 0) ? 1 : 0;   // --d22 1: the page with the predictor on (?d22=1)
 const FRAMES = +arg('frames', 0), STARS = +arg('stars', 30), HOLDS = +arg('holds', 0) ? 1 : 0;
 const OUT = path.resolve(arg('out', path.join(__dirname, 'out', 'chaos')));
 const phone = DEV.startsWith('p');
@@ -349,7 +351,7 @@ function cardStats(frs){
   p.on('pageerror', e => err('pageerror', e.message + ' @ ' + String(e.stack || '').split('\n').slice(1, 3).map(x => x.trim()).join(' <- ')));
   p.on('console', m => { if (m.type() === 'error' && !KNOWN.test(m.text())) err('console', m.text()); });
   p.on('crash', () => err('crash', 'page crashed'));
-  await p.goto(`${BASE}/index.html?now=${NOW}&engine=${ENGINE}#day=${DAY}`);
+  await p.goto(`${BASE}/index.html?now=${NOW}&engine=${ENGINE}${D22 ? '&d22=1' : ''}#day=${DAY}`);
   await p.waitForTimeout(1500);
   await p.evaluate(() => window.scrollTo({ top: programTop() + 300, behavior: 'instant' }));
   await p.waitForTimeout(500);
