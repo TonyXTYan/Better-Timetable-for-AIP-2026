@@ -407,7 +407,10 @@ function paintNow(){
     }
   }
   // Full program day views: sessions and talks on now, and the next start.
-  const dayItems = [...document.querySelectorAll('#agenda .hz-bar, #agenda .vt-card')];
+  // (none while the list is in: its blocks hold no calendar items, and each of these
+  // searches walked the whole list for nothing, 2-4ms of a switch into the All week list)
+  const ag = document.getElementById('agenda'), listIn = !!(ag._list && ag.firstElementChild === ag._list.first);
+  const dayItems = listIn ? [] : [...document.querySelectorAll('#agenda .hz-bar, #agenda .vt-card')];
   let nextMin = Infinity;
   for (const x of dayItems){
     const today = x.dataset.date === n.date, st = +x.dataset.start, en = +x.dataset.end;
@@ -416,14 +419,16 @@ function paintNow(){
     if (today && st > n.min) nextMin = Math.min(nextMin, st);
   }
   for (const x of dayItems) x.classList.toggle('is-next', x.dataset.date === n.date && +x.dataset.start === nextMin);
-  document.querySelectorAll('#agenda .hz-talk, #agenda .hz-mark, #agenda .vt-tk').forEach(x =>
-    x.classList.toggle('is-now', x.dataset.date === n.date && toMin(x.dataset.s) <= n.min && n.min < toMin(x.dataset.e)));
-  document.querySelectorAll('#agenda .hz-day').forEach(hzPaintNow);
-  weekPaintNow();
+  if (!listIn){
+    document.querySelectorAll('#agenda .hz-talk, #agenda .hz-mark, #agenda .vt-tk').forEach(x =>
+      x.classList.toggle('is-now', x.dataset.date === n.date && toMin(x.dataset.s) <= n.min && n.min < toMin(x.dataset.e)));
+    document.querySelectorAll('#agenda .hz-day').forEach(hzPaintNow);
+    weekPaintNow();
+  }
   // Vertical view: a now line at the exact time, between the rows around it. Every grid is
   // read before any is written (a line or pill shown for the first time is measured once
   // shown); the line moves by translate (--y), which its transition runs off the main thread.
-  const vts = [...document.querySelectorAll('#agenda .vt-grid')].map(g => {
+  const vts = (listIn ? [] : [...document.querySelectorAll('#agenda .vt-grid')]).map(g => {
     const line = g.querySelector('.vt-nowl'), end = g.querySelector('.vt-t.end'), dot = g.querySelector('.vt-nowd');
     const marks = [...g.querySelectorAll('.vt-line.f'), end].map(e => [+e.dataset.m, e.offsetTop]);
     let y = null;
