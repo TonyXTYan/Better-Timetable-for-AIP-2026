@@ -623,7 +623,7 @@ html[data-view-tx="zoom"]::view-transition-old(root){animation:var(--dur-s) var(
 html[data-view-tx="zoomout"]::view-transition-old(root){animation:var(--dur-s) var(--ease) both week-tx-zoomout-old}
 html[data-view-tx-quick]::view-transition-old(root){animation-duration:calc(var(--dur-s) / 3)}
 /* List <-> Calendar ('lay'): the old page goes quickly and the new one comes up from a
-   little smaller, about the item you were at (layOrigin, set by layAnchor), while
+   little smaller, about the item you were at (layOrigin: read by layAnchor, set as the transition starts), while
    that item and the sessions beside it in its time slot move from their cards to their
    bars or blocks (or back), in Fast's 300ms, times the speed setting */
 html[data-view-tx="lay"]::view-transition-old(root){animation:calc(var(--dur-s) / 2) var(--ease) both week-tx-out}

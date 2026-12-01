@@ -125,6 +125,10 @@ function txStart(kind, fn, from, opts){
   delete root.dataset.viewTxBand;
   delete root.dataset.viewTxDisp;
   root.dataset.viewTx = kind;
+  // (List <-> Calendar: the point its new page comes in about, read with the place
+  // (layAnchor, in opts.pre), written now that a view transition will use it, for the same
+  // style pass as data-view-tx's)
+  if (opts.origin) layOrigin(opts.origin);
   // (All week -> a day: the day grows out of its row or column, measured in the week now;
   // a day -> All week: it shrinks into the one the new week shows)
   const to = R ? txpAt('old0', R) : 0;
