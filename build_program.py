@@ -18,14 +18,14 @@ import datetime
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from normalize import affiliation_table, normalize_payload  # noqa: E402
 
-RETRIEVED = "29 November 2026"
+RETRIEVED = "1 December 2026"
 
 # The footer's acknowledgement of the tool that built the page: an estimate of the tokens its
 # sessions used in all, set by hand. (The latest session's own records gave about 2.95 billion
 # tokens processed, nearly all of it cached context read again at each step, and about 12 million
 # written; it made about 73% of the commits (213 of 290), so the whole comes to about 4 billion.)
-TOKENS_TOTAL = "about 4 billion"
-TOKENS_ASOF = "29 November 2026"
+TOKENS_TOTAL = "about 5 billion"
+TOKENS_ASOF = "1 December 2026"
 
 # Talks Indico re-created under a new id (same contribution, new timetable entry). The page
 # maps the old id to the new one wherever saved ids come back in (stars on the device,
@@ -33,6 +33,9 @@ TOKENS_ASOF = "29 November 2026"
 ID_ALIASES = {
     'c190543': 'c193722',  # Transcranial ultrasound (contribution 164898): Fri 09:45 -> Thu 18:00, 24 Nov
     'c188557': 'c193970',  # Newton lost. Aristotle never left.: Thu 18:00 -> Thu 15:15, 29 Nov
+    'c187567': 'c194414',  # Every layer counts (shallow quantum circuits): Tue 17:30 -> Mon 17:00, 1 Dec
+    'c187967': 'c194404',  # EBIC study of RIE pn junctions in HgCdTe: Wed 17:15 -> Thu 17:30, 1 Dec
+    'c188577': 'c194403',  # MBE HgCdTe on novel buffer layers: Thu 17:30 -> Wed 17:15, 1 Dec
 }
 
 # ---------------------------------------------------------------- classify

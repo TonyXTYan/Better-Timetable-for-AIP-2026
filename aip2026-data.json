@@ -1,5 +1,5 @@
 {
- "retrieved": "29 November 2026",
+ "retrieved": "1 December 2026",
  "cats": {
   "plenary": "Plenary & Welcome",
   "events": "Congress events",
@@ -342,36 +342,6 @@
        ],
        "d": "Panel discussion and interactive session where participants will be introduced to new tools to implement, validate and estimate resources of fault tolerant quantum computing algorithms. Participants will be worked through case studies that work through the scientific challenges and opportunities of large-scale applications development, and the emerging tools for addressing these. They will focus on the challenge of accurate Quantum Resource Estimation through the lens of optimising the resources for compilation of the Fermi-Hubbard ground state energy estimation problem.",
        "u": "https://indico.global/event/16926/contributions/173519/"
-      }
-     ]
-    },
-    {
-     "id": "s192990",
-     "title": "AIP Focus Session: Medical Physics",
-     "cat": "focus",
-     "grp": "Focus",
-     "start": "11:30",
-     "end": "13:00",
-     "room": "Belinda Hutchinson Building",
-     "desc": "",
-     "conv": [
-      "Jack Humphreys"
-     ],
-     "url": "https://indico.global/event/16926/sessions/24912/",
-     "talks": [
-      {
-       "id": "c192991",
-       "t": "Recent developments in the Geant4 Monte Carlo Simulation Toolkit for medical physics applications",
-       "s": "11:30",
-       "e": "11:45",
-       "sp": [
-        {
-         "n": "Susanna Guatelli",
-         "a": ""
-        }
-       ],
-       "d": "Geant4 is a widely used open-source Monte Carlo toolkit for the simulation of particle interactions with matter, with extensive applications in medical physics, including radiotherapy, nuclear medicine, medical imaging and radiation protection. In this context, developments within the Geant4 Collaboration are aimed to extend functionality and improve the accuracy of physics models for medical physics, to respond to the needs of the scientific community.\n\nThis presentation reports recent advances in Geant4 physics modelling for medical physics applications.\n\nIn electromagnetic physics, updated data libraries (including ICRU90 and EPICS2017) improve the description of charged particle transport and photon interactions. In hadrontherapy applications, improvements in ion electromagnetic interaction modelling via the implementation of the Lindhard-Sorensen ion model, are demonstrated through comparisons with experimental data. The recently introduced Light Ion Quantum Molecular Dynamics (LiQMD) model shows consistently better agreement with experimental measurements when compared to other Geant4 nuclear fragmentation models.\n\nAdvances in low energy neutron transport include improved treatment of thermal scattering and updated data libraries, improving the reliability of simulations relevant to radiation protection and detector design. Ongoing developments target nuclear cross-section modelling for isotope production, with the implementation of IAEA-evaluated datasets in the Geant4 HP data libraries.\n\nAt the microscopic scale, Geant4-DNA has been extended to support multi-scale simulations, from physical interactions to chemical processes and biological damage. Recent developments combine Geant4 condensed history approach physics with track-structure models below ~300 MeV/u, important for hadron therapy applications. Work in progress includes the improvement of the chemical stage modelling for high dose rates and longer time scales.\n\nThese developments are supported by an extensive validation program performed by the Geant4 Medical Simulation Benchmarking Group.\n\nOverall, the results demonstrate that recent Geant4 developments provide improved accuracy for medical physics applications. Future work will further expand physics capabilities to meet emerging clinical and research requirements.",
-       "u": "https://indico.global/event/16926/contributions/165925/"
       }
      ]
     },
@@ -829,6 +799,78 @@
        ],
        "d": "Optical skyrmions are topological structures that have attracted significant interest due to their robustness and versatility across a wide range of optical platforms. In quantum optics, they have emerged as a promising resource for robust quantum information encoding. However, existing methods for generating optical skyrmions typically rely on bulky optical systems and are generally limited to producing states characterised by a single topological invariant. Here, we demonstrate the generation of non-local quantum topologies using a compact platform based on a single J-plate metasurface, leveraging recent advances in spin–orbit coupling metasurface engineering. By engineering the metasurface design, we generate six hybrid quantum states spanning six distinct topological classes. We further extend the functionality of the metasurface by interfacing it with high-dimensional orbital angular momentum (OAM) entanglement. This enables the creation of multidimensional quantum states containing multiple coexisting topological structures embedded within a single quantum state and revealed only through measurement of the entangled subsystem. Experimentally, we validate this concept by measuring three distinct topological states arising from a single metasurface-generated entangled state. These measurements demonstrate that different non-local topological structures can be selectively accessed through projective measurements, consistent with prior work on robustness and measurement-dependent topological observables in structured photonic systems. This provides a compact and scalable route to topology-enabled quantum state engineering. Our results establish Metasurfaces as versatile generators of non-local quantum topologies and highlight their potential for integration into miniaturised photonic platforms for high-dimensional quantum communication, quantum information processing, and topological quantum photonics.",
        "u": "https://indico.global/event/16926/contributions/165847/"
+      }
+     ]
+    },
+    {
+     "id": "s192990",
+     "title": "AIP Focus Session: Medical Physics",
+     "cat": "focus",
+     "grp": "Focus",
+     "start": "11:30",
+     "end": "13:15",
+     "room": "Belinda Hutchinson Building",
+     "desc": "",
+     "conv": [
+      "Jack Humphreys"
+     ],
+     "url": "https://indico.global/event/16926/sessions/24912/",
+     "talks": [
+      {
+       "id": "c194412",
+       "t": "Pushing low-field MRI past its limits: AI reconstruction and hyperpolarized pyruvate",
+       "s": "12:00",
+       "e": "12:30",
+       "sp": [
+        {
+         "n": "Dr David Waddington",
+         "a": "The University of Sydney"
+        }
+       ],
+       "d": "Low-field MRI is portable, affordable and flexible to site, but its low signal-to-noise ratio limits image quality, speed and contrast. I will present my work on two complementary routes past these limits.\n\nFirst, hyperpolarization, which decouples spin polarization from field strength. Using SLIC SABRE, which transfers spin order from parahydrogen to ¹³C, we hyperpolarized [1-¹³C]pyruvate in situ at 6.5 mT, achieving roughly 10⁶-fold signal enhancement within 10 s without field cycling or sample shuttling. This enabled ¹³C imaging and spectra that resolve pyruvate isotopomers.\n\nSecond, AI reconstruction, where we have developed data-consistency-based approaches that enhance images while minimising hallucinations. Using raw data acquired at 6.5 mT and 3 T, we benchmarked compressed sensing against CNN and transformer reconstructions, including on prospectively undersampled scans. I will highlight where deep learning helps at low field, and the \"hidden noise\" problem that can make reconstructions look deceptively clean.\n\nTogether, these results will advance the clinical applications of low-field MRI.",
+       "u": "https://indico.global/event/16926/contributions/175749/"
+      },
+      {
+       "id": "c192991",
+       "t": "Recent developments in the Geant4 Monte Carlo Simulation Toolkit for medical physics applications",
+       "s": "12:30",
+       "e": "12:45",
+       "sp": [
+        {
+         "n": "David Bolst",
+         "a": "University of Wollongong"
+        }
+       ],
+       "d": "Geant4 is a widely used open-source Monte Carlo toolkit for the simulation of particle interactions with matter, with extensive applications in medical physics, including radiotherapy, nuclear medicine, medical imaging and radiation protection. In this context, developments within the Geant4 Collaboration are aimed to extend functionality and improve the accuracy of physics models for medical physics, to respond to the needs of the scientific community.\n\nThis presentation reports recent advances in Geant4 physics modelling for medical physics applications.\n\nIn electromagnetic physics, updated data libraries (including ICRU90 and EPICS2017) improve the description of charged particle transport and photon interactions. In hadrontherapy applications, improvements in ion electromagnetic interaction modelling via the implementation of the Lindhard-Sorensen ion model, are demonstrated through comparisons with experimental data. The recently introduced Light Ion Quantum Molecular Dynamics (LiQMD) model shows consistently better agreement with experimental measurements when compared to other Geant4 nuclear fragmentation models.\n\nAdvances in low energy neutron transport include improved treatment of thermal scattering and updated data libraries, improving the reliability of simulations relevant to radiation protection and detector design. Ongoing developments target nuclear cross-section modelling for isotope production, with the implementation of IAEA-evaluated datasets in the Geant4 HP data libraries.\n\nAt the microscopic scale, Geant4-DNA has been extended to support multi-scale simulations, from physical interactions to chemical processes and biological damage. Recent developments combine Geant4 condensed history approach physics with track-structure models below ~300 MeV/u, important for hadron therapy applications. Work in progress includes the improvement of the chemical stage modelling for high dose rates and longer time scales.\n\nThese developments are supported by an extensive validation program performed by the Geant4 Medical Simulation Benchmarking Group.\n\nOverall, the results demonstrate that recent Geant4 developments provide improved accuracy for medical physics applications. Future work will further expand physics capabilities to meet emerging clinical and research requirements.",
+       "u": "https://indico.global/event/16926/contributions/165925/"
+      },
+      {
+       "id": "c194417",
+       "t": "Depth matters: ion recombination variations and EPOM assumptions in high energy photon beam dosimetry",
+       "s": "12:45",
+       "e": "13:00",
+       "sp": [
+        {
+         "n": "Leyla. Moghaddasi",
+         "a": ""
+        }
+       ],
+       "d": "Aim: To quantify how depth-dependent ion recombination and the effective point of measurement (EPOM) affect photon depth dosimetry, particularly in flattening filter-free (FFF) beams.\n\nMethod: Ion recombination correction factors (𝑘𝑠) were characterised as a function of depth and field size for three ionisation chambers (Roos, SNC125, CC13) using the two-voltage method under reference conditions (SSD 100 cm and 10 cm field size) and for additional MLC-defined 5 cm and 2 cm square field sizes, on a point-by-point basis across multiple beam energies. Empirical EPOMs were derived by aligning percentage depth ionisation (PDI) curves to a reference plane-parallel chamber. The dosimetric consequences of using generic 𝑘𝑠and EPOM assumptions were assessed, and scan-derived 𝑘𝑠values were validated against point dose measurements.\n\nResults: A marked depth dependence in 𝑘𝑠was observed for all chambers, most notably in FFF beams. The CC13 exhibited the greatest depth-related variation, resulting in recombination-related PDD deviations of up to 1.3% at extended depths. Empirically determined EPOMs were consistently smaller than the conventional 0.6×𝑟𝑐𝑦𝑙 shift, with normalised values of 0.42 and 0.38 for SNC125 and CC13, respectively. Using the conventional shift would introduce a residual dose deviation of approximately − 0.5%. The combined influence of uncorrected ion recombination and the generic EPOM produced a PDD bias of 0.8% at 10 cm depth for the 10 FFF beam, which is relevant both for reference dosimetry and for depth-sensitive treatment sites.\n\nConclusion: This study demonstrates that empirical, chamber-specific EPOM and 𝑘𝑠correction factors improve dosimetric accuracy and PDD measurements, and consequently, reference dosimetry and TPS beam modelling. With the increasing adoption of FFF beams, reliance on generic assumptions for 𝑘𝑠and EPOM introduces clinically relevant systematic deviations. Characterising both during commissioning strengthens the measurements used to determine reference output and validate treatment planning system beam models.",
+       "u": "https://indico.global/event/16926/contributions/175755/"
+      },
+      {
+       "id": "c194411",
+       "t": "Benchmarking the ANSTO Australian Synchrotron’s Very-High-Energy Electron Linac for Ultra-High Dose-Rate, In Vivo FLASH Radiotherapy Research",
+       "s": "13:00",
+       "e": "13:15",
+       "sp": [
+        {
+         "n": "Dr James Cayley",
+         "a": "University of Wollongong"
+        }
+       ],
+       "d": "Ultra-high dose-rate, very high-energy electrons (VHEE, electrons with energy greater than 50 MeV) are of increasing interest to the field of radiotherapy, due to their ability to penetrate deeply into tissue and reach tumours that are out of reach to clinical electrons of lower energies. Linacs capable of reaching these energies are also capable of exceedingly high dose-rates, many orders of magnitude above that of the threshold for FLASH radiotherapy (40 Gy/s), an emerging modality praised for its normal tissue sparing qualities.\nWhile ongoing efforts are being made globally to quantify the exact parameters that deliver a FLASH effect, clearly, dosimetry for ultra-high dose-rate environments is required. The Australian Synchrotron’s emerging Pulsed Energetic Electrons for Research (PEER) beamline delivers 100 MeV electrons and has been used to investigate the dose-rate (DR) and dose-per-pulse (DPP) independence of the MOSkin detector, a promising candidate for FLASH dosimetry. Previously, DR independence was established and, more recently, DPP independence was investigated. With up to 28 Gy DPP delivered in 200 ns, corresponding to DRs as high as 1.65×10⁸ Gy/s, the MOSkin was shown to remain linear in its response and is currently the only suitable candidate for on-patient quality assurance dosimetry during FLASH radiotherapy.\nWith suitable dosimetry established, in-vitro biological investigations have been conducted to investigate the survival curves at 100 MeV ultra-high dose-rates and compared to 2 Gy/s, 100 keV synchrotron x-rays.",
+       "u": "https://indico.global/event/16926/contributions/175748/"
       }
      ]
     },
@@ -1479,20 +1521,6 @@
      "url": "https://indico.global/event/16926/sessions/24810/",
      "talks": [
       {
-       "id": "c188147",
-       "t": "Ab Initio Reaction Mechanisms and Low-Temperature Kinetics for the Formation of HCSCN and HCSCCH in Interstellar Sulphur Chemistry",
-       "s": "15:45",
-       "e": "16:00",
-       "sp": [
-        {
-         "n": "Bouthéïna KERKENI",
-         "a": "ESILV, Pôle Paris La Défense. De Vinci Higher Education, Paris France"
-        }
-       ],
-       "d": "Recent astronomical detections of sulphur-bearing carbon-chain molecules, including HCSCN and HCSCCH, in cold interstellar environments have renewed interest in the gas-phase chemistry responsible for their formation. Despite their astrophysical relevance, the underlying reaction mechanisms and product branching remain poorly constrained, limiting the reliability of chemical models of sulphur chemistry in molecular clouds.\n\nIn this work, we present a detailed theoretical investigation of two barrierless radical–molecule reactions involving thioformaldehyde,\n\\mathrm{CN + H_2CS}\nand\n\\mathrm{CCH + H_2CS}, as possible formation routes to HCSCN and HCSCCH, respectively. The potential energy surfaces were explored using high-level electronic structure calculations, with particular attention to the entrance region, the competition between multiple addition channels, and the subsequent evolution of the intermediate complexes toward product formation or alternative dissociation pathways.\n\nFor both systems, several low-energy entrance configurations are identified, leading to distinct reactive wells and competing product channels. These features highlight the importance of accurately describing long-range capture and channel-specific branching at low temperatures. Rate coefficients and product distributions are then evaluated within a master-equation/RRKM framework over temperatures relevant to cold interstellar clouds. The calculations provide mechanistic insight into how structural orientation at capture and internal rearrangement within the energized complexes influence the relative efficiencies of the HCSCN and HCSCCH formation pathways.\n\nThe present results offer new molecular-level constraints for astrochemical networks involving sulphur-bearing species and address the broader issue of predicting branching ratios in barrierless reactions under low-temperature interstellar conditions.",
-       "u": "https://indico.global/event/16926/contributions/164309/"
-      },
-      {
        "id": "c188148",
        "t": "Vibrationally resolved cross sections for proton collisions with hydrogen molecules",
        "s": "16:00",
@@ -1666,6 +1694,20 @@
      "url": "https://indico.global/event/16926/sessions/24908/",
      "talks": [
       {
+       "id": "c194405",
+       "t": "Magneto-Fluorescent Proteins: A Platform for Spin-Based (Quantum) Sensing and Imaging",
+       "s": "15:45",
+       "e": "16:15",
+       "sp": [
+        {
+         "n": "David Broadway",
+         "a": "RMIT University"
+        }
+       ],
+       "d": "Fluorescence proteins are phenomenal tools for tracking and understanding interactions in biological environments, however, their use as sensors is often derived from functionalising other molecules to transduce biosensing into a fluorescence signal. Recently a new emerging class of magneto-fluorescent quantum proteins combines the utility of fluorescent proteins with the power of quantum sensors, opening a new paradigm in biosensing. In this talk, I will discuss the fundamental photo physics of these quantum proteins and how directed evolution has been used to improve the quantum proteins as sensors. Finally, I will discuss a new repetitive transfer to a spin registry control scheme that allows for full quantum coherent measurements in these meta-stable quantum proteins.",
+       "u": "https://indico.global/event/16926/contributions/175742/"
+      },
+      {
        "id": "c191549",
        "t": "Computational modelling of spin kinetics and magnetic field effects in biological molecules",
        "s": "16:15",
@@ -1710,24 +1752,24 @@
      "url": "https://indico.global/event/16926/sessions/24799/",
      "talks": [
       {
-       "id": "c188154",
-       "t": "Long-range dispersion parity violation and Its impact on atomic weak charges",
+       "id": "c188153",
+       "t": "Topological origin of fermion composite condensates and emergent particle states in the Standard Model, General Relativity and Weyl semimetals",
        "s": "15:45",
-       "e": "16:00",
+       "e": "16:15",
        "sp": [
         {
-         "n": "Igor Samsonov",
-         "a": "UNSW"
+         "n": "Prof. Archil Kobakhidze",
+         "a": ""
         }
        ],
-       "d": "Exchange of two neutrinos and other light fermions generates a parity-violating dispersion interaction between electrons and quarks. Although the long-range part of this interaction scales as $G_F/r^5$, its highly singular short-distance behaviour produces a correction of order $G_F^2 M_Z^2\\sim \\alpha G_F$, comparable to standard electroweak radiative corrections. This makes the effect relevant for precision tests of the Standard Model in atomic parity violation and low-energy electron scattering.\n\nWe calculate the effective short-distance parity-violating potential generated by fermion-loop diagrams and express its contribution as a correction to the nuclear weak charge. Including loops of neutrinos, charged leptons, and quarks lighter than the Z boson gives an effective fermion-loop enhancement, leading to a correction of approximately −0.8% to weak charges in medium and heavy atoms. In cesium, this correction is larger than the present experimental uncertainty and shifts the Standard Model prediction into agreement with the measured parity-violating amplitude, removing the existing 2σ discrepancy. The corresponding extracted weak mixing angle becomes\n$$\n\\sin^2θ_W=0.2375(19)\n$$\nat $q^2\\approx 0$, consistent with the Standard Model value.\n\nThe same mechanism gives a larger relative correction, about 3%, to the proton weak charge, relevant for parity-violating electron–proton scattering. We also discuss implications for searches for new physics, including improved limits on an additional $Z'$ boson and a low-energy constraint on the Peskin–Takeuchi oblique parameter, $S=−0.32(53)$. These results show that dispersion parity-violating interactions must be included in future high-precision analyses of atomic parity violation and low-energy electroweak observables.",
-       "u": "https://indico.global/event/16926/contributions/163362/"
+       "d": "I will discuss a generic, intrinsically topological phenomenon that arises in systems supporting transitions between distinct topological states, together with the corresponding fermionic zero modes. In particular, I will argue for the formation of a condensate of composite fermion operators that spontaneously breaks an anomalous symmetry. The phase of the condensate gives rise to a collective, propagating particle state, which is predicted to exist in the electroweak sector of the Standard Model, in the simplest supersymmetric extensions of General Relativity, and in condensed matter systems such as Weyl semimetals.\n\nPartially based on: G. Dvali, A. Kobakhidze and O. Sakhelashvili, Phys. Rev. D 110, no.8, 8 (2024); Phys. Rev. D 111, no.11, 11 (2025) and Phys. Rev. D 112, no.9, 093006 (2025).",
+       "u": "https://indico.global/event/16926/contributions/163359/"
       },
       {
        "id": "c188156",
        "t": "A wave packet time-correlation approach to nuclear collisions: Towards improved fusion modelling",
-       "s": "16:00",
-       "e": "16:15",
+       "s": "16:15",
+       "e": "16:30",
        "sp": [
         {
          "n": "Aditya Singh Tejas",
@@ -1740,8 +1782,8 @@
       {
        "id": "c188157",
        "t": "Exploring non-perturbative fermion-photon interactions through the Schwinger-Dyson approach.",
-       "s": "16:15",
-       "e": "16:30",
+       "s": "16:30",
+       "e": "16:45",
        "sp": [
         {
          "n": "Connor Carrington",
@@ -1752,18 +1794,18 @@
        "u": "https://indico.global/event/16926/contributions/163381/"
       },
       {
-       "id": "c188153",
-       "t": "Topological origin of fermion composite condensates and emergent particle states in the Standard Model, General Relativity and Weyl semimetals",
-       "s": "16:30",
+       "id": "c188154",
+       "t": "Probing gravity-mediated dark matter in large extra dimensions scenario",
+       "s": "16:45",
        "e": "17:00",
        "sp": [
         {
-         "n": "Prof. Archil Kobakhidze",
-         "a": ""
+         "n": "Igor Samsonov",
+         "a": "UNSW"
         }
        ],
-       "d": "I will discuss a generic, intrinsically topological phenomenon that arises in systems supporting transitions between distinct topological states, together with the corresponding fermionic zero modes. In particular, I will argue for the formation of a condensate of composite fermion operators that spontaneously breaks an anomalous symmetry. The phase of the condensate gives rise to a collective, propagating particle state, which is predicted to exist in the electroweak sector of the Standard Model, in the simplest supersymmetric extensions of General Relativity, and in condensed matter systems such as Weyl semimetals.\n\nPartially based on: G. Dvali, A. Kobakhidze and O. Sakhelashvili, Phys. Rev. D 110, no.8, 8 (2024); Phys. Rev. D 111, no.11, 11 (2025) and Phys. Rev. D 112, no.9, 093006 (2025).",
-       "u": "https://indico.global/event/16926/contributions/163359/"
+       "d": "The Arkani-Hamed–Dimopoulos–Dvali (ADD) model enhances gravity at short distances through large compact extra dimensions, potentially making dark matter (DM) accessible to detection even when it interacts with Standard Model particles only gravitationally. We investigate complementary probes of this scenario through indirect searches for DM annihilation and underground searches for nuclear recoils.\n\nFor a symmetric population of complex scalar DM particles, we calculate annihilation through spin-0 Kaluza–Klein (KK) resonances into Higgs-boson pairs and longitudinal electroweak gauge bosons. Averaging over the narrow KK resonances yields an annihilation cross section scaling as $\\langle\\sigma v\\rangle\\propto m_\\chi^n/M_D^{n+2}$, where n is the number of extra dimensions and $M_D$ is the fundamental gravitational scale. For DM well above the electroweak scale and annihilation energies below $M_D$, gamma-ray limits from Fermi-LAT and MAGIC observations of constrain the model’s parameter space.\n\nWe also examine the sensitivity of xenon-based direct-detection experiments, including LZ, to gravitationally mediated DM scattering. The enhanced short-distance potential, $V(r)\\propto-r^{-(1+n)}$, can produce observable nuclear recoils for sufficiently heavy DM. Using LZ limits, we derive lower bounds on $M_D$ reaching a few TeV for a specified short-distance regularization. These bounds provide a probe complementary to collider and indirect searches.",
+       "u": "https://indico.global/event/16926/contributions/163362/"
       },
       {
        "id": "c188155",
@@ -1824,24 +1866,10 @@
        "u": "https://indico.global/event/16926/contributions/165081/"
       },
       {
-       "id": "c188085",
-       "t": "Explicit Instances of Quantum Tanner Codes",
-       "s": "16:30",
-       "e": "16:45",
-       "sp": [
-        {
-         "n": "Rebecca Radebold",
-         "a": "University of Sydney"
-        }
-       ],
-       "d": "Quantum computers have the potential to deliver extraordinary computational power by harnessing unique quantum phenomena such as superposition and entanglement. However, quantum systems are very susceptible to noise, and scalable quantum computers will likely require mechanisms to systematically and reliably detect and correct errors during computations. To tackle this bottleneck, a wide variety of quantum error protocols involving the encoding of quantum information into physical systems have been proposed. While widely studied error correcting codes, such as the surface code, offer excellent protection and a relatively straightforward physical implementation due to nearest-neighbour connectivity, they do not scale with the system size; even as the number of physical qubits on a device is increased, the amount of logical quantum information they encode stays constant. Recently, there has been an increasing amount of research investigating more efficient alternatives for quantum error correction, most notably the class of quantum low-density parity check (qLDPC) codes. Among these, quantum Tanner codes, a family of quantum error-correcting codes based on group structures and products of classical codes, stands out due to its excellent scaling properties, low resource overheads, and efficient decoding. In this work (arxiv:2508.05095), we construct explicit instances of quantum Tanner codes of experimentally relevant sizes and evaluate their error-correcting performance in the presence of hardware-inspired noise. We find that their performance approaches that of leading quantum-error correcting codes on similar scales while, in some cases, incurring a significantly reduced overhead cost in terms of physical resources required per logical qubit. This work represents a step towards the physical implementation of cost-efficient, effective, and scalable quantum error-correcting codes.",
-       "u": "https://indico.global/event/16926/contributions/165092/"
-      },
-      {
        "id": "c188088",
        "t": "Efficient Implementation of Quantum LDPC Codes on Hardware-Realistic Lattice Architectures",
-       "s": "16:45",
-       "e": "17:00",
+       "s": "16:30",
+       "e": "16:45",
        "sp": [
         {
          "n": "Dr Sina Gholizadeh",
@@ -1854,8 +1882,8 @@
       {
        "id": "c188086",
        "t": "A realistic simulation and application of Bivariate Bicycle codes in ion traps",
-       "s": "17:00",
-       "e": "17:15",
+       "s": "16:45",
+       "e": "17:00",
        "sp": [
         {
          "n": "Anthony O'Rourke",
@@ -1864,6 +1892,20 @@
        ],
        "d": "Quantum computers will require quantum error-correcting codes. Bivariate Bicycle (BB) codes, a family of qLDPC codes, provide higher encoding rates than planar alternatives such as the surface code. This comes at the cost of requiring some long-range (beyond nearest-neighbour) qubit connections.\nCurrent simulations of BB codes assume long-range connections are equally as costly as nearest-neighbour connections, not accounting for the penalty paid in qubit transport or lower-fidelity long-range couplers, or they assume best-case component-level fidelities (such as a 99.99% fidelity two-qubit gate in ion traps [2510.17286]) which have not yet been demonstrated in a larger quantum computer (where fidelities might only be 99.5% [2606.06455]). While early studies of error-correcting codes rely on simulations such as these, hardware-specific simulations can be more informative, particularly when considering real-world applications.\nWe present a blueprint and perform realistic simulations for an ion-trap quantum memory designed to distribute 128 logical Bell pairs, ahead of time, for use in a 128-bit quantum authentication token. Our design utilises the long lifetimes of ion traps and is an extension of Quantinuum’s ion-trap quantum computer, Helios. We simulated our design’s performance using the experimental benchmarks of Helios. This included qubit leakage, for which our simulations showed the best mitigation strategy was leakage repumping [1912.13131], and qubit loss, which we mitigated with ‘beacon qubits’ [2604.19481]. For small codes, such as a found [[60, 4, 8]] BB5 code, our simulations correspond to if it had been run on Helios itself with leakage repumping. For larger codes, such as a found [[378, 16, 18]] code that had an equal logical error rate to the [[360, 12, ≤24]] BB code despite encoding 4 more logical qubits, our simulations correspond to our proposed design that can be used to preserve enough logical Bell pairs for a 128-bit authentication token.",
        "u": "https://indico.global/event/16926/contributions/165111/"
+      },
+      {
+       "id": "c194414",
+       "t": "Every layer counts: Depth hierarchy for shallow quantum circuits",
+       "s": "17:00",
+       "e": "17:15",
+       "sp": [
+        {
+         "n": "Xingjian Zhang",
+         "a": "University of Technology Sydney"
+        }
+       ],
+       "d": "Circuit depth is a fundamental computational resource. In quantum computing, it serves as a direct proxy for the computational execution time before noise and decoherence dominate. A central question in (quantum) computation is whether increasing circuit depth strictly unlocks greater computational power. While crucial for designing scalable architectures, proving such a hierarchy unconditioned on unproven assumptions has remained a major open challenge.\n\nIn this work, we present an unconditional depth hierarchy theorem for shallow quantum circuits (circuit class $\\mathsf{QNC}^0$), which is the first of its kind in quantum computation. For any depth $d \\ge 12$, we construct a family of two-round interactive problems that no depth-$(d-1)$ quantum circuit can solve with near-perfect success, regardless of gate set, size, or ancillas. In contrast, we construct simple quantum circuits of depth just slightly larger than d to solve these problems perfectly. Crucially, these problems are inherently quantum: all classical circuits of sublogarithmic depth fail them entirely, yielding a robust hierarchy of unconditional quantum advantage. To achieve this, we introduce a framework combining unitary synthesis and group-theoretic techniques to analyse how depth constrains a circuit’s ability to generate fine-grained nonlocal correlations.\n\nBeyond the complexity-theoretic breakthrough, our findings offer immediate practical utility for experimental physics:\n1. Coherence Benchmarking: Because depth maps to synchronous timesteps, this hierarchy provides a rigorous, classically verifiable benchmark for a device's effective coherence time.\n2. Resource Tracking: The framework links depth certification to the scaling of non-Clifford resources—the core ingredient for universal quantum computation.\n\nWith a calibrated noise robustness analysis, this verification protocol is highly compatible with noisy intermediate-scale quantum (NISQ) and early fault-tolerant devices. We anticipate our work shall provide an explicit, hardware-accessible route towards establishing universal quantum advantages.\n\nManuscript reference: https://arxiv.org/abs/2606.16425",
+       "u": "https://indico.global/event/16926/contributions/165197/"
       }
      ]
     },
@@ -1876,7 +1918,9 @@
      "end": "17:15",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Maja Cassidy"
+     ],
      "url": "https://indico.global/event/16926/sessions/24802/",
      "talks": [
       {
@@ -2655,7 +2699,9 @@
      "end": "12:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Kai Schwennicke"
+     ],
      "url": "https://indico.global/event/16926/sessions/24724/",
      "talks": [
       {
@@ -2773,10 +2819,24 @@
        "u": "https://indico.global/event/16926/contributions/164332/"
       },
       {
-       "id": "c187475",
-       "t": "Advanced Controls for the TorPeDO's Seismic Isolation Chain",
+       "id": "c187477",
+       "t": "A Torsion Pendulum Sensor for Gravitational Fluctuation Measurement",
        "s": "11:45",
        "e": "12:00",
+       "sp": [
+        {
+         "n": "Mr Avanish Kulur Ramamohan",
+         "a": "Australian National University"
+        }
+       ],
+       "d": "Newtonian noise, or gravitational fluctuations from local moving mass, is a low Fourier frequency noise source that will limit next-generation ground-based gravitational-wave detectors. At the Australian National University, we are developing an opto-mechanical torsion pendulum sensor for direct detection of Newtonian noise, consisting of two suspended orthogonal pendulums that rotate differentially in response to local gravity fluctuations [1]. This sensor concept also offers potential applications in earthquake early-warning [2] and, with minor design modifications, may enable searches for certain classes of dark-matter interactions [3].\n\nThe sensor has undergone significant upgrades, including the implementation of a multi-stage seismic isolation suspension and operation within a vacuum environment to reduce environmental impacts. The sensor’s optical readout system has also been improved with active laser frequency noise stabilization [4] and opto-mechanical damping to suppress suspension resonance coupling. We will present the latest status of the upgraded sensor, including latest sensor characterisation and measurement results.\n\n[1] Chua et al, Appl. Phys. Lett. 122, 201102 (2023)\n[2] Chua et al, in preparation (2026)\n[3] Qin et al, in preparation (2026)\n[4] Kulur Ramamohan et al, Opt. Express, 32(22) (2024)",
+       "u": "https://indico.global/event/16926/contributions/164327/"
+      },
+      {
+       "id": "c187475",
+       "t": "Advanced Controls for the TorPeDO's Seismic Isolation Chain",
+       "s": "12:00",
+       "e": "12:15",
        "sp": [
         {
          "n": "Lane Scheel",
@@ -2789,8 +2849,8 @@
       {
        "id": "c187476",
        "t": "Suspension Platform Interferometer Pathfinder at the LIGO Gravitational-wave Observatory",
-       "s": "12:00",
-       "e": "12:15",
+       "s": "12:15",
+       "e": "12:30",
        "sp": [
         {
          "n": "Sheon Chua",
@@ -2799,20 +2859,6 @@
        ],
        "d": "In large optical systems, such as the Laser Interferometric Gravitational-wave Observatory (LIGO) [1], active seismic isolation is used to reduce the optical platform motion. However, inter-platform motion presents a significant noise challenge to the low frequency sensitivity of these instruments. Suspension platform interferometry (SPI) [2] provides a potential solution via the measurement of the relative displacement and tilt between platforms, that then allows for motion stabilization using the platform actuators. Such work is critical towards realizing the sensitivity goals of the future global gravitational wave (GW) detector network.\n\nThe LIGO SPI Pathfinder project has installed a SPI pathfinder system between two seismic platforms of LIGO. This project, a collaboration of hardware deliverables and expertise from the ANU Centre for Gravitational Astrophysics, LIGO Hanford Observatory, Stanford University and Embry-Riddle Aeronautical University, represents one of the final Technical Readiness Level stages for deployment of the generalised SPI technique in future Observing Runs. We will present the LIGO SPI Pathfinder system design, installation and commissioning in LIGO, as well as the latest characterisation results.\n\n[1] E. Capote et al, PRD 111, 062002 (2025)\n[2] S. M. Koehlenbeck et. al, Sci. Rep 13 2388 (2023)",
        "u": "https://indico.global/event/16926/contributions/164328/"
-      },
-      {
-       "id": "c187477",
-       "t": "A Torsion Pendulum Sensor for Gravitational Fluctuation Measurement",
-       "s": "12:15",
-       "e": "12:30",
-       "sp": [
-        {
-         "n": "Mr Avanish Kulur Ramamohan",
-         "a": "Australian National University"
-        }
-       ],
-       "d": "Newtonian noise, or gravitational fluctuations from local moving mass, is a low Fourier frequency noise source that will limit next-generation ground-based gravitational-wave detectors. At the Australian National University, we are developing an opto-mechanical torsion pendulum sensor for direct detection of Newtonian noise, consisting of two suspended orthogonal pendulums that rotate differentially in response to local gravity fluctuations [1]. This sensor concept also offers potential applications in earthquake early-warning [2] and, with minor design modifications, may enable searches for certain classes of dark-matter interactions [3].\n\nThe sensor has undergone significant upgrades, including the implementation of a multi-stage seismic isolation suspension and operation within a vacuum environment to reduce environmental impacts. The sensor’s optical readout system has also been improved with active laser frequency noise stabilization [4] and opto-mechanical damping to suppress suspension resonance coupling. We will present the latest status of the upgraded sensor, including latest sensor characterisation and measurement results.\n\n[1] Chua et al, Appl. Phys. Lett. 122, 201102 (2023)\n[2] Chua et al, in preparation (2026)\n[3] Qin et al, in preparation (2026)\n[4] Kulur Ramamohan et al, Opt. Express, 32(22) (2024)",
-       "u": "https://indico.global/event/16926/contributions/164327/"
       }
      ]
     },
@@ -3142,7 +3188,7 @@
      "room": "Belinda Hutchinson Building",
      "desc": "",
      "conv": [
-      "Charles Musca"
+      "Nima Dehdashtiakhavan"
      ],
      "url": "https://indico.global/event/16926/sessions/24715/",
      "talks": [
@@ -3860,7 +3906,7 @@
       },
       {
        "id": "c188659",
-       "t": "Optical Stochstic Simulator for Demonstration of Unbounded Quantum Memory Advantage",
+       "t": "Optical Stochastic Simulator for Demonstration of Unbounded Quantum Memory Advantage",
        "s": "15:00",
        "e": "15:15",
        "sp": [
@@ -4145,20 +4191,6 @@
        ],
        "d": "Impact ionization plays a central role in avalanche multiplication, electrical breakdown and high-field carrier transport in semiconductor devices. However, accurate prediction of impact-ionization behaviour typically requires computationally intensive first-principles calculations involving wavefunction overlap integrals, dielectric screening and high-dimensional Brillouin-zone integrations. These requirements have largely limited the application of impact-ionization modelling to small numbers of materials and hindered its use in large-scale materials discovery.\n\nWe present a computationally tractable framework for predicting impact-ionization characteristics using only publicly available electronic structure data from the Materials Project database. The framework comprises a hierarchy of physics-based proxies, including kinematic threshold optimisation, phase-space models, phase-space evaluation using reconstructed Brillouin-zone manifolds, and physically motivated scattering proxies incorporating momentum-transfer-dependent matrix elements. Together, these approaches progressively recover key aspects of impact-ionization physics while avoiding explicit wavefunction calculations.\n\nBenchmark calculations on representative semiconductor materials demonstrate how impact-ionization thresholds, accessible phase space and scattering descriptors evolve across the hierarchy of models. The results reveal a clear distinction between the minimum kinematically allowed impact-ionization threshold and the energy at which significant impact-ionization phase space becomes available, highlighting the important role of Brillouin-zone topology in avalanche processes.\n\nBy leveraging pre-computed electronic structure databases, the proposed framework enables scalable screening of semiconductor materials for avalanche photodiodes, radiation detectors and high-field electronic devices. The methodology provides a practical pathway for incorporating impact-ionization descriptors into data-driven semiconductor materials discovery workflows while substantially reducing the computational cost associated with conventional first-principles approaches.",
        "u": "https://indico.global/event/16926/contributions/164194/"
-      },
-      {
-       "id": "c187505",
-       "t": "LIGHT CONTROL OF MAGNETIZATION IN FERROMAGNETIC/PMN-PT MULTIFERROIC HETEROSTRUCTURES",
-       "s": "15:15",
-       "e": "15:30",
-       "sp": [
-        {
-         "n": "Anju Ahlawat",
-         "a": "Sage University, Indore"
-        }
-       ],
-       "d": "The discovery of optically driven magnetization control has revolutionized spintronics, introducing a ground breaking scientific paradigm that harnesses light-induced strain to manipulate magnetic order. This contactless and energy-efficient approach utilizes photostriction light induced strain generated in ferroelectric materials through the combined effects of the bulk photovoltaic response and inverse piezoelectricity. The light-driven ferroelectric manipulation stands out as a promising yet underexplored avenue. Recently, PbTiO₃-based compounds, particularly PMN-PT (Pb(Mg₁/₃Nb₂/₃)O₃–PbTiO₃), have gained attention due to their exceptional piezoelectric and electromechanical properties. PMN-PT exhibits photo-strictive behavior, making it a promising candidate for optically controlled domain engineering. Figure 1 shows photo induced strain in the PMN-PT lattice via X-ray diffraction. In FM/PMN-PT heterostructures, light illumination induces non-thermal strain in PMN-PT, which is mechanically transferred to the adjacent FM magneto strictive layer (e.g., Fe, Ni, or Co), resulting in modulation of magnetic anisotropy, domain configuration, or net magnetization. As research advances, FM/PMN-PT heterostructures are emerging as versatile platforms for optically tunable magnetoelectric devices, with significant potential in low-power spintronics, adaptive logic, and high-speed optomagnetic memory systems",
-       "u": "https://indico.global/event/16926/contributions/166051/"
       }
      ]
     },
@@ -4301,20 +4333,6 @@
        "u": "https://indico.global/event/16926/contributions/165704/"
       },
       {
-       "id": "c190641",
-       "t": "Collective Enhancement of Nuclear Excitation for a Nuclear Quantum Battery",
-       "s": "15:30",
-       "e": "16:30",
-       "sp": [
-        {
-         "n": "Pravin Dahal",
-         "a": "CSIRO"
-        }
-       ],
-       "d": "Quantum batteries offer the prospect of achieving charging advantages beyond those attainable in classical or independently charged systems by exploiting quantum resources for energy storage. In particular, collective charging can enhance the charging power relative to the parallel charging of individual cells, with quantitative bounds and scaling laws established in many-body battery models. However, current implementations of quantum batteries are constrained by the limited energy density and short retention times associated with optical or molecular excitations.\n\nWe propose a nuclear quantum battery based on collective excitation of ⁵⁷Fe nuclei of density n embedded in a planar hard x-ray waveguide. Using a Green's-function waveguide-QED description, we study charging beyond linear response, where saturation and drive back-action reshape the incident pulse. We introduce a self-consistent waveform-engineering protocol that suppresses local radiative leakage in the waveguide, thereby promoting absorption into high-lying collective nuclear-exciton manifolds. We show an enhanced excitation cross section of the nuclear ensemble which yields superlinear charging, with maximum studied energy density scaling approximately like $n \\sqrt{n}$.\n\nOur results provide a route to high-energy-density quantum charging at hard x-ray energies using contemporary x-ray sources and waveguide architectures by identifying nonlinear, collectively enhanced absorption as a key mechanism for nuclear quantum battery operation.",
-       "u": "https://indico.global/event/16926/contributions/165226/"
-      },
-      {
        "id": "c190668",
        "t": "Color Symmetry Breaking in a Nonlinear Integrated Microresonator",
        "s": "15:30",
@@ -4341,20 +4359,6 @@
        ],
        "d": "Identifying students at risk of academic failure early in the semester is critical for timely intervention. Previous work in physics education has shown that institutional variables such as cumulative GPA are critical for early prediction, with in-class variables becoming important only after the first examination [1], and that tuning the model was required to achieve better performance when predicting unbalanced outcomes [2]. While LMS-based early prediction has been demonstrated across multiple disciplines [3], its application to physics education remains largely unexplored. This study compares multiple machine learning models for predicting student pass/fail outcomes using first four weeks of LMS log data from a physics course, and evaluates the robustness of the best-performing model.\nWe analyzed LMS log data from 621 students, extracting seven behavioral features: four features capturing the number and type of interactions (total number of log events, number of assignment interactions, number of content views, and number of forum actions), and three calculated features that describe the temporal patterns of the data (total number of unique days, percentage of events on weekends, and percentage of events between 10pm and 4am). Seven models were evaluated: Logistic Regression, Random Forest, Gradient Boosting, Support Vector Machine, K-Nearest Neighbors, Decision Tree, and XGBoost. All models underwent hyperparameter optimization using randomized and grid search with 5-fold stratified cross-validation.\nInitial model comparison showed Decision Tree achieving the highest balanced accuracy (72.3%). After extensive tuning, XGBoost emerged as the superior model, achieving a balanced accuracy of 74.1%. XGBoost successfully identified 89.7% of students who would fail while maintaining 88.5% precision when predicting failure. Robustness testing revealed consistent performance across all train-test splits (balanced accuracy range: 72.0–74.3%), with stratified cross-validation yielding highly stable results (74.2–74.6%). This work demonstrates a proof of principle that XGBoost can identify at-risk students, enabling physics educators to proactively intervene.",
        "u": "https://indico.global/event/16926/contributions/164884/"
-      },
-      {
-       "id": "c190627",
-       "t": "Composing High-Dimensional Quantum Gates with Multi-Plane Light Conversion",
-       "s": "15:30",
-       "e": "16:30",
-       "sp": [
-        {
-         "n": "Charlie Hu",
-         "a": "University of Queensland"
-        }
-       ],
-       "d": "Qudits are the higher-dimensional version of the two-level qubits. Measuring a qudit results into any of d orthogonal states, thereby providing a larger Hilbert space with increased information capacity for computation and communication applications. One natural route to encoding high-dimensional quantum information is through the transverse spatial structure of light, with each basis state realized as a distinct transverse mode of the optical field. This experimental project uses multi-plane light conversion (MPLC), as an implementation of a single-qudit gate operation. MPLC can, in principle, apply any arbitrary unitary transformation through a series of phase masks on a spatial light modulator. We use MPLC to create and transform Laguerre–Gaussian modes, an orthogonal family of beams carrying orbital angular momentum. We are able to prepare single-qudit states of a chosen dimension, and transform these through a series of Pauli $\\hat{X}$ and $\\hat{Z}$ gates. Cascading the $\\hat{X}$ gate and $\\hat{Z}$ gate allows for investigation of the Weyl commutation relation. We characterize the cascaded operations classically via digital holography, which recovers the full complex field of the output after the two gate operations. Our work helps move towards scalable and high-fidelity gate operations, which are key building blocks for the next generation of photonic quantum information processing.",
-       "u": "https://indico.global/event/16926/contributions/165059/"
       },
       {
        "id": "c190602",
@@ -4511,34 +4515,6 @@
        "u": "https://indico.global/event/16926/contributions/164125/"
       },
       {
-       "id": "c190635",
-       "t": "FPGA Control and Readout for Silicon Hole-Spin Qubit",
-       "s": "15:30",
-       "e": "16:30",
-       "sp": [
-        {
-         "n": "Itamar Oren",
-         "a": "UNSW"
-        }
-       ],
-       "d": "Silicon hole-spin qubits are a promising platform for scalable quantum computing because of their compatibility with established semiconductor fabrication technologies and their potential for fast, electrically driven qubit control through strong spin-orbit interactions. However, these advantages come with increased sensitivity to charge noise, placing stringent requirements on the performance of the control and readout hardware. Meeting these requirements typically relies on sophisticated commercial instrumentation, with control electronics costing on the order of $1000 per qubit. The Quantum Instrumentation Control Kit (QICK), a cost effective open-source FPGA-based quantum control platform, has demonstrated high-frequency signal generation, precise timing and low-latency feedback in superconducting qubit systems, making it a promising candidate for silicon spin qubit experiments.\nThis research investigates the first use of the QICK for the control and readout of silicon hole-spin quantum devices. The work combines hardware validation, software development and experimental measurements using the QICK's open-source control system. Initial experiments have validated the platform's signal generation and acquisition capabilities and demonstrated its measurement functionality on devices in both room-temperature and cryogenic environments. These results establish the experimental framework required for more advanced device characterisation and spin qubit measurements.\nCurrent work focuses on completing spin qubit control and readout experiments while continuing to develop the supporting software and measurement protocols required for semiconductor quantum devices. Ultimately, this research aims to demonstrate complete control and readout of silicon hole-spin qubits using the QICK. By extending this open-source quantum control platform to silicon hole-spin devices, the project seeks to provide a flexible, scalable and cost-effective alternative to commercial instrumentation, reducing barriers to experimental quantum computing research.",
-       "u": "https://indico.global/event/16926/contributions/165075/"
-      },
-      {
-       "id": "c190663",
-       "t": "Fate of Discrete Time Crystals in Finite-Size Cavity QED Systems",
-       "s": "15:30",
-       "e": "16:30",
-       "sp": [
-        {
-         "n": "Haimi Nguyen",
-         "a": ""
-        }
-       ],
-       "d": "It has recently been shown that Discrete Time Crystal (DTC) behavior may arise in the periodically driven, open Dicke model in the thermodynamic limit ($N \\rightarrow \\infty$). In this work, we demonstrate that finite N non-mean-field fluctuations in this model can lead to decay rates and amplitudes of transient DTCs that display a non-trivial non-monotonic behavior with an increasing number of atoms. We show that the second-order cumulant expansion fails to capture the finite-size dynamics, while a stochastic version of the Truncated Wigner Approximation (TWA) is remarkably accurate, particularly in the large atom ensemble limit. Using the TWA and the Monte Carlo Wave Function (MCWF) approach, we identify three distinct dynamical regimes of transient DTC behavior in the finite-size Dicke model. We outline the mechanism behind the non-monotonic finite size dynamical decay of DTC order and discuss the implications for experiments performed on finite-sized atomic assemblies.",
-       "u": "https://indico.global/event/16926/contributions/165889/"
-      },
-      {
        "id": "c190594",
        "t": "First-Principles Investigation of Electron–Phonon-Mediated Superconductivity in Functionalized M₂XN₂ (M = Transition Metal; X = C, B) Two-Dimensional Monolayers",
        "s": "15:30",
@@ -4637,20 +4613,6 @@
        "u": "https://indico.global/event/16926/contributions/163979/"
       },
       {
-       "id": "c190586",
-       "t": "How accretion rate affects the concentration and spin of dark matter halos and galaxies?",
-       "s": "15:30",
-       "e": "16:30",
-       "sp": [
-        {
-         "n": "Sama Baloch",
-         "a": ""
-        }
-       ],
-       "d": "Dark matter halo formation history correlates strongly with halo concentration, but it remains unclear if other halo and galaxy properties retain memory of assembly once halo mass is fixed. We use the large-volume hydrodynamical FLAMINGO simulation to investigate this question for a statistically robust sample of 30,665 central haloes selected in a narrow present-day mass bin centred on $\\log_{10}M_{200}/M_\\odot(z=0)=13.5$\n(bin width 0.3 dex). Haloes are divided into formation-time cohorts using the half-mass formation redshift z₅₀, and we track the median evolution of halo mass growth, concentration, normalised half-mass radii (dark matter, gas, and stars), and a dimensionless angular-momentum proxy $\\lambda_X \\equiv J_X/J_{200}$ as a function of\n$\\log_{10}(1+z)$.\n\nDespite converging to the same present-day mass by construction, different follow distinct assembly pathways. Halo concentration shows systematic offsets between early-and late-forming systems over a broad redshift range, confirming that internal halo structure retains a strong imprint of formation history. The response of baryonic properties is more component-dependent: stellar sizes exhibit modest but detectable dependence, whereas gas sizes show weaker and less systematic separation. In contrast, the spin parameter displays clear cohort-dependent behaviour at intermediate redshift, with late-forming systems exhibiting systematically higher normalised angular momentum.\n\nThese results demonstrate that halo formation history leaves a measurable imprint on galaxy properties at fixed present-day mass, with the strongest memory preserved in halo structure and angular momentum, and weaker coupling evident in gas-related size evolution for this group-scale mass regime.",
-       "u": "https://indico.global/event/16926/contributions/163977/"
-      },
-      {
        "id": "c190600",
        "t": "Internal and external field effects upon crystal field excitations in REFeO₃ (RE = Nd³⁺, Er³⁺, Yb³⁺, Pr³⁺, and Ho³⁺)",
        "s": "15:30",
@@ -4735,34 +4697,6 @@
        "u": "https://indico.global/event/16926/contributions/165701/"
       },
       {
-       "id": "c190591",
-       "t": "Multi-dimensional spectroscopy of mobile excitons in two-dimensional semiconductors",
-       "s": "15:30",
-       "e": "16:30",
-       "sp": [
-        {
-         "n": "Ned Wheaton",
-         "a": "Monash University"
-        }
-       ],
-       "d": "Multi-dimensional coherent spectroscopy (MDCS) goes beyond standard linear-response probes and provides a powerful tool for investigating correlations between quasiparticles such as excitons (bound electron-hole pairs). Here we present a microscopic theory of MDCS that accounts for the delocalized nature of excitons in two-dimensional semiconductors. In contrast to the more phenomenological few-level approaches typically employed for modelling MDCS, our theory features mobile excitons with continuous momentum degrees of freedom. We find that the energy continuum associated with exciton momenta is crucial for producing interaction-induced decoherence, as well as capturing the interference between different exciton-polaron quasiparticles in the case of charge-doped semiconductors. The spectra we obtain show strong qualitative agreement with recent experiments on doped monolayer MoSe₂. Our model illustrates the central importance of phase-space filling effects in polaron-polaron interactions as well as the utility of a microscopic approach to modelling MDCS experiments more generally.",
-       "u": "https://indico.global/event/16926/contributions/164106/"
-      },
-      {
-       "id": "c190596",
-       "t": "Nano-needle-induced strain tunes and enhances excitonic emission in monolayer MoS₂",
-       "s": "15:30",
-       "e": "16:30",
-       "sp": [
-        {
-         "n": "Rashed Hussain Lone",
-         "a": "RMIT University"
-        }
-       ],
-       "d": "Controlling the optical response of two-dimensional semiconductors through strain has become an important strategy for improving their optoelectronic performance. Here, we report a significant enhancement of excitonic photoluminescence in monolayer MoS₂ arising from nano-needle-like oxide protrusions that develop during a photo-oxidation-assisted exfoliation process. These structures appear non-uniformly across the monolayer surface and locally distort the lattice, creating strain fields within the MoS₂ layer. Photoluminescence and Raman measurements reveal that regions containing these structures exhibit markedly stronger emission, with the photoluminescence intensity increasing by nearly twofold and accompanied by a red shift of the in-plane Raman mode consistent with strain. In addition, certain thinned monolayers and partially exfoliated bulk areas display low-energy photoluminescence features not present in pristine MoS₂. Overall, the results demonstrate that nano-needle-induced strain provides an effective route for manipulating excitonic recombination and tuning the optical properties of monolayer MoS₂.",
-       "u": "https://indico.global/event/16926/contributions/164122/"
-      },
-      {
        "id": "c190847",
        "t": "New Symmetric Single-fiber Bidirectional Optical Add/Drop Multiplexer",
        "s": "15:30",
@@ -4789,20 +4723,6 @@
        ],
        "d": "Hyperentanglement allows simultaneous quantum entanglement across multiple degrees of freedom (DOFs), scaling quantum technologies. Miniaturised devices offer higher biphoton pair-generation rates than bulk optics [1], while waveguide confinement minimises environmental decoherence [2]. However, shifting between distinct hyperentangled Bell states typically requires hardware modifications or lossy post-selection. Furthermore, conventional frameworks rely on a static tensor product, failing to capture simultaneous polarisation-spatial relationships during propagation. To resolve this, we bypass the tensor product entirely and formulate a continuous system of sixteen coupled differential equations tracking the evolution of all polarisation-spatial combinations. Extending biphoton wavefunction dynamics [3], this model integrates signal and idler modes within a two-channel nonlinear coupled waveguide system. This approach enables deterministic switching between different on-chip hyperentangled states solely by reconfiguring eight complex input pump amplitudes, removing structural modifications or post-processing. Our numerical analysis identifies optimal conditions for hyperentanglement generation by evaluating phase mismatch, coupling coefficients, propagation distance and effective nonlinearity. The resulting 4x4 biphoton correlation matrices demonstrate high-contrast Bell state generation with zero leakage. Each target state exhibits perfectly balanced peak amplitudes, distributing probability equally at 0.25 to confirm true, maximally hyperentangled Bell states. By varying only the eight complex pump amplitudes, we demonstrate that our simple two nonlinear waveguide channel system allows for flexible hyperentanglement state switching. The distinctiveness of these correlations ensures pure state identification, validating this architecture for quantum applications. Future work will extend this to specific waveguide geometries and metasurfaces [1,4].\n\nReferences\n1.\tSolntsev AS, et al. Nat Phot. Nat Res. 2021 15(5):327-336.\n2.\tHuang Y, et al. Phys Rev Appl. 2022 17(5):054002.\n3.\tWu CW, et al. Opt Lett. 2014 39(4):953.\n4.\tSharapova PR, et al. Laser Photon Rev. John Wiley and Sons Inc. 2023 17(4):2200408.",
        "u": "https://indico.global/event/16926/contributions/165047/"
-      },
-      {
-       "id": "c190665",
-       "t": "Photoelectric Effect Enhanced Renewable Energy to Remove Energy Crisis in Bangladesh",
-       "s": "15:30",
-       "e": "16:30",
-       "sp": [
-        {
-         "n": "Dr Ranojit Kumar Dutta",
-         "a": "City University, Department of Science and Humanities (DSH), Faculty of Science and Engineering, Birulia, Savar, Dhaka, 1340, Bangladesh"
-        }
-       ],
-       "d": "Bangladesh is currently facing a growing energy crisis due to increasing electricity demand, dependence on fossil fuels, rising fuel costs, and environmental pollution. This study examines how the photoelectric effect can support renewable energy development and help reduce the energy shortage in Bangladesh. The photoelectric effect is the scientific principle behind solar photovoltaic technology, where sunlight is converted directly into electrical energy through semiconductor materials. The main objective of this research is to analyze the role of photoelectric-effect-based solar energy systems in improving sustainable electricity generation across urban and rural regions of Bangladesh. The study uses theoretical analysis, renewable energy data, and recent solar power development trends to evaluate energy production efficiency and environmental benefits. Results indicate that solar photovoltaic systems can significantly reduce carbon emissions, lower dependence on imported fossil fuels, and provide reliable electricity in remote areas. The findings also show that expanding solar technology can improve economic growth, energy security, and environmental sustainability. Therefore, photoelectric-effect-enhanced renewable energy offers an effective and environmentally friendly solution to overcome the long-term energy crisis in Bangladesh.",
-       "u": "https://indico.global/event/16926/contributions/166033/"
       },
       {
        "id": "c190613",
@@ -4859,20 +4779,6 @@
        ],
        "d": "Traditional positron scattering experiments are limited by their reliance on unpolarized, thermal atomic targets, which yield spin averaged cross-sections and obscure the underlying quantum exchange dynamics [1].This work addresses these limitations by employing a ⁸⁷Rb Magneto-Optical Trap (MOT) to perform state-selective measurements of positron–atom interactions.\nThe selection of ⁸⁷Rb is motivated by its low ionization potential (4.18 eV), which makes Ps formation (6.8 eV binding energy) an exothermic process with an energy release of 2.62 eV [2]. This favourable energy balance enables detailed investigations of scattering dynamics in the low-energy regime. By using optical pumping to achieve near-complete spin polarization, the experiment can selectively probe the singlet (para-Ps) and triplet (ortho-Ps) formation channels [3]. This unique capability permits direct measurements of spin-dependent asymmetries, providing tests of theoretical descriptions of spin-exchange, spin–orbit interactions and the branching ratios associated with Positronium (Ps) formation. As the MOT provides an ultracold atomic target, a high degree of control and state selectivity establishes a stringent benchmark to validate positron–atom scattering theories in the ultracold regime. Beyond its significance in antimatter physics, this work also aims to explore an important step towards the realization of a Positronium Bose–Einstein condensate (o-Ps BEC) [4]. Ps BECs have been theoretically proposed as a pathway to coherent gamma-ray(γ ray) lasing sources via self amplified annihilation of p-Ps atoms [5], with potential applications spanning precision measurements, materials science and advanced medical imaging technologies.\n\nReferences\n[1] M. Charlton and J. W. Humberston. Positron Physics. Cambridge University Press, 2001.\n\n[2] Surdutovich, Anatoliy, et al. Physical Review A 53.4 (1996): 2861.\n\n[3] Machacek, Joshua, et al. Physics Meeting Abstracts. Vol. 2023. 2023.\n\n[4] Platzman, P. M., and A. P. Mills Jr. Physical Review B 49.1 (1994): 454.\n\n[5] Avetissian, H. K., A. K. Avetissian, and G. F. Mkrtchian. Physical review letters 113.2 (2014): 023904.",
        "u": "https://indico.global/event/16926/contributions/164343/"
-      },
-      {
-       "id": "c190648",
-       "t": "Post-Quantum Foundations for Data Security",
-       "s": "15:30",
-       "e": "16:30",
-       "sp": [
-        {
-         "n": "Max Fleming",
-         "a": ""
-        }
-       ],
-       "d": "The \"harvest-now, decrypt-later\" threat has spurred the search for post-quantum cryptographic schemes whose security should hold up against quantum attack. Of the candidates, lattice-based constructions have emerged as the leading family, built on problems such as the Shortest Vector Problem and Learning With Errors (LWE). These constructions provide a foundation for post-quantum security, since no efficient quantum algorithm is yet known that could break their presumed-hard problems.\n\nHomomorphic computation, meanwhile, broadens privacy protection from static data to operations carried out directly on ciphertext. Especially notable is its pairing with privacy-preserving machine learning, where encrypted computation and techniques like differential privacy work together to curb the leakage of information from underlying training datasets.",
-       "u": "https://indico.global/event/16926/contributions/165705/"
       },
       {
        "id": "c190642",
@@ -5055,20 +4961,6 @@
        ],
        "d": "The first experimental realization of the moiré effect in bilayer graphene at the “magic” 1.1° [1] has led to the discovery of remarkable phenomena, including unconventional superconductivity and the quantum anomalous Hall effect. Twisted two-dimensional heterostructures are emerging as an active field for exploration of unexplored physical phenomena. Recently, twisted oxide heterostructures have been experimentally realized [2, 3], and due to strong interlayer interactions and lateral strain modulation moiré polar vortices and antivortices have been predicted. Here, using first-principles calculations based on density functional theory, we investigate the structural and electronic properties of twisted bilayer BaTiO3/SrTiO3 for various stacking configurations and twist angles. Our results show that lattice reconstruction leads to in-plane polar vortex patterns with opposite chirality between the layers and pronounced shear-strain modulation. In addition, non-zero out-of-plane local dipole moments are observed, giving rise to alternating polar domains. Furthermore, we find flat valence band features and enhanced charge localization, are strongly modulated by the twist angle and arise from interlayer bonding effects. Moreover, the charge density difference and quantitative Bader charge analysis are calculated to give insight into the charge redistribution between the two layers. Overall, our results demonstrate that the twist angle serves as an effective parameter for tuning the intertwined structural and electronic properties of oxide heterostructures. By establishing a direct link between structural symmetry breaking and charge localization, this work provides a framework for designing next-generation multifunctional devices.\n\n[1] Nature Physics 6, 109–113 (2010).\n[2] Nature 626, 529–534 (2024).\n[3] Nature. Communications 15, 10915 (2024).",
        "u": "https://indico.global/event/16926/contributions/164107/"
-      },
-      {
-       "id": "c190590",
-       "t": "Synthesis and Characterization of Thin Films by Spray Pyrolysis Technique for Advanced Functional Applications",
-       "s": "15:30",
-       "e": "16:30",
-       "sp": [
-        {
-         "n": "Dr Ranojit Kumar Dutta",
-         "a": "City University, Department of Science and Humanities (DSH), Faculty of Science and Engineering, Birulia, Savar, Dhaka, 1340, Bangladesh"
-        }
-       ],
-       "d": "Thin film technology plays a crucial role in modern scientific and industrial applications, such as solar cells, sensors, optoelectronic devices, and environmental remediation systems. Among the various deposition techniques, spray pyrolysis has emerged as a cost-effective, simple, and scalable method for producing high-quality thin films with controlled morphology and composition.\n\nThis study focuses on synthesizing thin films using the spray pyrolysis technique and investigating their structural, morphological, and functional properties. The precursor solution was atomized and sprayed onto a heated substrate, where thermal decomposition led to the formation of a uniform thin film layer. Key parameters such as substrate temperature, solution concentration, spray rate, and nozzle-to-substrate distance were optimized to achieve desired film characteristics.\n\nThe deposited films were characterized using techniques such as X-ray diffraction (XRD) for structural analysis, scanning electron microscopy (SEM) for surface morphology, and UV–Visible spectroscopy for optical properties. The results indicate that the films exhibit good crystallinity, uniform grain distribution, and tunable optical band gaps, making them suitable for various technological applications.\n\nThe study demonstrates that spray pyrolysis is an efficient and versatile method for fabricating thin films with desirable properties. The findings contribute to the advancement of low-cost fabrication techniques and open new opportunities for the development of high-performance materials in energy and environmental applications.",
-       "u": "https://indico.global/event/16926/contributions/164101/"
       },
       {
        "id": "c190645",
@@ -5667,7 +5559,22 @@
       "Kai Schwennicke"
      ],
      "url": "https://indico.global/event/16926/sessions/24904/",
-     "talks": []
+     "talks": [
+      {
+       "id": "c194401",
+       "t": "Quantum simulation of non-adiabatic dynamics: from molecules to metal surfaces",
+       "s": "16:48",
+       "e": "17:06",
+       "sp": [
+        {
+         "n": "Dr Jorge Campos Gonzalez Angulo",
+         "a": "University of Queensland"
+        }
+       ],
+       "d": "Non-adiabatic dynamics underpins a wide range of phenomena in photochemistry, energy conversion, and heterogeneous catalysis, yet accurate simulations of coupled electronic and nuclear motion remain computationally challenging. Such dynamics constitute a promising application of quantum computing, combining challenging classical propagation with comparatively inexpensive preparation of physically relevant initial states and extraction of observables.\n\nWe developed a quantum algorithm based on product formulas for simulating general vibronic Hamiltonians with arbitrary numbers of electronic states and vibrational modes [1]. Our approach exploits the structure of vibronic interactions to construct efficiently exponentiable Hamiltonian fragments and reduce the cost of their implementation through quantum arithmetic and caching strategies. We illustrate the potential of this algorithm through a materials discovery workflow for singlet-fission photovoltaics, where non-adiabatic dynamics informs the optimisation of exciton separation and charge transfer. For representative models of these processes, we estimate that 100 fs of dynamics requires 154 qubits and 2.76 × 10⁶ Toffoli gates for a 6-state, 21-mode anthracene dimer, and 1,053 qubits and 2.66 × 10⁷ Toffoli gates for a 4-state, 246-mode anthracene–fullerene interface.\n\nSubsequent developments have broadened the scope of non-adiabatic quantum simulation to molecule–metal interfaces [2] and introduced strategies for observable-specific Trotter error estimation using classical quantum dynamics [3]. Building on these advances, we investigate the Trotter step requirements for simulating charge-transfer dynamics during NO scattering from Au(111) using multilayer multiconfiguration time-dependent Hartree calculations.\n\nThese developments highlight the opportunities and outstanding challenges in establishing non-adiabatic dynamics as a target for practical quantum advantage in chemistry.\n\nReferences\n\n[1] Motlagh et al., *Quantum Sci. Technol.* 10, 045048 (2025).\n\n[2] Lang et al., arXiv:2601.16264 (2026).\n\n[3] Maxwell et al., arXiv:2606.30738 (2026).",
+       "u": "https://indico.global/event/16926/contributions/175737/"
+      }
+     ]
     },
     {
      "id": "s187521",
@@ -5808,20 +5715,6 @@
        ],
        "d": "Preparing complex quantum states on noisy intermediate-scale quantum (NISQ) devices remains a fundamental challenge. Variational quantum algorithms (VQAs) provide a flexible framework for this task. However, their optimization often suffers from the barren plateau phenomenon, where gradients vanish exponentially as the system size increases. This has motivated two common classes of variational ansätze: problem-specific ansätze and hardware-efficient ansätze (HEAs). Problem-specific ansätze improve trainability by exploiting prior knowledge of the target state, while HEAs are designed to satisfy hardware constraints and remain broadly applicable. As a result, current approaches face a trade-off between trainability and expressivity, which remains a central challenge for NISQ.\n\nExisting VQAs generally treat quantum states as generic vectors in Hilbert space without exploiting their underlying structure. In this work, we construct a tensor-network-inspired variational quantum circuit by translating matrix product state (MPS) representations into an ancilla-assisted parameterized quantum circuit architecture. We compare this architecture with conventional HEAs for quantum state preparation. We expect the resulting architecture to exploit the compact, low-rank structure of MPS. For target states admitting efficient MPS representations, this yields a compact variational parameterization with $\\mathcal{O}(4nr^2)$ parameters within a general variational optimization framework. The proposed construction is also inherently probabilistic, introducing a design feature whose influence on optimization remains largely unexplored.\n\nPreliminary numerical results indicate that the proposed MPS-inspired architecture exhibits improved trainability over conventional HEAs for several state-preparation tasks under comparable resource constraints. We observe more favorable optimization behavior and reduced susceptibility to barren plateau effects while achieving comparable state-preparation performance. These findings suggest that tensor-network-inspired circuit architectures provide a more stable optimization landscape for suitable problem classes. More generally, our comparison suggests that such architectures offer a promising middle ground between highly specialized problem-driven ansätze and generic HEAs, providing a new perspective for designing trainable, resource-efficient quantum algorithms for near-term quantum hardware.",
        "u": "https://indico.global/event/16926/contributions/165204/"
-      },
-      {
-       "id": "c187567",
-       "t": "Every layer counts: Depth hierarchy for shallow quantum circuits",
-       "s": "17:30",
-       "e": "17:45",
-       "sp": [
-        {
-         "n": "Xingjian Zhang",
-         "a": "University of Technology Sydney"
-        }
-       ],
-       "d": "Circuit depth is a fundamental computational resource. In quantum computing, it serves as a direct proxy for the computational execution time before noise and decoherence dominate. A central question in (quantum) computation is whether increasing circuit depth strictly unlocks greater computational power. While crucial for designing scalable architectures, proving such a hierarchy unconditioned on unproven assumptions has remained a major open challenge.\n\nIn this work, we present an unconditional depth hierarchy theorem for shallow quantum circuits (circuit class $\\mathsf{QNC}^0$), which is the first of its kind in quantum computation. For any depth $d \\ge 12$, we construct a family of two-round interactive problems that no depth-$(d-1)$ quantum circuit can solve with near-perfect success, regardless of gate set, size, or ancillas. In contrast, we construct simple quantum circuits of depth just slightly larger than d to solve these problems perfectly. Crucially, these problems are inherently quantum: all classical circuits of sublogarithmic depth fail them entirely, yielding a robust hierarchy of unconditional quantum advantage. To achieve this, we introduce a framework combining unitary synthesis and group-theoretic techniques to analyse how depth constrains a circuit’s ability to generate fine-grained nonlocal correlations.\n\nBeyond the complexity-theoretic breakthrough, our findings offer immediate practical utility for experimental physics:\n1. Coherence Benchmarking: Because depth maps to synchronous timesteps, this hierarchy provides a rigorous, classically verifiable benchmark for a device's effective coherence time.\n2. Resource Tracking: The framework links depth certification to the scaling of non-Clifford resources—the core ingredient for universal quantum computation.\n\nWith a calibrated noise robustness analysis, this verification protocol is highly compatible with noisy intermediate-scale quantum (NISQ) and early fault-tolerant devices. We anticipate our work shall provide an explicit, hardware-accessible route towards establishing universal quantum advantages.\n\nManuscript reference: https://arxiv.org/abs/2606.16425",
-       "u": "https://indico.global/event/16926/contributions/165197/"
       }
      ]
     },
@@ -5834,7 +5727,9 @@
      "end": "18:00",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Raj Patel"
+     ],
      "url": "https://indico.global/event/16926/sessions/24728/",
      "talks": [
       {
@@ -5900,7 +5795,7 @@
        "e": "17:45",
        "sp": [
         {
-         "n": "Nicholas Zaunders",
+         "n": "Timothy C. Ralph",
          "a": "University of Queensland"
         }
        ],
@@ -6335,7 +6230,7 @@
      "room": "Belinda Hutchinson Building",
      "desc": "",
      "conv": [
-      "Dr Stephen Bremner"
+      "Michael Nielsen"
      ],
      "url": "https://indico.global/event/16926/sessions/25083/",
      "talks": [
@@ -7057,23 +6952,11 @@
      "end": "12:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Joseph J. Hope"
+     ],
      "url": "https://indico.global/event/16926/sessions/24768/",
      "talks": [
-      {
-       "id": "c187896",
-       "t": "Multiparameter Estimation in Asymmetric Atom Interferometers",
-       "s": "11:00",
-       "e": "11:15",
-       "sp": [
-        {
-         "n": "Meghan Gossayn",
-         "a": "Australian National University"
-        }
-       ],
-       "d": "Atom interferometers have emerged as a promising pathway for the development of compact, high-performance inertial sensors, and are now transitioning from controlled laboratory environments into robust, field-deployable devices. A critical challenge is the effect of imperfect interferometer closure due to environmental disturbances, such as rotations of the device, which reduce the visibility and contrast of the interferometer output. For narrow momentum-width sources, this effect can be mitigated by introducing a temporal asymmetry to a Mach-Zehnder interferometer sequence [1] where, in contrast to the conventional population difference measurements, information is extracted from a single image of a spatially varying interference pattern.\n\nHere, we present a comprehensive theoretical framework for an asymmetric Mach-Zehnder atom interferometer, agnostic to specific input states. We investigate the limits to sensitivity of simultaneously measuring gravitational accelerations and platform rotations, as well as how these can be achieved through spatially-resolved readouts, using established techniques from quantum metrology.\n\n[1] Y. Ben-Aïcha, Z. Mehdi, C. Freier, S. S. Szigeti, P. B. Wigley, L. O. Conlon, R. Husband, S. Legge, et al. “Dual Open Atom Interferometry for Compact and Mobile Quantum Sensing”. In: Physical Review Letters 133.26 (2024), p. 263403.",
-       "u": "https://indico.global/event/16926/contributions/165084/"
-      },
       {
        "id": "c187897",
        "t": "Impact of quantum noise on Ramsey spectroscopy",
@@ -7518,7 +7401,7 @@
      "talks": [
       {
        "id": "c192996",
-       "t": "Frew Fellow Lecture - Title TBA",
+       "t": "Probing Energy Materials with Optical Spectroscopy and Microscopy - From Attoseconds timescale to Months",
        "s": "13:30",
        "e": "14:15",
        "sp": [
@@ -7527,7 +7410,7 @@
          "a": ""
         }
        ],
-       "d": "",
+       "d": "The processes that govern energy materials span about 25 orders of magnitude in time. Electrons respond to the optical field within attoseconds; charge carriers and excitons move and relax over femtoseconds to nanoseconds; and ions intercalate, nucleate new phases and drive degradation over seconds to months of device operation. Understanding these process requires probes that cover this entire range with nanoscale spatial resolution. In this talk, I will discuss bespoke optical spectroscopy and microscopy methods we are developing in my group to meet these challenges.\n\nAt the shortest timescales, non-linear optical gating merhods resolves the electric field of light with 100 attosecond precision, both in the sample plane of a widefield microscope and down to the single-photon regime [1]. On femtosecond timescales, transient absorption microscopy images carrier and exciton transport with sub-10 fs temporal resolution and sub-10 nm precision, while impulsive vibrational spectroscopy follows coupled electronic–nuclear motion in real time. These methods have revealed long-range, wavelike charge transport in metal halide perovskites [2], exciton diffusion two orders of magnitude above traditional hopping limits in conjugated polymer nanofibres [3], and molecular designs that decouple excitons from high-frequency vibrations to suppress non-radiative decay [4].\n\nAt the longest timescales, operando Charge Photometry adapts interferometric scattering microscopy to working batteries. Using local refractive index variations as a label-free proxy for lithium concentration, it tracks ion dynamics in individual electrode particles during cycling. Charge photometry has resolved phase transitions and lithium diffusion in single cathode particles [5], state-of-charge heterogeneities and cracking in high-rate anodes, avalanche-like intercalation governed by static disorder in graphite [6], and asymmetric ion flux that contributes to capacity degradation in aged Ni-rich cathodes.\nTogether, these methods connect the fastest electronic processes to the slowest ionic ones, helping build a unified optical picture of how energy materials operate and degrade.\n\nReferences\n[1] D. A. Zimin, A. Ashoka, F. Reiter and A. Rao, Light: Science & Applications 15, 110 (2026). DOI: 10.1038/s41377-025-02066-8\n[2] J. Sung et al., Nature Physics 16, 171 (2020). DOI: 10.1038/s41567-019-0730-2\n[3] A. J. Sneyd et al., Science Advances 7, eabh4232 (2021). DOI: 10.1126/sciadv.abh4232\n[4] P. Ghosh et al., Nature 629, 355 (2024). DOI: 10.1038/s41586-024-07246-x\n[5] A. J. Merryweather et al., Nature 594, 522 (2021). DOI: 10.1038/s41586-021-03584-2\n[6] J. Han et al., Nature 656, 364 (2026). DOI: 10.1038/s41586-026-10862-4",
        "u": "https://indico.global/event/16926/contributions/174916/"
       }
      ]
@@ -7874,7 +7757,9 @@
      "end": "15:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Robin Harper"
+     ],
      "url": "https://indico.global/event/16926/sessions/24769/",
      "talks": [
       {
@@ -8002,7 +7887,9 @@
      "end": "15:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Simon Haine"
+     ],
      "url": "https://indico.global/event/16926/sessions/24771/",
      "talks": [
       {
@@ -8336,7 +8223,36 @@
       "C. Martijn de Sterke"
      ],
      "url": "https://indico.global/event/16926/sessions/24910/",
-     "talks": []
+     "talks": [
+      {
+       "id": "c194406",
+       "t": "Room temperature sputtered silicon nitride for inverse-design and nonlinear optics",
+       "s": "16:30",
+       "e": "17:00",
+       "sp": [
+        {
+         "n": "Toby Bi",
+         "a": "Max Planck Institute for the Science of Light, Erlangen, Germany"
+        }
+       ],
+       "d": "Silicon nitride combines broad optical transparency with a Kerr nonlinearity that enables on-chip frequency conversion, where low optical loss and engineered dispersion support efficient nonlinear interactions and compact components enable denser photonic circuits. Room-temperature reactive sputtering can deposit films thicker than 600 nm in a single step, providing the optical confinement needed for dispersion engineering. With CMOS-compatible fabrication and no post-fabrication annealing, selected L-band microring resonances reach intrinsic quality factors of approximately one million, while after an 800 °C anneal, the highest measured intrinsic quality factor exceeds 10 million. Combining low optical loss with anomalous dispersion, microring resonators fabricated from these films enable bright soliton microcombs in the O- and C-bands. At telecommunications wavelengths, gradient-based inverse design demonstrates compact wavelength- and mode-division multiplexers that can be used to increase the capacity of optical interconnects while reducing the chip area required for channel routing. The same design approach produces waveguide reflectors that form Fabry–Pérot cavities with loaded quality factors reaching approximately 210,000, where tailoring the reflector geometry offers a route to engineering cavity dispersion. Ongoing work extends inverse design to visible wavelengths, where access to atomic transitions and fluorescence enables applications in quantum optics, spectroscopy, and biosensing, requiring finer features and tighter fabrication tolerances.",
+       "u": "https://indico.global/event/16926/contributions/175743/"
+      },
+      {
+       "id": "c194407",
+       "t": "Rare-earth doped glass for optical frequency comb amplification and generation",
+       "s": "17:00",
+       "e": "17:30",
+       "sp": [
+        {
+         "n": "Heike Ebendorff-Heidepriem",
+         "a": "Adelaide University, COMBS"
+        }
+       ],
+       "d": "Chip-scale frequency comb platforms such as thin-film lithium niobate and silicon nitride lack intrinsic optical gain, which limits comb power and forces reliance on off-chip amplifiers. Rare-earth-doped glasses can supply this gain via two complementary routes. Rare earth doped glasses can contribute to frequency comb chip platforms as a gain medium via two distinct approaches.\n\nOne approach leverages a thin film of glass on a passive waveguide of a planar photonic integrated chip for amplification of frequency combs, whereby the guided mode extends into the glass film forming a so-called hybrid mode. This interaction of the guided mode with rare earth doped glass allows amplification of the hybrid mode, and adiabatic tuning of mode confinement via waveguide dimensions. The glass film thickness requirement depends on the refractive index contrast between glass film and waveguide mode and the waveguide geometry. This talk presents state-of-the-art in sputtering and pulsed laser deposition for fabricating thin glass films and examples of this approach for dielectric films. The talk also presents our first modelling results in designing suitable glass films for specific waveguide configurations.\n\nAnother approach is the femtosecond laser writing of waveguides in rare earth doped glass chips for generation of frequency combs. ZBLAN fluoride glass is particularly suited for this approach due to its large transmission range from the UV to the mid-infrared. Until recently, waveguides were written in ZBLAN glass utilizing reduction of the refractive index by pulsed laser modification. This talk presents examples of our work on utilizing such waveguides for generating frequency combs based on mode-locked lasing. Recently, through glass composition engineering, the highest positive refractive index change ever achieved in glass by laser modification has been demonstrated. This talk presents the mechanism for inducing a positive index change and the opportunities of such waveguides for frequency comb generation.",
+       "u": "https://indico.global/event/16926/contributions/175744/"
+      }
+     ]
     },
     {
      "id": "s188460",
@@ -8352,7 +8268,50 @@
       "Zixin Huang"
      ],
      "url": "https://indico.global/event/16926/sessions/24917/",
-     "talks": []
+     "talks": [
+      {
+       "id": "c194408",
+       "t": "Resolving Starlight: a quantum perspective",
+       "s": "16:00",
+       "e": "16:15",
+       "sp": [
+        {
+         "n": "Zixin Huang",
+         "a": "RMIT University"
+        }
+       ],
+       "d": "Quantum information offers new ways to extract spatial information from faint starlight and extend optical interferometry to larger baselines. This talk connects the quantum limits of optical imaging with emerging architectures for distributed telescope networks.\n\nStarting from the problem of resolving two incoherent sources, I will outline how spatial mode measurements can overcome Rayleigh’s curse. I will then focus on how shared entanglement and quantum memories could enable joint measurements across distant telescopes without directly transmitting astronomical photons between them. Particular attention will be given to the role of quantum error correction in preserving the information carried by starlight.\n\nI will conclude with a brief discussion of the main experimental requirements, including efficient interfaces between light and matter, entanglement distribution and phase stabilisation, and the prospects for applications in astronomical imaging and precision metrology.",
+       "u": "https://indico.global/event/16926/contributions/174910/"
+      },
+      {
+       "id": "c194409",
+       "t": "Photonic lanterns for sub-diffraction astronomical measurement",
+       "s": "16:30",
+       "e": "16:45",
+       "sp": [
+        {
+         "n": "Barnaby Norris",
+         "a": "University of Sydney"
+        }
+       ],
+       "d": "In recent years the use of the photonic lantern (PL) as a wavefront sensor has seen an explosion of interest, due to its sensitivity to petal and low-wind-effect modes, NCPA resilience, detector efficiency, and spectral resolution. Now, new advances allow the PL to sense far more than just the wavefront: by using an ‘oversampled’ PL (where the number of output fibres exceeds the number of input modes) the complete focal-plane electric field can be measured, including coherence. This enables wavelength-resolved, super-diffraction-limited imaging with speckles removed, essentially ‘undoing’ the seeing. We present the latest on-sky results from the PL wavefront sensor and laboratory results demonstrating the oversampled PL’s coherent-differential-imaging capabilities. We also present details of the multi-headed neural network that enables this, and the development of on-sky instruments designed to exploit this mode including for SCExAO and the Photonic Wavefront Imager (PWI) for MagAO-X.",
+       "u": "https://indico.global/event/16926/contributions/175746/"
+      },
+      {
+       "id": "c194410",
+       "t": "Towards an astronomical interferometer with 1 microarcsecond resolution",
+       "s": "17:00",
+       "e": "17:15",
+       "sp": [
+        {
+         "n": "David Gozzard",
+         "a": "University of Western Australia"
+        }
+       ],
+       "d": "Towards an astronomical interferometer with 1 microarsecond resolution The quest to peer deeper into the Universe drives the development of telescopes with ever greater resolution. Interferometers offer a way to greatly increase resolution by synthesising an aperture equivalent to the distance between interferometer elements. This has been enormously successful in radio astronomy, but at optical frequencies, the shorter wavelength and inability to record photons for later processing introduces major technical challenges that limit the scale of optical interferometers. Currently the largest is the 330 m Center for High Angular Resolution Astronomy (CHARA) with a best resolution of 300 µas.\nRecent progress in quantum technologies and quantum information theory show great promise in providing the means to scale interferometers observing in the near infra-red to hundreds of kilometres in span, enabling a resolution on the order of 1 microarsecond. Such telescopes would have outstanding applications in studying star formation and stellar atmospheres, the formation of exoplanets, and the highly curved spacetime near the event horizons of black holes.\nThis talk will present the results of a series of experiments at the University of Western Australia [1-5] applying quantum imaging to astronomical imaging cases, culminating the in demonstration of quantum-optimal imaging using a 170 km-span optical interferometer. A 170 km span interferometer observing at 1550 nm would have a resolution around 2 µas, an order of magnitude better than any existing interferometer.\nWe will then present a pathway, including discussing the use of quantum memories, next-generation low-loss fibres, and advanced adaptive optics, towards realising a practical interferometer with 1 µas resolution.\n[1] https://doi.org/10.1364/OE.563503\n[2] https://doi.org/10.3390/s25175395\n[3] https://doi.org/10.1364/OL.573054\n[4] https://doi.org/10.48550/arXiv.2606.18025\n[5] https://doi.org/10.1364/OL.586783",
+       "u": "https://indico.global/event/16926/contributions/175747/"
+      }
+     ]
     },
     {
      "id": "s187796",
@@ -8563,7 +8522,9 @@
      "end": "17:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Alison Goldingay"
+     ],
      "url": "https://indico.global/event/16926/sessions/24772/",
      "talks": [
       {
@@ -9267,18 +9228,18 @@
        "u": "https://indico.global/event/16926/contributions/164216/"
       },
       {
-       "id": "c187967",
-       "t": "Electron Beam Induced Current study of Reactive Ion Etch induced pn junctions in Mercury Cadmium Telluride",
+       "id": "c194403",
+       "t": "Characterisation of MBE HgCdTe Grown on Novel Buffer Layers",
        "s": "17:15",
        "e": "17:30",
        "sp": [
         {
-         "n": "Daniel Morley",
+         "n": "Nima Dehdashtiakhavan",
          "a": "University of Western Australia"
         }
        ],
-       "d": "The University of Western Australia (UWA) has established the use of Reactive Ion Etching (RIE) for n-on-p junction formation for high performance infrared imaging arrays made from Mercury Cadmium Telluride (MCT). A comprehensive understanding of RIE-induced effects on device parameters and the role of defects remains crucial for developing ultra-high quantum efficiency IR sensors and extending their operating temperatures. RIE is uniquely positioned to fabricate high quality n-on-p photodiodes through the conversion of p-type material into a highly doped n-type material caused by the diffusion of Hg atoms from the etched surface generating electrically active defects.\n\nThis work will present high resolution EBIC profiles of both mid-wave and long-wave MCT detailing the different responses to RIE parameters from the two compositions. The long-wave MBE grown sample has been patterned with meta-structures, RIE etched crosses, with the aim to increase longwave absorption beyond the as grown MCT limit and EBIC measurements were then used to identify the extent of the conversion process induced by the etching process. Comparative measurements of low and high electron penetration depth were generated using two different acceleration voltages to provide comprehensive examination of the unit cell, separating the surface/substrate effects. Simulations in Sentaurus TCAD were then used to compare the expected EBIC response from a completely n type sample to a sample with lateral n+ region diffusion. The measured signal only became apparent when the n+ region was introduced, verifying its effect on the signal and existence. The mid-wave LPE grown sample has been used to conduct a study of the depth and lateral extension the p-to-n type converted region as a function of temperature during RIE etching. High resolution cross-sectional imaging of the junction will be presented along with simulations confirming the device structure extracted.",
-       "u": "https://indico.global/event/16926/contributions/164217/"
+       "d": "HgCdTe remains the leading material system for high performance infrared detection across the infrared spectral bands. However, its full potential is limited by current substrate technologies, particularly CdZnTe (CZT), which, although lattice matched, is expensive, available only in small sizes and difficult to produce. These constraints restrict device architectures, impede the development of curved focal plane arrays and impose significant manufacturing limitations. This work investigates molecular beam epitaxy (MBE) grown buffer layers engineered for high crystalline quality and compatibility with alternative (III-V) substrates and possible subsequent substrate lift off in some applications.\nSeveral MBE grown buffer layer structures are examined, designed both to support high quality HgCdTe epitaxy and to allow controlled delamination of the substrate. Initial structures are grown on CZT substrates, with the intention of transferring the technology to alternative substrates in future work. Buffer layers include CdZnTe/CdTe strained superlattices that can effectively reduce dislocation density in subsequently grown epitaxial layers. Strained superlattices are also studied as dislocation filtering layers (DFL) to reduce dislocation density.\nMaterial quality is evaluated using non contact minority carrier lifetime technique, a relatively new characterisation method for HgCdTe. In addition, laser beam induced current (LBIC) measurements will be used to determine any electrically active defects present in the MBE-grown material. Lifetime and LBIC spatial maps will be presented to assess uniformity across the wafers. Carrier mobility measurements further benchmark transport properties and assess defect related scattering within each buffer configuration.\nThe performance of these novel buffer structures is compared with standard MBE grown HgCdTe layers deposited directly on CZT. Results demonstrate the strong potential of engineered MBE grown buffer layers to enable next generation HgCdTe epilayers suitable for curved focal plane arrays and substrate free infrared detector structures.",
+       "u": "https://indico.global/event/16926/contributions/164199/"
       }
      ]
     },
@@ -9334,7 +9295,8 @@
      "room": "Belinda Hutchinson Building",
      "desc": "",
      "conv": [
-      "Tom Dixon"
+      "Tom Dixon",
+      "Daniel Terno"
      ],
      "url": "https://indico.global/event/16926/sessions/23102/",
      "talks": [
@@ -9739,7 +9701,9 @@
      "end": "12:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Sahand Mahmoodian"
+     ],
      "url": "https://indico.global/event/16926/sessions/24835/",
      "talks": [
       {
@@ -9823,7 +9787,9 @@
      "end": "12:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Zain Mehdi"
+     ],
      "url": "https://indico.global/event/16926/sessions/24834/",
      "talks": [
       {
@@ -10814,7 +10780,9 @@
      "end": "15:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Alexei Gilchrist"
+     ],
      "url": "https://indico.global/event/16926/sessions/24836/",
      "talks": [
       {
@@ -10848,8 +10816,8 @@
       {
        "id": "c188545",
        "t": "Optimising gate performance against non-Markovian noise",
-       "s": "14:45",
-       "e": "15:00",
+       "s": "14:30",
+       "e": "14:45",
        "sp": [
         {
          "n": "Soumik Mahanti",
@@ -10860,24 +10828,10 @@
        "u": "https://indico.global/event/16926/contributions/165209/"
       },
       {
-       "id": "c188543",
-       "t": "Multi-level random noise mitigation using spectator qubits",
-       "s": "15:00",
-       "e": "15:15",
-       "sp": [
-        {
-         "n": "Yanan Liu",
-         "a": ""
-        }
-       ],
-       "d": "Preserving quantum coherence in the presence of environmental noise is a central challenge for quantum technologies. Noise mitigation using spectator qubits (SQs) has recently emerged as a promising approach, enabling indirect probing of the noise without disturbing the data qubit (DQ). However, existing analyses are largely restricted to two-level fluctuator models, typically described by random telegraph processes, which fail to capture the complexity of realistic noise environments arising from multiple fluctuators. In this work, we study SQ-based noise mitigation for DQs subject to general multi-level Markovian fluctuator noise. The noise is modeled as a finite-state stochastic process with arbitrary transition rates, encompassing ensembles of fluctuators and extending beyond the conventional two-level setting. We first derive the coherence dynamics of the DQ under such noise and characterize the resulting decoherence. Building on this framework, we develop a mitigation scheme in which information about the noise is inferred from sequential SQ measurements and used for phase correction. A heuristic adaptive protocol is proposed to dynamically select the measurement time and angle based on the current noise estimate. Numerical simulations demonstrate that the proposed strategy significantly suppresses decoherence under multi-level noise, achieving performance comparable to that in the two-level case despite the increased complexity of the noise process.",
-       "u": "https://indico.global/event/16926/contributions/165176/"
-      },
-      {
        "id": "c188544",
        "t": "Quantum Error Mitigation for Mid-circuit measurements and Feedforward",
-       "s": "15:15",
-       "e": "15:30",
+       "s": "15:00",
+       "e": "15:15",
        "sp": [
         {
          "n": "Prof. Jayne Thompson",
@@ -10898,7 +10852,9 @@
      "end": "15:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Andrew White"
+     ],
      "url": "https://indico.global/event/16926/sessions/24838/",
      "talks": [
       {
@@ -10986,10 +10942,24 @@
      "url": "https://indico.global/event/16926/sessions/24837/",
      "talks": [
       {
-       "id": "c188546",
-       "t": "An Eigenstate Solution for Crystal Field Modelling of Ytterbium Ions",
+       "id": "c188547",
+       "t": "Evolution of quantum defects through pressure-induced phase changes",
        "s": "14:00",
        "e": "14:15",
+       "sp": [
+        {
+         "n": "Jean-Philippe Tetienne",
+         "a": "RMIT University"
+        }
+       ],
+       "d": "Quantum sensing under extreme conditions offers a powerful route to interrogate materials where conventional probes fail. Extending quantum sensing techniques into the gigapascal pressure regime promises new insight into phase transitions, emergent order, and critical phenomena in correlated materials. To date, most experimental efforts have focused on spin defects in diamond, whose remarkable sensitivity has captured broad interest [1,2]. However, at elevated pressures these defects often suffer from degradation of their quantum coherence and optical addressability, ultimately limiting their performance and applicability in high-pressure environments.\nIn this talk, I will present a new strategy for quantum sensing at extreme pressures based on optically active spin pairs hosted in hexagonal boron nitride (hBN) [3]. Using a combination of high-pressure spectroscopy and spin-resolved measurements, we demonstrate that the key spin properties of these defects are, to first order, insensitive to applied pressure. Crucially, their optical transitions remain stable and well-defined up to at least 20 GPa, in stark contrast to many existing solid-state quantum sensors [4,5].\n\nBeyond their robustness within the hexagonal phase, we show that these spin defects persist across the structural transition of hBN into the wurtzite phase. This survival across a major crystallographic transformation opens the door to truly in situ quantum sensing through pressure-driven phase transitions. Taken together, these results establish hBN spin pairs as a promising and versatile platform for quantum sensing under extreme conditions, and suggest new opportunities for probing phenomena deep within the high-pressure phase space of quantum materials.\nReferences\n[1] Lesik, M. et al. Science 366, 1359–1362 (2019)\n[2] Hsieh, S. et al. Science 366, 1349–1354 (2019)\n[3] Robertson, I. O. et al. Nat. Phys. 21, 1981–1987 (2025)\n[4] Mu, Z. et al. Nat Commun 16, 8574 (2025)\n[5] He, G. et al. Nat Commun 16, 8162 (2025)",
+       "u": "https://indico.global/event/16926/contributions/165104/"
+      },
+      {
+       "id": "c188546",
+       "t": "An Eigenstate Solution for Crystal Field Modelling of Ytterbium Ions",
+       "s": "14:15",
+       "e": "14:30",
        "sp": [
         {
          "n": "Mr Lasse Sweetland",
@@ -11002,8 +10972,8 @@
       {
        "id": "c188548",
        "t": "Engineered Crystal Systems for Erbium Quantum Hardware",
-       "s": "14:15",
-       "e": "14:30",
+       "s": "14:30",
+       "e": "14:45",
        "sp": [
         {
          "n": "Dr Timothy Newman",
@@ -11016,8 +10986,8 @@
       {
        "id": "c188551",
        "t": "Generation of quantum-relevant Er sites in Silicon photonic waveguides",
-       "s": "14:30",
-       "e": "14:45",
+       "s": "14:45",
+       "e": "15:00",
        "sp": [
         {
          "n": "Mrigendra Yadav",
@@ -11026,20 +10996,6 @@
        ],
        "d": "Trivalent Erbium ions in solid state hosts (Er³⁺) are exceptional quantum emitters combining narrow optical transitions within the telecom C-band with long electron and nuclear spin coherence times at cryogenic temperatures. However, the weak point of Er³⁺ sites is their relatively long optical decays exceeding milliseconds and drastically limiting Er³⁺ emission rates in bulk crystals. The integration of single Er³⁺ ions with Si photonic resonators promises to enhance Er³⁺ emission by several orders of magnitude and to enable telecom-compatible single photon sources attractive for quantum information processing and quantum communication. Here, we demonstrate the successful generation of multiple quantum-relevant Er sites in photonic waveguides fabricated in Er-implanted commercial Silicon-On-Insulator (SOI) wafers with 220 nm Czochralski (CZ) and floating zone (FZ) Si device layers. Waveguides were annealed at 500ᵒ or 700ᵒ C after implantation. Si photonic waveguides were packaged with optical fibres using an adiabatic fiber-to-chip interface. Optical and spin properties were investigated using photoluminescence (PL), photoluminescence excitation (PLE), spectral hole burning, and magnetic-field-dependent measurements. Waveguides fabricated in both FZ and CZ Si exhibited multiple Er sites with long spin lifetimes ($>$1 s), narrow homogeneous ($<$100 kHz) and inhomogeneous ($<$1 GHz) broadening. Identical Er optical transitions displayed shorter optical lifetimes at lower post-implantation annealing temperature indicating significant non radiative relaxation processes after low temperature annealing. These results clarify the conditions required for reproducible formation of optically active Er centres in silicon photonic structures and represent an important step toward scalable, CMOS-compatible quantum photonic devices operating at telecom wavelengths.",
        "u": "https://indico.global/event/16926/contributions/165172/"
-      },
-      {
-       "id": "c188547",
-       "t": "Evolution of quantum defects through pressure-induced phase changes",
-       "s": "14:45",
-       "e": "15:00",
-       "sp": [
-        {
-         "n": "David Broadway",
-         "a": "RMIT University"
-        }
-       ],
-       "d": "Quantum sensing under extreme conditions offers a powerful route to interrogate materials where conventional probes fail. Extending quantum sensing techniques into the gigapascal pressure regime promises new insight into phase transitions, emergent order, and critical phenomena in correlated materials. To date, most experimental efforts have focused on spin defects in diamond, whose remarkable sensitivity has captured broad interest [1,2]. However, at elevated pressures these defects often suffer from degradation of their quantum coherence and optical addressability, ultimately limiting their performance and applicability in high-pressure environments.\nIn this talk, I will present a new strategy for quantum sensing at extreme pressures based on optically active spin pairs hosted in hexagonal boron nitride (hBN) [3]. Using a combination of high-pressure spectroscopy and spin-resolved measurements, we demonstrate that the key spin properties of these defects are, to first order, insensitive to applied pressure. Crucially, their optical transitions remain stable and well-defined up to at least 20 GPa, in stark contrast to many existing solid-state quantum sensors [4,5].\n\nBeyond their robustness within the hexagonal phase, we show that these spin defects persist across the structural transition of hBN into the wurtzite phase. This survival across a major crystallographic transformation opens the door to truly in situ quantum sensing through pressure-driven phase transitions. Taken together, these results establish hBN spin pairs as a promising and versatile platform for quantum sensing under extreme conditions, and suggest new opportunities for probing phenomena deep within the high-pressure phase space of quantum materials.\nReferences\n[1] Lesik, M. et al. Science 366, 1359–1362 (2019)\n[2] Hsieh, S. et al. Science 366, 1349–1354 (2019)\n[3] Robertson, I. O. et al. Nat. Phys. 21, 1981–1987 (2025)\n[4] Mu, Z. et al. Nat Commun 16, 8574 (2025)\n[5] He, G. et al. Nat Commun 16, 8162 (2025)",
-       "u": "https://indico.global/event/16926/contributions/165104/"
       },
       {
        "id": "c188549",
@@ -11598,20 +11554,6 @@
        "u": "https://indico.global/event/16926/contributions/165062/"
       },
       {
-       "id": "c190699",
-       "t": "Applications of Electromagnetic Waves in Antenna and Radio Frequency Engineering Systems",
-       "s": "15:30",
-       "e": "16:30",
-       "sp": [
-        {
-         "n": "Dr Ranojit Kumar Dutta",
-         "a": "City University, Department of Science and Humanities (DSH), Faculty of Science and Engineering, Birulia, Savar, Dhaka, 1340"
-        }
-       ],
-       "d": "This study investigates the applications of electromagnetic wave theory in antenna design and radio frequency (RF) engineering for modern wireless communication systems. Electromagnetic waves play a vital role in wireless technologies including 5G/6G communication, satellite systems, radar, Internet of Things (IoT), and software-defined radio (SDR). The research analyzes how wave properties such as frequency, wavelength, polarization, and phase influence antenna performance and RF signal transmission. Numerical simulations were carried out using CST Microwave Studio and ANSYS HFSS to evaluate antenna gain, bandwidth, impedance matching, and radiation characteristics. The analysis showed that a 28 GHz phased-array antenna achieved a simulated gain of 21.6 dBi with beam steering capability up to ±45°. A massive MIMO configuration improved spectral efficiency by approximately 3.8 times compared to single-antenna systems. In addition, a microstrip patch antenna operating at 3.5 GHz produced a return loss of −28.4 dB and VSWR of 1.08, indicating excellent impedance matching. The findings demonstrate that proper electromagnetic wave engineering significantly enhances communication reliability, antenna efficiency, and RF system performance in advanced wireless networks.",
-       "u": "https://indico.global/event/16926/contributions/164306/"
-      },
-      {
        "id": "c190709",
        "t": "Artificial Quantum Matter",
        "s": "15:30",
@@ -12060,20 +12002,6 @@
        "u": "https://indico.global/event/16926/contributions/165071/"
       },
       {
-       "id": "c190745",
-       "t": "Loss-tolerant CV QKD with parametric amplification",
-       "s": "15:30",
-       "e": "16:30",
-       "sp": [
-        {
-         "n": "Sijin Li",
-         "a": "Hong Kong Polytechnic University"
-        }
-       ],
-       "d": "The continuous-variable (CV) quantum key distribution (QKD) has attracted considerable attention in recent years due to its high key-rate performance, compatibility with telecom-wavelength infrastructure, and cost-effective use of photodetectors. However, CV QKD is sensitive to transmission loss and noise, limiting its operation length to the metropolitan level. A recent approach of optical parametric amplification (OPA) provides a new path for loss-tolerant CV quantum information processing. Here, we combine CV QKD with the OPA method to extend its operational range and key rate. Theoretical analysis is conducted using the entanglement-based (EB) scheme, with a two-mode squeezed state as the resource, followed by two OPAs on the state. Preliminary analysis shows that with OPA, CV QKD can tolerate much higher losses and detection inefficiencies, thus potentially enabling longer transmission lengths. Specifically, when the OPA gain is sufficiently large, e.g., 30dB, the key rate improves by approximately a factor of 3 compared to that without OPA, even when system noise and detection inefficiency are quite large.\nMeanwhile, the maximum transmission length can be increased by about 25km. We study system performance by varying parameters, including OPA gains, transmission length (loss), and squeezing values. Further, we propose a multi-user CV QKD scheme, in which an OPA is placed before each receiver. The overall key rate is analyzed, demonstrating robustness to loss with OPAs. Similarly, the key rate can be significantly improved with OPA under large noise and transmission loss, compared to that without OPA. The proposed scheme provides a promising path for extending the operational scale of present CV QKD protocols and lays the foundation for subsequent experimental implementations.",
-       "u": "https://indico.global/event/16926/contributions/166041/"
-      },
-      {
        "id": "c190694",
        "t": "MEMS-Reconfigurable Bilayer Metasurface Bandpass Filter for Tunable Terahertz Transmission",
        "s": "15:30",
@@ -12186,20 +12114,6 @@
        "u": "https://indico.global/event/16926/contributions/164197/"
       },
       {
-       "id": "c190748",
-       "t": "Nanoscale Vacuum Channel Diode-Based Integrated Half-Adder Circuit",
-       "s": "15:30",
-       "e": "16:30",
-       "sp": [
-        {
-         "n": "Anthony Tricker-Reissig",
-         "a": "Royal Melbourne Institute of Technology"
-        }
-       ],
-       "d": "With semiconductors reaching their limits and unable to follow Moore’s Law, nanoscale vacuum channel devices are receiving significant attention as a potential alternative to next-generation electronics. This is due to their benefits of high-frequency operation, radiation hardness, wide range of thermal operation, and compatibility with CMOS fabrication techniques. While this technology has been extensively explored in gated active switching devices with three or more terminals, these devices are more complex and difficult to fabricate compared to simple two terminal nanoscale vacuum channel diodes (NVCDs). This paper explores the design and fabrication of NVCD large arrays. Additionally, a half-adder circuit is simulated using the NVCD lumped-element unit cell model and corresponding NOR gate developed from experimental data.\nTo begin with, the NVCD array with 650 devices are fabricated through a combination of electron beam lithography (EBL), metal deposition and liftoff. After fabrication, the current is measured during a voltage sweep from -25 to 25 V providing the IV curve. The IV data is validated via curve fitting to follow Fowler-Nordheim tunnelling in the high voltage regions, and Schottky emission at low voltages. A theoretical model of emission is constructed from these testing results and then combined with COMSOL electrostatic simulations to create a novel lumped-element circuit model of the device.\nIn combination with discrete components, a NOR logic gate SPICE model circuit is proposed utilising the theoretical emission model in previous work. The NOR gate is chosen due to logical completeness. The proposed NOR gate provides a rail-to-rail voltage output at 0-25 V. Using the previously reported NOR gate, a half-adder circuit is simulated in this work. This functional arithmetic circuit serves as a proof-of-concept for the emerging NVCD technology and as such shows a pathway for fully semiconductor-free nanoscale vacuum channel integrated circuits.",
-       "u": "https://indico.global/event/16926/contributions/166312/"
-      },
-      {
        "id": "c190740",
        "t": "New Understandings in Gravitational Theory and Cosmology",
        "s": "15:30",
@@ -12212,20 +12126,6 @@
        ],
        "d": "A simple, elegant theory of gravity that necessarily follows from revised perspectives on mass, light-speed and spacetime will be presented. It still has time changing with both movement and gravitational potential of massive objects, but “space” (distance) is not contracted. Lorentz invariance, as originally proposed, requires the length of objects to be reduced; not the length of empty “space” between objects. A consequence is that many other inversions of properties are demanded. For example, the energy levels of atoms are blueshifted at higher gravitational potentials rather than massless photons being redshifted. Matter gains energy from the work done, against gravity, when separating mass further from other mass. The mass of the same matter increases. As Einstein said, mass is simply stored energy. Immediate consequences include that clock-rate and oscillation frequency are proportional to gravitational potential while light-speed is in inverse proportion. This demands that distant supernovae will be further away than expected, per unit time since emission, when assuming a constant light-speed. The correction accurately removes all evidence for an accelerating expansion while explaining the cause of apparent dark energy. The changes in understanding also remove singularities inside black holes; overcome the flatness and horizon problems, and appear able to remove the need for dark matter. The remarkable conclusions reached are that the universe is not expanding and that observations, including nuclei abundances, do not require a big bang. These numerous challenges to the current consensus model of cosmology are not made lightly or without evidence. Hence, an outline will be given of how and why the revised understandings can still reproduce all the predictions claimed by general relativity’s warped spacetime. It is hoped that this oral presentation will stimulate critical examination of the arguments, evidence and possible tests, as detailed in an exposition downloadable from the web.",
        "u": "https://indico.global/event/16926/contributions/165924/"
-      },
-      {
-       "id": "c190746",
-       "t": "Noise induced by time dependent feedback in atomic clocks",
-       "s": "15:30",
-       "e": "16:30",
-       "sp": [
-        {
-         "n": "Aidan Strathearn",
-         "a": ""
-        }
-       ],
-       "d": "While the fundamental limits to atomic clock stability resulting from measurement noise are by now well understood, the limits imposed by the feedback mechanism itself have received only a relatively fragmented treatment.\nHere we develop a general description of noise in atomic clocks that arises whenever the feedback is time dependent, i.e. in violation of the assumptions of linear time invariant control.\nOur framework unifies and generalises the Dick effect that arises due to dead time during clock interrogation, and the intermodulation effect that occurs in clocks interrogated via modulation spectroscopy.",
-       "u": "https://indico.global/event/16926/contributions/166042/"
       },
       {
        "id": "c190750",
@@ -12282,20 +12182,6 @@
        ],
        "d": "Innovations in technology resulting from the discovery and fabrication of 2-dimensional materials have furthered the advancement of technology to a level previously believed unattainable. The low spatial requirements and the unique phenomena that occur at such a reduced scale have provided numerous avenues for utilising these materials. Graphene has showcased its incredible versatility in numerous technological applications, ranging from an additive in concrete to increase stability to use in quantum computers. With new 2-D materials being discovered and developed, analysis of their properties is paramount to determining their value for future applications. An exciting 2-D material that has only recently been fabricated in the past few years is Diamane, a 2-dimensional diamond. Similar to graphene, which consists solely of carbon atoms, Diamane is bonded in a tetrahedral structure rather than graphene’s honeycomb lattice. The structure of diamond isn’t stable in its reduced 2-Dimensional state and requires either high pressure to retain its structure or termination of ‘dangling’ bonds that provide stability for the 2-D diamond. One such case of particular interest is that of fluorine-terminated diamane (F-diamane). F-Diamane has been shown to have similar optical properties to those of bulk diamond.\n\nColour centres in diamond are of particular interest for their potential in quantum applications, as the stability of the diamond structure provides the necessary conditions to exhibit quantum phenomena at room temperature. Addressable colour centres in 2-dimensional materials will allow for greater utility and isolation of the quantum phenomena and provide future avenues for exploration. Colour centres in F-diamane are explored experimentally using Raman spectroscopy and Confocal fluorescence Microscopy.",
        "u": "https://indico.global/event/16926/contributions/165128/"
-      },
-      {
-       "id": "c190700",
-       "t": "Photon mixing in Topological Nodal Ring",
-       "s": "15:30",
-       "e": "16:30",
-       "sp": [
-        {
-         "n": "Umme Sara Alam",
-         "a": "University of Wollongong"
-        }
-       ],
-       "d": "We investigate the linear and nonlinear photon-mixing response of nodal ring semimetals in the terahertz frequency regime. Using a theoretical framework, we demonstrate that these materials exhibit a remarkably strong third-order nonlinear current, which is significantly enhanced with increasing temperature and remains robust up to room temperature. The nonlinear response reaches a magnitude comparable to the linear current under experimentally accessible electric-field strengths of approximately (10^6\\ \\mathrm{V,m^{-1}}). These findings highlight the exceptional nonlinear optical properties of nodal ring semimetals and establish them as promising materials for efficient room-temperature terahertz photon-mixing and next-generation nonlinear optoelectronic and photonic devices.",
-       "u": "https://indico.global/event/16926/contributions/164307/"
       },
       {
        "id": "c190716",
@@ -12592,20 +12478,6 @@
        "u": "https://indico.global/event/16926/contributions/165808/"
       },
       {
-       "id": "c190736",
-       "t": "Tunable, non-diffracting perfect optical vortex lasers",
-       "s": "15:30",
-       "e": "16:30",
-       "sp": [
-        {
-         "n": "Hongji Sun",
-         "a": "Shenzhen Technology University Future Technology School"
-        }
-       ],
-       "d": "Perfect vortex beams (PVBs) effectively break the restriction where the annular ring size expands with increasing topological charges by reshaping the spatial spectrum of conventional orbital angular momentum (OAM) modes. However, conventional generation approaches typically rely on complex extra-cavity modulation systems, and the PVBs are strictly constrained to the Fourier plane, precluding long-distance propagation, which severely limits the practical applications of perfect vortex beams. To address this, here we report an integrated fiber laser based on metasurfaces, in which a metasurface is placed inside the laser cavity to partially modulate the oscillating beam; by utilizing a cubic freeform lens phase to precisely regulate the wavefront distribution and the corresponding curvature gradient of the optical field, a non-diffracting perfect vortex beam output is obtained, while the unmodulated portion continues to sustain the intra-cavity resonance. Notably, through the flexible design of the freeform lens phase, we further extend these non-diffracting perfect vortex beams to generalized morphologies with arbitrary shapes. Experimental results demonstrate that we have successfully achieved the direct lasing output of circular and polygonal perfect vortex beams with a non-diffracting distance exceeding 30 cm, and benefiting from the spin-decoupled phase modulation method of the metasurface, the flexible switching between non-diffracting perfect vortex beams with different topological charges (l = 10 and l = 30) is further realized. This architecture provides a mature design paradigm for integrated, tunable structured-light lasers, which is expected to promote the development of technologies such as high-capacity optical communications and far-field super-resolution imaging.",
-       "u": "https://indico.global/event/16926/contributions/165810/"
-      },
-      {
        "id": "c190723",
        "t": "Tuning the magnetic properties of rare-earth nitrides for use in cryogenic memories",
        "s": "15:30",
@@ -12799,20 +12671,6 @@
        ],
        "d": "Super resolution techniques have achieved impressive results in fields such as microscopy and lithography where engineered sources of light can be used to beat the diffraction limit [1]. However, for astronomy the light source is set by the target object and as such to achieve super resolution a measurement must passively extract more information from each photon. One such measurement scheme that achieves this is spatial mode demultiplexing (SPADE), which measures the incoming field in a basis that is more sensitive to small separations between sources than direct imaging [2]. There have been numerous recent laboratory demonstrations of SPADE’s use to perform quantum-optimal parameter estimation in laboratory environments with narrowband thermal and coherent sources [3,4]. There is has also been a recent demonstration of the technique for photocentre measurements on sky [5]. If parameter estimation of this technique can be extended to the sources more closely resembling astronomical sources, then the technique offers great promise to scale the performance of existing and future telescopes, in some cases offering improvements of more than an order of magnitude than direct imaging.\n\nWe present experimental results that advance this technique in imaging scenarios more relevant to astronomy than existing literature. In laboratory experiments based on demultiplexing with a multi plane light converter, we show parameter estimation performance of both separation and relative brightness when imaging broadband incoherent sources separated below the diffraction limit by up to two orders of magnitude. We also show the first on-sky demonstration of binary mode sorting based hypothesis testing with this technique, in a proof-of-principle demonstration. Our results show hypothesis testing performance that outperforms theoretically ideal direct imaging for a system with an equivalent point spread function.\n\n[1] DOI: 10.1038/s41566-024-01516-w\n[2] DOI: 10.1080/00107514.2020.1736375\n[3] DOI: 10.1364/OPTICAQ.505457\n[4] DOI: 10.1364/OPTICA.545414\n[5] DOI: 10.3847/2041-8213/ae0739",
        "u": "https://indico.global/event/16926/contributions/163221/"
-      },
-      {
-       "id": "c188687",
-       "t": "GLINT: the black magic of nulling interferometry",
-       "s": "17:45",
-       "e": "18:00",
-       "sp": [
-        {
-         "n": "Matteo Colombo",
-         "a": "The University of Sydney"
-        }
-       ],
-       "d": "The detection and characterisation of exoplanets requires the suppression of the overwhelming glare of their host stars while preserving the much fainter planetary signal. We present GLINT (Guided-Light Interferometric Nulling Technology), which is a nuller interferometer operating within the SCExAO instrument at the Subaru Telescope. This presentation introduces the current GLINT architecture, based on a three-input integrated photonic beam combiners that coherently combine multiple Subaru sub-apertures. The photonic design provides precise optical path matching, passive stability, and simultaneous photometric and interferometric outputs, enabling accurate calibration of the interferometric signals. Complimenting the photonic device, we present the successful implementation of real-time fringe tracking, which maintains the destructive interference condition during on-sky observations. We also outline the planned implementation of amplitude tracking to actively balance the flux between interferometric arms, further improving null stability and calibration accuracy.\nFinally, we present recent engineering observations demonstrating the instrument's on-sky performance. Measurements of the resolved star Alf Boo validate the stability of the fringe-tracking system and quantify the achievable null performance under realistic observing conditions. Observations of a binary star further demonstrate GLINT's ability to recover astrophysical interferometric signals while operating in nulling mode, highlighting its capability as both an engineering testbed and a pathfinder scientific instrument.\nThese results represent an important milestone towards future photonic nulling interferometers, demonstrating that integrated beam combiners, real-time fringe control, and amplitude stabilisation provide a promising path toward the direct detection and spectroscopic characterisation of nearby exoplanets.",
-       "u": "https://indico.global/event/16926/contributions/163222/"
       }
      ]
     },
@@ -13289,18 +13147,18 @@
        "u": "https://indico.global/event/16926/contributions/164202/"
       },
       {
-       "id": "c188577",
-       "t": "Characterisation of MBE HgCdTe Grown on Novel Buffer Layers",
+       "id": "c194404",
+       "t": "Electron Beam Induced Current study of Reactive Ion Etch induced pn junctions in Mercury Cadmium Telluride",
        "s": "17:30",
        "e": "17:45",
        "sp": [
         {
-         "n": "Charles Musca",
-         "a": "UWA"
+         "n": "Daniel Morley",
+         "a": "University of Western Australia"
         }
        ],
-       "d": "HgCdTe remains the leading material system for high performance infrared detection across the infrared spectral bands. However, its full potential is limited by current substrate technologies, particularly CdZnTe (CZT), which, although lattice matched, is expensive, available only in small sizes and difficult to produce. These constraints restrict device architectures, impede the development of curved focal plane arrays and impose significant manufacturing limitations. This work investigates molecular beam epitaxy (MBE) grown buffer layers engineered for high crystalline quality and compatibility with alternative (III-V) substrates and possible subsequent substrate lift off in some applications.\nSeveral MBE grown buffer layer structures are examined, designed both to support high quality HgCdTe epitaxy and to allow controlled delamination of the substrate. Initial structures are grown on CZT substrates, with the intention of transferring the technology to alternative substrates in future work. Buffer layers include CdZnTe/CdTe strained superlattices that can effectively reduce dislocation density in subsequently grown epitaxial layers. Strained superlattices are also studied as dislocation filtering layers (DFL) to reduce dislocation density.\nMaterial quality is evaluated using non contact minority carrier lifetime technique, a relatively new characterisation method for HgCdTe. In addition, laser beam induced current (LBIC) measurements will be used to determine any electrically active defects present in the MBE-grown material. Lifetime and LBIC spatial maps will be presented to assess uniformity across the wafers. Carrier mobility measurements further benchmark transport properties and assess defect related scattering within each buffer configuration.\nThe performance of these novel buffer structures is compared with standard MBE grown HgCdTe layers deposited directly on CZT. Results demonstrate the strong potential of engineered MBE grown buffer layers to enable next generation HgCdTe epilayers suitable for curved focal plane arrays and substrate free infrared detector structures.",
-       "u": "https://indico.global/event/16926/contributions/164199/"
+       "d": "The University of Western Australia (UWA) has established the use of Reactive Ion Etching (RIE) for n-on-p junction formation for high performance infrared imaging arrays made from Mercury Cadmium Telluride (MCT). A comprehensive understanding of RIE-induced effects on device parameters and the role of defects remains crucial for developing ultra-high quantum efficiency IR sensors and extending their operating temperatures. RIE is uniquely positioned to fabricate high quality n-on-p photodiodes through the conversion of p-type material into a highly doped n-type material caused by the diffusion of Hg atoms from the etched surface generating electrically active defects.\n\nThis work will present high resolution EBIC profiles of both mid-wave and long-wave MCT detailing the different responses to RIE parameters from the two compositions. The long-wave MBE grown sample has been patterned with meta-structures, RIE etched crosses, with the aim to increase longwave absorption beyond the as grown MCT limit and EBIC measurements were then used to identify the extent of the conversion process induced by the etching process. Comparative measurements of low and high electron penetration depth were generated using two different acceleration voltages to provide comprehensive examination of the unit cell, separating the surface/substrate effects. Simulations in Sentaurus TCAD were then used to compare the expected EBIC response from a completely n type sample to a sample with lateral n+ region diffusion. The measured signal only became apparent when the n+ region was introduced, verifying its effect on the signal and existence. The mid-wave LPE grown sample has been used to conduct a study of the depth and lateral extension the p-to-n type converted region as a function of temperature during RIE etching. High resolution cross-sectional imaging of the junction will be presented along with simulations confirming the device structure extracted.",
+       "u": "https://indico.global/event/16926/contributions/164217/"
       }
      ]
     },
@@ -13310,7 +13168,7 @@
      "cat": "special",
      "grp": "",
      "start": "16:30",
-     "end": "18:00",
+     "end": "18:07",
      "room": "Belinda Hutchinson Building",
      "desc": "",
      "conv": [
@@ -13331,6 +13189,20 @@
        ],
        "d": "Michael Hall had a remarkable career in quantum physics, and I will begin with a brief overview of it. One of his favourite approaches to problems was the use of entropic measures, which he eventually converted me to. Here I study the entropy of laser beams [1], a topic hitherto overlooked. A laser beam is often modelled by a pure coherent state. In fact, its state is mixed, even if it has coherent-state photon-number statistics (Poissonian), because the phase must vary. I consider such an ideal laser beam, with phase diffusion rate $\\ell$, equal to its (Lorentzian) spectral width. I show that the beam entropy is extensive, with an entropy flow of $\\dot{S}=k_{\\rm B}\\sqrt{\\dot{N}\\ell}$, where $\\dot{N}$ is the number flow. I give an intuitive explanation for this strikingly simple result and compare it to the entropy flow of a unidirectional thermal beam. If time permits, I will present an unpublished co-authored result for the entropy of a more general laser beam, with non-Possonian number statistics [2]. Amazingly, in the limit of an isometric laser gain process which is applied regularly in time, the beam's entropy flow can vanish, despite its spectrum having a non-zero width.\n[1] H. M. Wiseman, “The Entropy Flow of a Laser Beam” Optics Letters 51, 3977-9 (2026).\n[2] L. A. Ostrowski, A. V. Thomas, and H. M. Wiseman, in preparation.",
        "u": "https://indico.global/event/16926/contributions/174913/"
+      },
+      {
+       "id": "c194402",
+       "t": "Who do you need to trust?",
+       "s": "16:52",
+       "e": "17:14",
+       "sp": [
+        {
+         "n": "Eric Cavalcanti",
+         "a": "Griffith University"
+        }
+       ],
+       "d": "Michael Hall was someone I could trust. One of the pleasures of doing physics with him was asking how far we could get without having to trust anyone. In this talk I’ll revisit work from Michael, Howard Wiseman and I, where we generalised and clarified an earlier result of Francesco Buscemi. We showed that a referee can certify entanglement, Bell nonlocality or EPR steering between two distant parties without needing to trust either party of their measurement devices. By sending them suitably chosen quantum states, the referee can place that trust in their own preparation device instead. I’ll trace how this idea has developed since then, including recent works that further replace the trust in devices with trust in one or another causal structure. Along the way I’ll reflect on a question that runs through much of Michael’s work: which assumptions does an experiment really need?",
+       "u": "https://indico.global/event/16926/contributions/175740/"
       },
       {
        "id": "c193066",
@@ -13900,7 +13772,9 @@
      "end": "10:30",
      "room": "Belinda Hutchinson Building",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Julio Magdalena de la Fuente"
+     ],
      "url": "https://indico.global/event/16926/sessions/24842/",
      "talks": [
       {
@@ -14057,7 +13931,7 @@
      "room": "Belinda Hutchinson Building",
      "desc": "",
      "conv": [
-      "Toby Severs Millard"
+      "Ben Russell"
      ],
      "url": "https://indico.global/event/16926/sessions/24900/",
      "talks": [
@@ -14306,7 +14180,7 @@
       },
       {
        "id": "c191566",
-       "t": "TBA",
+       "t": "Where do we go from here? – Plans in Particle Physics and Cosmology",
        "s": "11:45",
        "e": "12:30",
        "sp": [
@@ -14315,7 +14189,7 @@
          "a": "University of California Berkeley (US)"
         }
        ],
-       "d": "TBA",
+       "d": "In the area of basic physics from the smallest, elementary particles, to the largest, the universe, we have established standard models. Yet we already know that the models are awfully incomplete. I will discuss what the problems are and how we hope to solve them in the near future.",
        "u": "https://indico.global/event/16926/contributions/173896/"
       }
      ]
