@@ -60,6 +60,7 @@ const TESTS = [
   { name: 'chips', run: [[T('chips.js'), REPO]], judge: fails },
   { name: 'func29', run: [[T('func29.js'), REPO]], judge: fails },
   { name: 'sw', run: [[T('sw.js'), REPO]], judge: fails },
+  { name: 'swarm', run: [[T('swarm.js'), REPO]], judge: fails },
   { name: 'errors', run: [[T('errors.js'), REPO]], judge: o => {
     const e = count(o, /^(ERR|CONSOLE) /gm), cls = /^class (.*)$/m.exec(o);
     return { ok: !e && !!cls, info: `${e} errors, body class "${cls ? cls[1] : '?'}"` };
