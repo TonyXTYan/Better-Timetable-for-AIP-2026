@@ -25,7 +25,9 @@ function withTransition(kind, fn, from, opts = {}){
     const o = { ...opts, press: null, pressEl: opts.press }, freeze = txFreezes(kind, o), first = freeze ? 0 : txSlideFirst(o, opts.press, kind);
     const go = () => { txPre(o); txStart(kind, fn, from, o); }, run = txTimed(fn, o), now = () => { txPre(o); run(); };
     if (R) R.freezes = freeze;
-    txPending(opts.press, go, now, freeze, first > 0);
+    // (?d22=1: the motion starts in the press's own frame, toward the predicted view)
+    const d22go = D22_ON && !freeze && d22SpecKind(kind, o) && flipFor(kind, o) ? () => d22SpecStart(kind, o) : null;
+    txPending(opts.press, go, now, freeze, first > 0, d22go);
     return;
   }
   txPre(opts);
@@ -98,6 +100,8 @@ function txStart(kind, fn, from, opts){
   const noTx = () => { if (!viewTx?.vt) clear(); };
   const R = TXP && txpLive(txpCur) ? txpCur : null;
   if (R) txpAt('go', R);
+  // (?d22=1: a motion started at the press goes on only into the engine's change)
+  if (D22_ON && D22.spec && (motionReduced() || !flipFor(kind, opts))) d22SpecEnd();
   if (motionReduced()){ if (R) R.kind = 'reduced'; txTimed(fn, opts)(); if (R) txpFrame(R, 'raf1', true); return; }
   // (the prototype engine, ?engine=flip: no snapshot; 35-flip.js)
   if (flipFor(kind, opts)){
@@ -600,7 +604,7 @@ function pageHeavy(){
 // (no busy cursor: a class on the root restyles the whole page, which on a slow phone
 // costs as much as the frame itself). A click or key meanwhile applies the change at
 // once (`now`, unanimated); Back, Forward or a new address drops it.
-function txPending(press, go, now, freeze = true, lead = false){
+function txPending(press, go, now, freeze = true, lead = false, d22go = null){
   // (a record of its own, but for withTransition's, just made)
   const R = !TXP ? null : txpLive(txpCur) && txpCur.press === undefined && performance.now() - txpCur.at < 100 ? txpCur : txpBegin('pending', { own: true });
   if (R){ txpAt('press', R); Object.defineProperty(R, 'g', { value: press.parentElement, configurable: true }); }
@@ -617,10 +621,11 @@ function txPending(press, go, now, freeze = true, lead = false){
     if (viewTx === tx) viewTx = null;
   };
   // (slide: the selection slides at the press, never held for the new view, segPlace)
-  const tx = viewTx = { run: () => { if (!ran){ end(); if (R){ R.settled = true; txpCur = R; } now(); if (R) txpFrame(R, 'raf1', true); } }, vt: null, slide: true, freeze, group: g, press,
-    drop: e => { if (!ran){ end(); if (R){ R.dropped = true; txpEnd(R); } segDefer(g, e); paint(false); } } };
+  const tx = viewTx = { run: () => { if (!ran){ end(); if (d22go) d22SpecEnd(); if (R){ R.settled = true; txpCur = R; } now(); if (R) txpFrame(R, 'raf1', true); } }, vt: null, slide: true, freeze, group: g, press,
+    drop: e => { if (!ran){ end(); if (d22go) d22SpecEnd(); if (R){ R.dropped = true; txpEnd(R); } segDefer(g, e); paint(false); } } };
   requestAnimationFrame(ts => {
     if (R){ txpAt('pressRaf', R); R.pressRafTs = ts; }
+    if (d22go && !ran){ try { d22go(); } catch (e){ d22SpecEnd(); } if (R && D22.spec) txpAt('spec', R); }
     const run = () => setTimeout(() => { if (!ran){ end(); if (R) txpCur = R; go(); if (R && R.own) txpFrame(R, 'raf1', true); } });
     // (lead: two frames on, withTransition)
     if (lead) requestAnimationFrame(() => requestAnimationFrame(run)); else run();

@@ -162,6 +162,74 @@ async function pressCompare(p, sel, to, name) {
   console.log(`phases (from, build, strip, lay+read) ${JSON.stringify(await p.evaluate(() => __d22.D22.stat.ph.slice(0, 12)))}\nprobe ms: n ${ms.length} median ${ms[ms.length >> 1]} p95 ${p95}; stat ${JSON.stringify(await p.evaluate(() => ({ ...__d22.D22.stat, ms: undefined })))}`);
   check(!errs.length, 'no page errors', errs.slice(0, 3).join(' | '));
 
+  // ---- stage 2: the motion starts at the press (the engine on), retargeted to the real view
+  async function stage2(tamper) {
+    const ps = await ctx.newPage(), e2 = [];
+    ps.on('pageerror', e => e2.push(e.message));
+    await ps.goto(`${pageUrl(repo)}?now=${NOW}&engine=flip&d22=1#day=${DAY}`);
+    await ps.waitForTimeout(800);
+    await ps.evaluate(() => window.scrollTo(0, programTop() + 1400));
+    await waitPred(ps, { layout: 'calendar' });
+    // (tamper: the prediction's items moved 300px down, so every ghost sets off the wrong way)
+    // (all but the item the press keeps your place by, which sets where the view lands)
+    if (tamper) await ps.evaluate(tamper => { const a = layAnchor(); for (const [k, q] of __d22.D22.preds.get(__d22.key({ layout: 'calendar' })).rects) if (!a || k !== a.key) q.y += tamper; }, tamper);
+    // (every ghost's path, frame by frame: a turn back on either axis over 0.5px counts)
+    await ps.evaluate(() => {
+      const path = window.__gp = new Map(), t0 = performance.now();
+      const tick = () => {
+        for (const g of document.querySelectorAll('.flip-layer .flip-items [data-sid], .flip-layer .flip-items [data-tid]')){
+          if (g.parentElement.closest('[data-sid], [data-tid]')) continue;
+          const r = g.getBoundingClientRect(), k = g.dataset.tid || g.dataset.sid;
+          (path.get(k) || path.set(k, []).get(k)).push([r.left, r.top]);
+        }
+        if (performance.now() - t0 < 2500) requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    const s0 = await ps.evaluate(() => ({ specs: __d22.D22.stat.specs || 0, rt: __d22.D22.stat.rt ? __d22.D22.stat.rt.n : 0, fade: __d22.D22.stat.rt ? __d22.D22.stat.rt.fade : 0 }));
+    await ps.click('#scheduleLayout [data-layout=calendar]');
+    await settle(ps);
+    await ps.waitForTimeout(300);
+    const r = await ps.evaluate(() => {
+      const bar = stickyWrap.getBoundingClientRect().bottom, els = [...document.querySelectorAll('#main [data-sid], #main [data-tid]')].filter(e => { const r = e.getBoundingClientRect(); return r.height > 2 && r.top >= bar - 1 && r.top < innerHeight; }).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+      const st = __d22.D22.stat;
+      let turns = 0;
+      for (const v of window.__gp.values()) for (const ax of [0, 1]){
+        let dir = 0;
+        for (let i = 1; i < v.length; i++){ const d = v[i][ax] - v[i - 1][ax]; if (Math.abs(d) <= .5) continue; const sg = Math.sign(d); if (dir && sg !== dir) turns++; dir = sg; }
+      }
+      return { turns, specs: st.specs || 0, why: st.why, rt: st.rt ? st.rt.n : 0, fade: st.rt ? st.rt.fade : 0, err: st.rt ? st.rt.err.slice(-6) : [], layers: document.querySelectorAll('.flip-layer, .d22-probe').length, op: getComputedStyle(document.getElementById('main')).opacity,
+        anims: document.getElementById('main').getAnimations({ subtree: true }).filter(a => a.playState === 'running' && a.animationName === undefined).length, y: Math.round(scrollY), first: els[0] && (els[0].dataset.tid || els[0].dataset.sid), top: els[0] && Math.round(els[0].getBoundingClientRect().top), spec: !!__d22.D22.spec };
+    });
+    await ps.close();
+    return { s0, r, e2 };
+  }
+  {
+    const { s0, r, e2 } = await stage2(0);
+    check(!r.turns, 'stage 2: no ghost turns back', `${r.turns} turns`);
+    check(r.specs > s0.specs, 'stage 2: the motion started at the press', `why "${r.why}"`);
+    check(r.rt > s0.rt, 'stage 2: retargeted to the real view', `${r.rt - s0.rt} moves, errors ${r.err}`);
+    check(!r.layers && r.op === '1' && !r.anims && !r.spec, 'stage 2: nothing left after settle', JSON.stringify(r));
+    check(!e2.length, 'stage 2: no page errors', e2.join(' | '));
+    // (the place: as with the engine alone)
+    const po = await ctx.newPage();
+    await po.goto(`${pageUrl(repo)}?now=${NOW}&engine=flip#day=${DAY}`);
+    await po.waitForTimeout(800);
+    await po.evaluate(() => window.scrollTo(0, programTop() + 1400));
+    await po.waitForTimeout(2500);
+    await po.click('#scheduleLayout [data-layout=calendar]');
+    await settle(po);
+    await po.waitForTimeout(300);
+    const z = await po.evaluate(() => { const bar = stickyWrap.getBoundingClientRect().bottom, els = [...document.querySelectorAll('#main [data-sid], #main [data-tid]')].filter(e => { const r = e.getBoundingClientRect(); return r.height > 2 && r.top >= bar - 1 && r.top < innerHeight; }).sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top); return { y: Math.round(scrollY), first: els[0] && (els[0].dataset.tid || els[0].dataset.sid), top: els[0] && Math.round(els[0].getBoundingClientRect().top) }; });
+    await po.close();
+    check(z.y === r.y && z.first === r.first && Math.abs(z.top - r.top) <= 1, 'stage 2: the place is the engine\'s own', `d22 ${r.first}@${r.top} y${r.y} / engine ${z.first}@${z.top} y${z.y}`);
+  }
+  for (const off of [300, -300]) {
+    const { s0, r, e2 } = await stage2(off);
+    check(!r.turns, `stage 2: a prediction ${off}px off never turns a ghost back`, `${r.turns} turns; ${r.fade - s0.fade} cross-faded, ${r.rt - s0.rt} retargeted`);
+    check(!r.layers && r.op === '1' && !r.anims && !r.spec && !e2.length, `stage 2: nothing left after it (${off}px)`, JSON.stringify(r) + e2.join(' | '));
+  }
+
   // flag off: no predictor
   const q = await ctx.newPage();
   await q.goto(`${pageUrl(repo)}?now=${NOW}#day=${DAY}`);

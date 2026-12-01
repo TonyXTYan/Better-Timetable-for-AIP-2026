@@ -30,6 +30,7 @@
 //               (intervals between frames while it moves), nf; and items (animated: the
 //               engine's own count, flipN, or the view transition's named elements). Adds
 //               &txmo=0 (txprof's per-frame animation watch off: it costs 30-50ms a frame)
+//   [--d22 1]   the page with ?d22=1 (Decision 22): each press waits until the page holds a prediction for its view
 //   [--dpr N]   device pixel ratio (default 1 desktop, 3 phone)
 //   [--headed 1] a visible browser window (a real GPU, the display's own refresh: for a
 //               measurement on a real machine, e.g. the owner's Mac)
@@ -63,6 +64,7 @@ function serve(){
 }
 const DEV = arg('dev', 'd1280'), CPU = +arg('cpu', 1), SAVED = +arg('saved', 0), REPS = +arg('reps', 5), WARM = +arg('warm', 1);
 const OUT = arg('out', path.join(__dirname, 'out')), ONLY = arg('only', ''), TRACE = arg('trace', '');
+const D22 = +arg('d22', 0);   // --d22 1: ?d22=1 (Decision 22's predictor and press-time motion); each press waits for its prediction
 const ENGINE = arg('engine', ''), BENCH = +arg('bench', 0), VX = arg('vx', ''), HOLD = +arg('hold', 0), CAST = +arg('cast', 0), CPUPRE = +arg('cpupre', 0), R_CPUK = [];
 const { execFileSync } = require('child_process');
 const NOW = '2026-11-26T15:00', DAY = '2026-12-08';
@@ -165,7 +167,7 @@ async function press(p, sel, b){
     // starts after load, as the baseline harness did
     const cdp = IS_CR ? await ctx.newCDPSession(p) : null;
     if (CPUPRE && CPU > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: CPU });
-    await p.goto(`${pageUrl(W)}?now=${NOW}&txprof=1${ENGINE ? '&engine=' + ENGINE : ''}${BENCH ? '&txmo=0' : ''}${S.hash ? '#' + S.hash : ''}`);
+    await p.goto(`${pageUrl(W)}?now=${NOW}&txprof=1${ENGINE ? '&engine=' + ENGINE : ''}${BENCH ? '&txmo=0' : ''}${D22 ? '&d22=1' : ''}${S.hash ? '#' + S.hash : ''}`);
     await p.waitForTimeout(1200 * (CPUPRE ? CPU : 1));
     await p.evaluate(at => { window.scrollTo({ top: programTop() + (at === 'list' ? 400 : 0), behavior: 'instant' }); }, S.at);
     await p.waitForTimeout(600);
@@ -176,6 +178,7 @@ async function press(p, sel, b){
     const rounds = WARM + REPS;
     for (let i = 0; i < rounds; i++){
       for (const [di, [dn, sel]] of S.presses.entries()){
+        if (D22) await p.waitForFunction(sel => { const b = document.querySelector(sel); if (!window.__d22 || !b) return true; const to = b.dataset.layout ? { layout: b.dataset.layout } : b.dataset.orient ? { orient: b.dataset.orient } : b.dataset.level ? { programTalks: b.dataset.level === 'talks' } : null; return !to || !!__d22.D22.preds.get(__d22.key(to)); }, sel, { timeout: 10000 * CPU, polling: 100 }).catch(() => console.error('(no prediction for ' + sel + ')'));
         const n0 = await p.evaluate(() => window.__txprof.length), e0 = await p.evaluate(() => window.__evt.length);
         const tr = TRACE === `${name}:${di}` && i === rounds - 1;
         if (tr) await startTrace(cdp);
@@ -183,6 +186,7 @@ async function press(p, sel, b){
         if (BENCH && !IS_CR) await p.evaluate(() => { window.__rf = []; const t0 = performance.now(); const tick = t => { window.__rf.push(t); if (performance.now() - t0 < 4000) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
         const cast = (CAST || BENCH) && IS_CR && name !== 'fold' ? await castStart(p, cdp, sel, path.join(OUT, `cast-${DEV}-${CPU}x-${SAVED}-h${HOLD}-${name}-${di}-${i}`)) : null;
         await press(p, sel, b);
+        if (D22) setTimeout(() => p.evaluate(() => window.__d22 && __d22.D22.stat.why).then(w => { if (w) console.error(`(${sel}: no press-time motion: ${w})`); }, () => {}), 300);
         // wait for the switch's record to end (and, for a fold, its own)
         const t = Date.now();
         let recs = [];

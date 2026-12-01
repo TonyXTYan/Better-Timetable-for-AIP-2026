@@ -45,7 +45,7 @@ const DAY = arg('day', '2026-12-08');
   const p = await ctx.newPage();
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const hash = (VIEW === 'list' ? `day=${DAY}` : `layout=calendar&day=${DAY}&orient=${VIEW}`) + (+arg('talks', 0) ? '&talks=1' : '');
-  await p.goto(`${pageUrl(W)}?now=2026-11-26T15:00&engine=${ENGINE}#${hash}`);
+  await p.goto(`${pageUrl(W)}?now=2026-11-26T15:00&engine=${ENGINE}${SPEC ? '&d22=1' : ''}#${hash}`);
   await p.waitForTimeout(1500);
   await p.evaluate(v => window.scrollTo({ top: programTop() + (v === 'list' ? 400 : 0), behavior: 'instant' }), VIEW);
   await p.waitForTimeout(500);
@@ -61,7 +61,11 @@ const DAY = arg('day', '2026-12-08');
   const out = [];
   for (let i = 0; i < REPS; i++){
     const sel = seq[i % seq.length];
-    await p.evaluate(([N, cpu, hold]) => {
+    // (--spec 1: the press waits for the page's prediction of the view it goes to, a fresh
+    // prediction as the targets ask; then the ghosts are followed too, as g<key>: those
+    // that set off at the press are what moves before the redraw)
+    if (SPEC) await p.waitForFunction(sel => { const b = document.querySelector(sel); if (!window.__d22 || !b) return true; const to = b.dataset.layout ? { layout: b.dataset.layout } : b.dataset.orient ? { orient: b.dataset.orient } : b.dataset.level ? { programTalks: b.dataset.level === 'talks' } : null; return !to || !!__d22.D22.preds.get(__d22.key(to)); }, sel, { timeout: 8000, polling: 100 }).catch(() => console.log('(no prediction for ' + sel + ')'));
+    await p.evaluate(([N, cpu, hold, spec]) => {
       const SEL = '.card[data-sid], .talk[data-tid], .ag-row, .hz-bar, .hz-talk, .vt-card, .vt-tk, .week-blk, .week-tk';
       const main = document.getElementById('main'), key = el => el.dataset.tid ? 't' + el.dataset.tid : 's' + (el.dataset.sid || el.dataset.weekSid);
       window.__cj = []; window.__cjPd = null; let t0 = performance.now(), on = false;
@@ -82,11 +86,16 @@ const DAY = arg('day', '2026-12-08');
           const ks = a.effect.getKeyframes(), props = [...new Set(ks.flatMap(k => Object.keys(k).filter(x => !['offset', 'easing', 'composite', 'computedOffset'].includes(x))))];
           fr.an.push(Math.round(a.currentTime) + '@' + (t.id || t.className.toString().split(' ')[0] || t.tagName) + ':' + props.join('+') + (a.effect.pseudoElement || ''));
         }
+        if (spec) for (const g of document.querySelectorAll('.flip-layer .flip-items :is(' + SEL + ')')){
+          if (g.parentElement.closest(SEL)) continue;
+          const r = g.getBoundingClientRect();
+          if (r.width >= 2) fr.it['g' + key(g)] = [r.left, r.top, r.width, r.height];
+        }
         window.__cj.push(fr);
         if (performance.now() - t0 < 1000 * cpu + hold) requestAnimationFrame(tick);
       };
       requestAnimationFrame(tick);
-    }, [N, CPU, HOLD]);
+    }, [N, CPU, HOLD, SPEC]);
     const loc = p.locator(sel).first();
     if (HOLD > 0){
       const bb = await loc.boundingBox(), x = bb.x + bb.width / 2, y = bb.y + bb.height / 2;

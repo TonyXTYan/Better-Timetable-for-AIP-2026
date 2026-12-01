@@ -29,6 +29,7 @@ document.getElementById('scheduleLayout').addEventListener('click', e => {
     if (TXP && txpLive(txpCur)) txpCur.d.anchor = performance.now() - t1;   // (?txprof=1: the old view's place, measured)
     if (rec) rec.a = a;
     o.at = a && { date: DATA.days[a.day].date, min: a.min };
+    o.anchor = a;   // (?d22=1: where the press lands, predicted at the press, d22SpecStart)
   };
   withTransition('lay', () => {
     layPrep(a, to);

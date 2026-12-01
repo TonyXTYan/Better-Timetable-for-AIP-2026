@@ -1145,6 +1145,41 @@ Behind `?d22=1` only; nothing reads its predictions yet (stages 2 and 3 will). `
   idle time, but as one task: well over the plan's 16ms. Stage 2 will gate on it (the plan's p95 rule)
   and the probe may need splitting (build in one slice, fit and read in the next).
 
+## 17. Predicted views, stage 2: the motion starts at the press, then is retargeted
+
+Behind `?d22=1` with the engine on, for List <-> Calendar, Horizontal <-> Vertical and Sessions <->
+Talks (`d22SpecStart`, `d22Retarget` in 36-predict.js; hooks in txPending, txStart and flipStart).
+
+- **At the press.** In the press's own frame (txPending's rAF, every input: a click, a tap, Enter),
+  if the page holds a prediction for the view the press goes to, the press reads the reader's place
+  then (`txPre`: the redraw finds it read). It takes the old view's scan and ghosts (flipPrepare's
+  from pointerdown if still good, else made now) and starts the ghosts toward their predicted places
+  (translate only, the engine's easing, its duration). #main fades out under them (a quarter of
+  the duration). The redraw runs in the next task, after that frame is painted, while the ghosts
+  and the fade go on in the compositor. A press whose view lands where layPlace says (List <->
+  Calendar) is predicted to the pixel; Horizontal <-> Vertical keeps the place by its own rule
+  (orientKeep), which is not predicted yet, so there only the fade starts at the press and the
+  ghosts wait. Sessions <-> Talks: the bars do not move.
+- **Retarget.** flipStart takes the press's scan and ghosts as its own. For each ghost that set
+  off, from where it is now (its easing evaluated in script: place and speed), a new move to the
+  item's real place over the time left (at least 120ms). Its curve starts at the speed the ghost
+  has along the new way (a cubic-bezier whose first slope matches, kept monotone). The real item
+  rides with it from the same place. If on either axis the real place is behind the ghost's
+  current direction (over 1px), it does not turn back: its look fades where it is going (150ms) and
+  the item fades in at its place (200ms).
+- **What it costs.** Surfaces (the card-shape morph) are not used for a ghost that set off at the
+  press: such a ghost is a plain moving ghost with a clip. The press frame does the scan and the
+  ghosts (about 3-9ms at 1x, 39ms at 4x when pointerdown did not prepare them).
+- **Measured** (measure.js `--bench 1`, a screencast, d1280, layout-day, 3 reps, median of the
+  first visible change from the press): 1x list->cal 149 -> 68ms, cal->list 135 -> 64ms; 4x 324 ->
+  137ms and 349 -> 133ms. The screen's longest stand-still (gap) grew (1x 53-70 -> 64-71ms, 4x 72-86
+  -> 133-137ms): the motion now starts before the redraw, and the redraw's long task is a quiet
+  stretch inside it. A rAF-based p2m (cardjit) cannot see this: no rAF runs during the redraw.
+- **Tests.** tests/d22.js: the motion started at the press and was retargeted; no ghost turns
+  back (frame by frame, over 0.5px), also with the prediction 300px off either way (cross-fades);
+  nothing left after settle; the place is the engine's own. cardjit `--spec 1`: 0 reversals
+  (List <-> Calendar list/h/v, phone, `--hold 100`; ghosts followed too).
+
 ## Decisions
 
 Each entry gives what was decided, why, the numbers, and how to reverse it.
@@ -1255,3 +1290,8 @@ Each entry gives what was decided, why, the numbers, and how to reverse it.
     between runs, flag on and off alike) was the harness: the place at the first press depended on
     whether the fill's heights came in above it before or after the harness scrolled, and WebKit
     kept the scroll, not what was under it. The page lands the same either way once it is at rest.
+30. **Retargets never turn back.** A ghost whose real place lies behind its motion on either axis
+    cross-fades instead. Otherwise its new curve starts at the speed it has.
+    - Why: the owner's jitter rule (0 reversals) holds whatever the prediction got wrong.
+31. **Horizontal <-> Vertical starts only its fade at the press** until its place rule is predicted.
+    Its ghosts moving to a predicted place 114px off would have to bend at the retarget.

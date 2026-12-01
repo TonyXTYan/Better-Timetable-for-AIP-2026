@@ -409,8 +409,13 @@ function flipStart(kind, fn, opts, R, tb){
   if (TX_DEBUG) (window.__txlog = window.__txlog || []).push({ n: ++txDbgN, at: Math.round(t0), asked: kind, kind: 'flip', pair: opts.pair ? opts.pair + ':' + opts.dir : '', level: 'flip', why: '', v: {} });
   // ---- reads: the old view (where its items show now, mid-move included), or what the
   // press's pointerdown measured of it, unchanged since (flipPrepare)
-  const prep = slide ? null : flipTakePrep(marks);
-  const old = slide ? null : prep ? prep.old : flipScan(null, marks);
+  // (?d22=1: the motion this press started in its own frame, toward the predicted view,
+  // d22SpecStart: its scan and ghosts are this change's, its moves retargeted in finish)
+  const sp = D22_ON && D22.spec && D22.spec.kind === kind && D22.spec.marks === marks && !slide ? D22.spec : null;
+  if (D22_ON && D22.spec && !sp) d22SpecEnd();
+  D22.spec = null;
+  const prep = slide || sp ? null : flipTakePrep(marks);
+  const old = slide ? null : sp ? sp.old : prep ? prep.old : flipScan(null, marks);
   // (a day tab's slide: the items on the screen, where they are. An item both days show in
   // about the same place (a search's or a filter's matches from other days, under an empty
   // day) would be carried 24px and back by the slide (chaos p390 seed 12): then the new day
@@ -446,7 +451,8 @@ function flipStart(kind, fn, opts, R, tb){
   // (the ghosts' looks, cloned now: the change may reuse or change the old elements;
   // nearest the middle of the screen first, as many as the budget has)
   const cap = flipCap();
-  const G = prep || flipGhosts(old, cap);
+  const G = sp ? sp.G : prep || flipGhosts(old, cap);
+  if (sp){ for (const s of sp.anims.values()) S.live.push(s.a); S.live.push(sp.mainA); if (R) R.d.spec = sp.ms; }
   const L = S.L = G.L, ghosts = G.ghosts;
   let held = G.held;
   const tg = performance.now() - ta;
@@ -595,10 +601,11 @@ function flipStart(kind, fn, opts, R, tb){
       // and each look's text rides on it at its own size, the old fading early and the new
       // late; the rest as before. Capped: Firefox and Safari run the clip on the main thread)
       const surfOk = kind === 'lay' || opts.pair === 'orient' || kind === 'dayin' || kind === 'dayout' || kind === 'filt';
-      const surf = new Set(!surfOk ? [] : moves.filter(c => ghosts.has(c.key) && c.o.kind === 'item').sort((a, b) => dist(a.n.r) - dist(b.n.r)).slice(0, FLIP_SURF()).map(c => c.key));
+      const surf = new Set(!surfOk ? [] : moves.filter(c => ghosts.has(c.key) && c.o.kind === 'item' && !(sp && sp.anims.has(c.key))).sort((a, b) => dist(a.n.r) - dist(b.n.r)).slice(0, FLIP_SURF()).map(c => c.key));
       for (const c of moves){
         if (left <= 0){ held = true; pair.delete(c.key); continue; }
         left--;
+        if (sp && sp.anims.has(c.key)){ const s = sp.anims.get(c.key); plan.push(() => d22Retarget(c, s, live, k, FADE)); pairs++; continue; }
         const { n, dx, dy } = c, cw = n.r.width - c.o.r.width, ch = n.r.height - c.o.r.height;
         if (Math.abs(dx) < .5 && Math.abs(dy) < .5 && Math.abs(cw) < .5 && Math.abs(ch) < .5){ pair.delete(c.key); continue; }
         // (an item in a scroller (a Horizontal day's canvas) coming from outside the part of
@@ -682,6 +689,11 @@ function flipStart(kind, fn, opts, R, tb){
       for (const [key, { it, g }] of ghosts){
         if (surf.has(key)) continue;   // (its ghost rides its surface, flipSurface)
         const c = pair.get(key);
+        // (one set off at the press: retargeted (d22Retarget); or, with no place now, it
+        // leaves from where it got to)
+        const sa = sp && sp.anims.get(key);
+        if (sa && c) continue;
+        if (sa){ try { sa.a.commitStyles(); } catch (e) {} sa.a.cancel(); }
         if (c){
           const n = c.n;
           const gw = it.r.width - n.r.width, gh = it.r.height - n.r.height, sz = Math.abs(gw) >= 1 || Math.abs(gh) >= 1;
@@ -710,12 +722,14 @@ function flipStart(kind, fn, opts, R, tb){
     const tw = performance.now();
     const clip = flipClip(holes, 0);
     if (clip) L.its.style.clipPath = clip;
-    if (ghosts.size || L.cvs.firstChild) document.body.append(L.root);
+    if ((ghosts.size || L.cvs.firstChild) && !L.root.isConnected) document.body.append(L.root);
+    if (R && sp) txpAt('retarget', R);
     for (const f of plan) f();
     // (the page under it all: the old one's ghosts over the new one coming in)
     const still = stay && flipStill(stay);
     live.push(slide ? main.animate(still ? [{ opacity: .25 }, { opacity: 1 }] : [{ opacity: .25, translate: `${kind === 'fwd' ? 24 : -24}px 0px` }, { opacity: 1, translate: '0px 0px' }], { duration: FLIP_SLIDE_MS * k, easing: EASE })
       : main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: IN, easing: EASE }));
+    if (sp) sp.mainA.cancel();   // (the old view's fade, held at 0 till now)
     root.dataset.flip = kind;
     const stat = S.stat = { kind, pairs, nest, split, fold, rises, fades, far, wild, held, cap, ghosts: ghosts.size, items: pairs + nest + split + fold + rises + ghosts.size, redraw: Math.round(redraw), old: R ? Math.round(R.d.old) : undefined };
     window.__flipStat = stat;
@@ -750,7 +764,9 @@ function flipStart(kind, fn, opts, R, tb){
     // (ended when all have finished, or one was cancelled by something else (a redraw that
     // cancels #main's animations): never left on, which kept Firefox from settling; and
     // at the latest a while after they should have finished)
-    Promise.all(live.map(a => a.finished)).then(() => { S.ranOut = true; cur.end(); }, () => cur.end());
+    // (not those cancelled meanwhile, d22Retarget's and the press-time fade: a cancelled
+    // animation's next finish never comes)
+    Promise.all(live.filter(a => a.playState !== 'idle').map(a => a.finished)).then(() => { S.ranOut = true; cur.end(); }, () => cur.end());
     setTimeout(() => cur.end(), MS * 2 + 1000);
     if (TX_DEBUG) console.log(`[flip] ${kind} redraw ${Math.round(redraw)}ms, ${pairs} move, ${rises} rise, ${ghosts.size} ghosts (${fades} fade), far ${far}${wild ? ' WILD' : ''}, cap ${cap}${held ? ' held' : ''}`);
     } catch (e){ cur.end(); throw e; }

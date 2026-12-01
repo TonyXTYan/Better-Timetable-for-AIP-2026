@@ -8496,8 +8496,13 @@ function flipStart(kind, fn, opts, R, tb){
   if (TX_DEBUG) (window.__txlog = window.__txlog || []).push({ n: ++txDbgN, at: Math.round(t0), asked: kind, kind: 'flip', pair: opts.pair ? opts.pair + ':' + opts.dir : '', level: 'flip', why: '', v: {} });
   // ---- reads: the old view (where its items show now, mid-move included), or what the
   // press's pointerdown measured of it, unchanged since (flipPrepare)
-  const prep = slide ? null : flipTakePrep(marks);
-  const old = slide ? null : prep ? prep.old : flipScan(null, marks);
+  // (?d22=1: the motion this press started in its own frame, toward the predicted view,
+  // d22SpecStart: its scan and ghosts are this change's, its moves retargeted in finish)
+  const sp = D22_ON && D22.spec && D22.spec.kind === kind && D22.spec.marks === marks && !slide ? D22.spec : null;
+  if (D22_ON && D22.spec && !sp) d22SpecEnd();
+  D22.spec = null;
+  const prep = slide || sp ? null : flipTakePrep(marks);
+  const old = slide ? null : sp ? sp.old : prep ? prep.old : flipScan(null, marks);
   // (a day tab's slide: the items on the screen, where they are. An item both days show in
   // about the same place (a search's or a filter's matches from other days, under an empty
   // day) would be carried 24px and back by the slide (chaos p390 seed 12): then the new day
@@ -8533,7 +8538,8 @@ function flipStart(kind, fn, opts, R, tb){
   // (the ghosts' looks, cloned now: the change may reuse or change the old elements;
   // nearest the middle of the screen first, as many as the budget has)
   const cap = flipCap();
-  const G = prep || flipGhosts(old, cap);
+  const G = sp ? sp.G : prep || flipGhosts(old, cap);
+  if (sp){ for (const s of sp.anims.values()) S.live.push(s.a); S.live.push(sp.mainA); if (R) R.d.spec = sp.ms; }
   const L = S.L = G.L, ghosts = G.ghosts;
   let held = G.held;
   const tg = performance.now() - ta;
@@ -8682,10 +8688,11 @@ function flipStart(kind, fn, opts, R, tb){
       // and each look's text rides on it at its own size, the old fading early and the new
       // late; the rest as before. Capped: Firefox and Safari run the clip on the main thread)
       const surfOk = kind === 'lay' || opts.pair === 'orient' || kind === 'dayin' || kind === 'dayout' || kind === 'filt';
-      const surf = new Set(!surfOk ? [] : moves.filter(c => ghosts.has(c.key) && c.o.kind === 'item').sort((a, b) => dist(a.n.r) - dist(b.n.r)).slice(0, FLIP_SURF()).map(c => c.key));
+      const surf = new Set(!surfOk ? [] : moves.filter(c => ghosts.has(c.key) && c.o.kind === 'item' && !(sp && sp.anims.has(c.key))).sort((a, b) => dist(a.n.r) - dist(b.n.r)).slice(0, FLIP_SURF()).map(c => c.key));
       for (const c of moves){
         if (left <= 0){ held = true; pair.delete(c.key); continue; }
         left--;
+        if (sp && sp.anims.has(c.key)){ const s = sp.anims.get(c.key); plan.push(() => d22Retarget(c, s, live, k, FADE)); pairs++; continue; }
         const { n, dx, dy } = c, cw = n.r.width - c.o.r.width, ch = n.r.height - c.o.r.height;
         if (Math.abs(dx) < .5 && Math.abs(dy) < .5 && Math.abs(cw) < .5 && Math.abs(ch) < .5){ pair.delete(c.key); continue; }
         // (an item in a scroller (a Horizontal day's canvas) coming from outside the part of
@@ -8769,6 +8776,11 @@ function flipStart(kind, fn, opts, R, tb){
       for (const [key, { it, g }] of ghosts){
         if (surf.has(key)) continue;   // (its ghost rides its surface, flipSurface)
         const c = pair.get(key);
+        // (one set off at the press: retargeted (d22Retarget); or, with no place now, it
+        // leaves from where it got to)
+        const sa = sp && sp.anims.get(key);
+        if (sa && c) continue;
+        if (sa){ try { sa.a.commitStyles(); } catch (e) {} sa.a.cancel(); }
         if (c){
           const n = c.n;
           const gw = it.r.width - n.r.width, gh = it.r.height - n.r.height, sz = Math.abs(gw) >= 1 || Math.abs(gh) >= 1;
@@ -8797,12 +8809,14 @@ function flipStart(kind, fn, opts, R, tb){
     const tw = performance.now();
     const clip = flipClip(holes, 0);
     if (clip) L.its.style.clipPath = clip;
-    if (ghosts.size || L.cvs.firstChild) document.body.append(L.root);
+    if ((ghosts.size || L.cvs.firstChild) && !L.root.isConnected) document.body.append(L.root);
+    if (R && sp) txpAt('retarget', R);
     for (const f of plan) f();
     // (the page under it all: the old one's ghosts over the new one coming in)
     const still = stay && flipStill(stay);
     live.push(slide ? main.animate(still ? [{ opacity: .25 }, { opacity: 1 }] : [{ opacity: .25, translate: `${kind === 'fwd' ? 24 : -24}px 0px` }, { opacity: 1, translate: '0px 0px' }], { duration: FLIP_SLIDE_MS * k, easing: EASE })
       : main.animate([{ opacity: 0 }, { opacity: 1 }], { duration: IN, easing: EASE }));
+    if (sp) sp.mainA.cancel();   // (the old view's fade, held at 0 till now)
     root.dataset.flip = kind;
     const stat = S.stat = { kind, pairs, nest, split, fold, rises, fades, far, wild, held, cap, ghosts: ghosts.size, items: pairs + nest + split + fold + rises + ghosts.size, redraw: Math.round(redraw), old: R ? Math.round(R.d.old) : undefined };
     window.__flipStat = stat;
@@ -8837,7 +8851,9 @@ function flipStart(kind, fn, opts, R, tb){
     // (ended when all have finished, or one was cancelled by something else (a redraw that
     // cancels #main's animations): never left on, which kept Firefox from settling; and
     // at the latest a while after they should have finished)
-    Promise.all(live.map(a => a.finished)).then(() => { S.ranOut = true; cur.end(); }, () => cur.end());
+    // (not those cancelled meanwhile, d22Retarget's and the press-time fade: a cancelled
+    // animation's next finish never comes)
+    Promise.all(live.filter(a => a.playState !== 'idle').map(a => a.finished)).then(() => { S.ranOut = true; cur.end(); }, () => cur.end());
     setTimeout(() => cur.end(), MS * 2 + 1000);
     if (TX_DEBUG) console.log(`[flip] ${kind} redraw ${Math.round(redraw)}ms, ${pairs} move, ${rises} rise, ${ghosts.size} ghosts (${fades} fade), far ${far}${wild ? ' WILD' : ''}, cap ${cap}${held ? ' held' : ''}`);
     } catch (e){ cur.end(); throw e; }
@@ -8973,7 +8989,10 @@ function d22Read(root, within = [root]){
     if (!scIx.has(s)){
       const q = s.getBoundingClientRect();
       scIx.set(s, scs.length);
-      scs.push({ x: q.left - r0.left, y: q.top - r0.top, w: q.width, h: q.height, sl: s.scrollLeft, st: s.scrollTop, cls: s.classList[0] });
+      const h = s.matches('.hz-vp') && s.closest('.hz-day');
+      scs.push({ x: q.left - r0.left, y: q.top - r0.top, w: q.width, h: q.height, sl: s.scrollLeft, st: s.scrollTop, cls: s.classList[0],
+        // (a Horizontal day's canvas: minute -> scroll, for the scroll the press will give it)
+        ...(h ? { d0: +h.dataset.d0, ppm: +h.dataset.tw / +h.dataset.span || 0, max: s.scrollWidth - s.clientWidth } : {}) });
     }
     return scIx.get(s);
   };
@@ -9125,9 +9144,15 @@ function d22Frame(){
 }
 // Where the page would scroll to keep your place (a: layAnchor's) in a predicted view, by
 // layPlace's own rule, and the item's box on the screen there.
-function d22Land(a, p, layout = p.to.layout || state.layout){
-  const f = D22.frames[layout + '/' + state.scope], q = a && p.rects.get(a.key);
-  if (!f || !q || q.sc >= 0 && p.scs[q.sc].cls !== 'week-sc') return null;
+function d22FrameFor(layout){
+  const f = D22.frames[layout + '/' + state.scope];
+  if (f) return f;
+  d22Frame();
+  return D22.frames[state.layout + '/' + state.scope] || null;
+}
+function d22Land(a, p, layout = p.to.layout || state.layout, f = D22.frames[layout + '/' + state.scope]){
+  const q = a && p.rects.get(a.key);
+  if (!f || !q) return null;
   const y = q.sc >= 0 ? q.y - p.scs[q.sc].st + p.scs[q.sc].y : q.y;
   const docTop = f.top + y, max = Math.max(0, f.top + p.h + f.tail - innerHeight);
   const s = layPlace(docTop, a, { go: t => Math.min(max, Math.max(0, t)), bar: () => f.bar, stick: p.stick || 0, vh: innerHeight, exact: !!a.again });
@@ -9203,8 +9228,126 @@ if (D22_ON) queueMicrotask(() => {
   }
   addEventListener('load', () => d22Soon());
   d22Soon();
-  window.__d22 = { D22, key: d22Key, predict: d22Predict, get: d22Get, read: d22Read, land: d22Land, frame: d22Frame, targets: d22Targets, invalidate: d22Invalidate, html: viewHtmlFor };
+  window.__d22 = { D22, bez: d22Bez, view: d22View, key: d22Key, predict: d22Predict, get: d22Get, read: d22Read, land: d22Land, frame: d22Frame, targets: d22Targets, invalidate: d22Invalidate, html: viewHtmlFor };
 });
+
+// ---- Stage 2: the motion starts at the press. In the press's first frame (txPending's
+// rAF, before the redraw), with a prediction for the view the press goes to: the old view's
+// ghosts (flipPrepare's, or made now) set off toward their predicted places, and the old
+// view fades under them; the redraw follows in the next task while they move on the
+// compositor. Once it is drawn (flipStart, finish), each moving ghost is retargeted from
+// where it is to its real place (d22Retarget): from its speed there, never turning back; an
+// item whose real place would turn it back cross-fades instead.
+// (a cubic-bezier as a function of progress: [value, slope])
+const d22Bez = (x1, y1, x2, y2) => {
+  const cx = 3 * x1, bx = 3 * (x2 - x1) - cx, ax = 1 - cx - bx, cy = 3 * y1, by = 3 * (y2 - y1) - cy, ay = 1 - cy - by;
+  const X = t => ((ax * t + bx) * t + cx) * t, Y = t => ((ay * t + by) * t + cy) * t;
+  const dX = t => (3 * ax * t + 2 * bx) * t + cx, dY = t => (3 * ay * t + 2 * by) * t + cy;
+  return u => {
+    let lo = 0, hi = 1, t = u;
+    for (let i = 0; i < 30; i++){ t = (lo + hi) / 2; if (X(t) < u) lo = t; else hi = t; }
+    const d = dX(t);
+    return [Y(t), d > 1e-6 ? dY(t) / d : 0];
+  };
+};
+const D22_EASE = d22Bez(.42, 0, .2, 1);   // (FLIP_EASE)
+// A predicted item's box on the screen: the view's box at top0/left0; in a scroller, at the
+// scroll it will have (a Horizontal canvas at minute hz). Null if it would not show there.
+function d22View(p, key, top0, left0, hz){
+  const q = key && p.rects.get(key);
+  if (!q) return null;
+  if (q.sc < 0) return { left: left0 + q.x, top: top0 + q.y, width: q.w, height: q.h };
+  const s = p.scs[q.sc];
+  const sl = hz !== undefined && s.ppm ? Math.min(s.max, Math.max(0, (hz - s.d0) * s.ppm)) : s.sl;
+  const x = s.x + q.x - sl, y = s.y + q.y - s.st;
+  if (x + q.w < s.x || x > s.x + s.w || y + q.h < s.y || y > s.y + s.h) return null;
+  return { left: left0 + x, top: top0 + y, width: q.w, height: q.h };
+}
+const d22SpecKind = (kind, o) => !!o.to && (kind === 'lay' || o.pair === 'orient' || o.pair === 'level');
+function d22SpecEnd(){
+  const sp = D22.spec;
+  if (!sp) return;
+  D22.spec = null;
+  for (const s of sp.anims.values()) s.a.cancel();
+  sp.mainA.cancel();
+  sp.G.L.root.remove();
+}
+function d22SpecStart(kind, o){
+  d22SpecEnd();
+  const no = why => { D22.stat.why = why; D22.stat['spec-' + why] = (D22.stat['spec-' + why] || 0) + 1; };
+  if (!D22_ON || motionReduced() || flipCur || !d22SpecKind(kind, o)) return no(flipCur ? 'busy' : 'off');
+  const p = d22Get(o.to);
+  if (!p) return no('no prediction');
+  const t0 = performance.now();
+  txPre(o);   // (the reader's place, read now, once: the redraw's own read finds it done)
+  const v = { ...state, ...o.to }, ag = document.getElementById('agenda').getBoundingClientRect();
+  let top0 = ag.top, hz;
+  const hzKey0 = v.layout === 'calendar' && v.orient === 'h' && v.day !== 'all' && DATA.days[v.day] ? (v.scope === 'agenda' ? 'a:' : '') + DATA.days[v.day].date : null;
+  if (kind === 'lay'){
+    // (the view's frame as last seen; one not seen yet as this one's, the toolbar's height
+    // for it as tbPredict will set it: the retarget takes up the difference)
+    const f = d22FrameFor(o.to.layout), a = o.anchor, land = a && !a.top && f ? d22Land(a, p, o.to.layout, f) : null;
+    if (!land || !f) return no(!f ? 'no frame' : !a ? 'no anchor' : a.top ? 'at top' : 'not landed');
+    top0 = f.top - land.scroll;
+    if (hzKey0) hz = !a.again && a.day === state.day ? a.min - (PHONE_MQ.matches ? 15 : 30) : HZ.left[hzKey0];
+  } else if (hzKey0) hz = HZ.left[hzKey0];
+  const marks = kind === 'lay' ? true : o.marks === true || o.marks === 'dated' ? 'dated' : false;
+  const prep = flipTakePrep(marks), old = prep ? prep.old : flipScan(null, marks);
+  flipLookCache = new Map();
+  const G = prep || flipGhosts(old, flipCap());
+  const MS = (kind === 'lay' || o.pair === 'orient' ? FLIP_LAY_MS : FLIP_MS) * motionK();
+  const pk = new Map([...p.rects.keys()].map(k => [mxSafe(k), k]));
+  const anims = new Map(), vw = innerWidth, vh = innerHeight;
+  // (Horizontal <-> Vertical keeps the reader's place by its own rule (orientKeep), not
+  // predicted yet: its ghosts wait for the redraw, the old view's fade starts at the press)
+  if (o.pair !== 'orient') for (const [key, { it, g }] of G.ghosts){
+    if (it.kind !== 'item') continue;
+    const n = d22View(p, pk.get(key), top0, ag.left, hz);
+    if (!n) continue;
+    const dx = n.left - it.r.left, dy = n.top - it.r.top;
+    if (Math.abs(dy) > vh * 1.5 || Math.abs(dx) > vw * 1.5 || (Math.abs(dx) < .5 && Math.abs(dy) < .5)) continue;
+    anims.set(key, { g, dx, dy, a: g.animate([{ translate: '0px 0px' }, { translate: `${dx.toFixed(1)}px ${dy.toFixed(1)}px` }], { duration: MS, easing: FLIP_EASE, fill: 'forwards' }) });
+  }
+  const main = document.getElementById('main');
+  const mainA = main.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MS * .25, easing: 'linear', fill: 'forwards' });
+  if (!G.L.root.isConnected) document.body.append(G.L.root);
+  D22.spec = { kind, old, G, anims, mainA, MS, marks, t0, ms: performance.now() - t0 };
+  D22.stat.why = '';
+  D22.stat.specLast = { ghosts: G.ghosts.size, moving: anims.size, prep: !!prep, ms: +(performance.now() - t0).toFixed(1) };
+  D22.stat.specs = (D22.stat.specs || 0) + 1;
+}
+// The change drawn, a ghost that set off at the press goes on to its item's real place: c
+// is flipStart's pair (o: old, n: new, dx/dy: old - new), s its start (d22SpecStart).
+function d22Retarget(c, s, live, k, FADE){
+  const n = c.n, T = [-c.dx, -c.dy], dur = s.a.effect.getTiming().duration, ct = Math.min(dur, +s.a.currentTime || 0);
+  const [e, de] = D22_EASE(ct / dur);
+  const P = [s.dx * e, s.dy * e], V = [s.dx * de / dur, s.dy * de / dur], D = [T[0] - P[0], T[1] - P[1]];
+  const px = x => x.toFixed(1) + 'px', ins = (r, b) => `inset(0px ${px(Math.max(0, r))} ${px(Math.max(0, b))} 0px)`, NO = 'inset(0px 0px 0px 0px)';
+  const st = D22.stat.rt = D22.stat.rt || { n: 0, fade: 0, err: [] };
+  st.n++;
+  st.err.push(+Math.hypot(T[0] - s.dx, T[1] - s.dy).toFixed(1));
+  if (st.err.length > 200) st.err.shift();
+  // (its real place behind it on either axis: no turn; its look fades where it goes, the
+  // item fades in at its place)
+  if ((V[0] * D[0] < 0 && Math.abs(D[0]) > 1) || (V[1] * D[1] < 0 && Math.abs(D[1]) > 1)){
+    st.fade++;
+    live.push(s.g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150 * k, easing: 'linear', fill: 'forwards' }));
+    live.push(n.el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 * k, easing: 'linear' }));
+    return;
+  }
+  try { s.a.commitStyles(); } catch (e) {}
+  s.a.cancel();
+  const dd = D[0] * D[0] + D[1] * D[1], Dur = Math.max(dur - ct, 120 * k);
+  // (the speed it has, along its new way, as the new curve's first slope)
+  const sl = dd < .25 ? 0 : Math.max(0, (V[0] * D[0] + V[1] * D[1]) / dd * Dur);
+  const x1 = sl * .42 > 1 ? 1 / sl : .42, ease = `cubic-bezier(${x1.toFixed(4)},${(sl * x1).toFixed(4)},.2,1)`;
+  const cw = n.r.width - c.o.r.width, ch = n.r.height - c.o.r.height, sz = Math.abs(cw) >= 1 || Math.abs(ch) >= 1;
+  live.push(s.g.animate(sz ? [{ translate: `${px(P[0])} ${px(P[1])}`, clipPath: NO }, { translate: `${px(T[0])} ${px(T[1])}`, clipPath: ins(-cw, -ch) }]
+    : [{ translate: `${px(P[0])} ${px(P[1])}` }, { translate: `${px(T[0])} ${px(T[1])}` }], { duration: Dur, easing: ease, fill: 'forwards' }));
+  live.push(s.g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: FADE, easing: 'linear', fill: 'forwards' }));
+  live.push(n.el.animate(sz ? [{ translate: `${px(P[0] - T[0])} ${px(P[1] - T[1])}`, clipPath: ins(cw, ch) }, { translate: '0px 0px', clipPath: NO }]
+    : [{ translate: `${px(P[0] - T[0])} ${px(P[1] - T[1])}` }, { translate: '0px 0px' }], { duration: Dur, easing: ease }));
+}
 // The pressed control (opts.press) shows its new state in the very next frame: the
 // change itself (redraw, snapshot, measuring) starts once that frame is painted.
 function withTransition(kind, fn, from, opts = {}){
@@ -9232,7 +9375,9 @@ function withTransition(kind, fn, from, opts = {}){
     const o = { ...opts, press: null, pressEl: opts.press }, freeze = txFreezes(kind, o), first = freeze ? 0 : txSlideFirst(o, opts.press, kind);
     const go = () => { txPre(o); txStart(kind, fn, from, o); }, run = txTimed(fn, o), now = () => { txPre(o); run(); };
     if (R) R.freezes = freeze;
-    txPending(opts.press, go, now, freeze, first > 0);
+    // (?d22=1: the motion starts in the press's own frame, toward the predicted view)
+    const d22go = D22_ON && !freeze && d22SpecKind(kind, o) && flipFor(kind, o) ? () => d22SpecStart(kind, o) : null;
+    txPending(opts.press, go, now, freeze, first > 0, d22go);
     return;
   }
   txPre(opts);
@@ -9305,6 +9450,8 @@ function txStart(kind, fn, from, opts){
   const noTx = () => { if (!viewTx?.vt) clear(); };
   const R = TXP && txpLive(txpCur) ? txpCur : null;
   if (R) txpAt('go', R);
+  // (?d22=1: a motion started at the press goes on only into the engine's change)
+  if (D22_ON && D22.spec && (motionReduced() || !flipFor(kind, opts))) d22SpecEnd();
   if (motionReduced()){ if (R) R.kind = 'reduced'; txTimed(fn, opts)(); if (R) txpFrame(R, 'raf1', true); return; }
   // (the prototype engine, ?engine=flip: no snapshot; 35-flip.js)
   if (flipFor(kind, opts)){
@@ -9807,7 +9954,7 @@ function pageHeavy(){
 // (no busy cursor: a class on the root restyles the whole page, which on a slow phone
 // costs as much as the frame itself). A click or key meanwhile applies the change at
 // once (`now`, unanimated); Back, Forward or a new address drops it.
-function txPending(press, go, now, freeze = true, lead = false){
+function txPending(press, go, now, freeze = true, lead = false, d22go = null){
   // (a record of its own, but for withTransition's, just made)
   const R = !TXP ? null : txpLive(txpCur) && txpCur.press === undefined && performance.now() - txpCur.at < 100 ? txpCur : txpBegin('pending', { own: true });
   if (R){ txpAt('press', R); Object.defineProperty(R, 'g', { value: press.parentElement, configurable: true }); }
@@ -9824,10 +9971,11 @@ function txPending(press, go, now, freeze = true, lead = false){
     if (viewTx === tx) viewTx = null;
   };
   // (slide: the selection slides at the press, never held for the new view, segPlace)
-  const tx = viewTx = { run: () => { if (!ran){ end(); if (R){ R.settled = true; txpCur = R; } now(); if (R) txpFrame(R, 'raf1', true); } }, vt: null, slide: true, freeze, group: g, press,
-    drop: e => { if (!ran){ end(); if (R){ R.dropped = true; txpEnd(R); } segDefer(g, e); paint(false); } } };
+  const tx = viewTx = { run: () => { if (!ran){ end(); if (d22go) d22SpecEnd(); if (R){ R.settled = true; txpCur = R; } now(); if (R) txpFrame(R, 'raf1', true); } }, vt: null, slide: true, freeze, group: g, press,
+    drop: e => { if (!ran){ end(); if (d22go) d22SpecEnd(); if (R){ R.dropped = true; txpEnd(R); } segDefer(g, e); paint(false); } } };
   requestAnimationFrame(ts => {
     if (R){ txpAt('pressRaf', R); R.pressRafTs = ts; }
+    if (d22go && !ran){ try { d22go(); } catch (e){ d22SpecEnd(); } if (R && D22.spec) txpAt('spec', R); }
     const run = () => setTimeout(() => { if (!ran){ end(); if (R) txpCur = R; go(); if (R && R.own) txpFrame(R, 'raf1', true); } });
     // (lead: two frames on, withTransition)
     if (lead) requestAnimationFrame(() => requestAnimationFrame(run)); else run();
@@ -12324,6 +12472,7 @@ document.getElementById('scheduleLayout').addEventListener('click', e => {
     if (TXP && txpLive(txpCur)) txpCur.d.anchor = performance.now() - t1;   // (?txprof=1: the old view's place, measured)
     if (rec) rec.a = a;
     o.at = a && { date: DATA.days[a.day].date, min: a.min };
+    o.anchor = a;   // (?d22=1: where the press lands, predicted at the press, d22SpecStart)
   };
   withTransition('lay', () => {
     layPrep(a, to);
