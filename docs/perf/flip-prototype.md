@@ -1070,6 +1070,37 @@ All week, Vertical:
   handler saw the last press, not by the runner's clock. On Windows Firefox the runner's clock
   started earlier than the browser's dispatch, which shortened the wait there.
 
+## 15. The morph's last frame against the page (owner: "a few pixels off and jumps from animation-end to the actual list")
+
+`tools/perf/endjump.js` checks the morph's last frame against the settled page:
+- **When it measures:** just before a change ends (every animation at its last frame), and again
+  right after the end and two frames on.
+- **What it measures:** each surface's parts (the new text, the fill box, the stream edge) and each
+  real item moving by itself, against the real item's rect. A part that ends anywhere other than
+  where the item settles counts as a jump.
+- **Coverage:** desktop and phone; a day and All week; at the program's top and scrolled into the
+  middle; Vertical; talks expanded; saved items; plus Horizontal <-> Vertical.
+- **Failure:** any jump over 1px. It now runs in CI, in the engine chaos job.
+
+**Found.** Calendar -> List at the program's top:
+- The last frame matched the real items to 0.03px. Two frames after the end, the items moved 10-20px
+  on a day and 2-39px on All week.
+- The list had just been drawn and had had no frame yet, so the browser still skipped its time
+  blocks, even those on the screen, and gave them estimated heights.
+- The engine held those blocks drawn whole, but at the estimated heights. They took their real
+  heights only once it let go of them.
+
+**Fixed.**
+- Blocks are drawn whole first, take their real heights, and are held at those. The browser's
+  scroll anchoring keeps the place through that change, as it does in the frames after a redraw
+  with the engine off.
+- Anchoring then goes off again for the motion. The new view is measured after that.
+- At the end the browser keeps those heights (`contain-intrinsic-size: auto`), so nothing moves.
+- Keeping the first item under the toolbar by hand differed from the engine-off page by 8px on a
+  phone's week list, so the browser keeps the place instead.
+- Result: every switch in endjump ends within 0.5px (worst 0.31px desktop, 0.43px phone), both
+  ways. cardjit: 0 reversals. chaos: no errors or invariant failures. xbrowser Chromium: all pass.
+
 ## Decisions
 
 Each entry gives what was decided, why, the numbers, and how to reverse it.
@@ -1165,3 +1196,6 @@ Each entry gives what was decided, why, the numbers, and how to reverse it.
 24. **After the redraw, the engine puts back a scroll the page did not ask for** while its anchoring
     was off (`meant`). Only window.scrollTo and window.scrollBy count as the page asking.
 25. **xbrowser times the undo-window wait in the page** (`__xbPress`), not by the runner's clock.
+26. **Blocks are held at their real heights, not the estimated ones.** They are drawn whole before
+    being held. The browser's anchoring keeps the place through that, and endjump guards the result
+    in CI.

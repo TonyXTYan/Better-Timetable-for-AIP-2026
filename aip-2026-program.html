@@ -8385,16 +8385,20 @@ function flipSurface(c, g, L, live, MS){
   if (!nl){ const cs = getComputedStyle(c.n.el); nl = { bg: cs.backgroundColor, bw: cs.borderLeftWidth, bc: cs.borderLeftColor, r: cs.borderTopLeftRadius }; if (flipLookCache) flipLookCache.set(ck, nl); }
   const ol = { bg: gs.getPropertyValue('background-color'), bw: gs.getPropertyValue('border-left-width'), bc: gs.getPropertyValue('border-left-color'), r: gs.getPropertyValue('border-top-left-radius') };
   const ng = flipGhost({ el: c.n.el, r: n }, L.items);
+  ng.dataset.flipNew = c.key;
   const div = css => { const d = document.createElement('div'); d.style.cssText = css; return d; };
   const AB = 'position:absolute;left:0;top:0;';
   const w = div(`${AB}left:${px(o.left)};top:${px(o.top)};width:0;height:0;pointer-events:none`);
   w.className = 'flip-surface';
+  w.dataset.flipKey = c.key;
   const ow = parseFloat(ol.bw) || 0, nw = parseFloat(nl.bw) || 0;
   const box = div(`${AB}width:${px(o.width)};height:${px(o.height)};transform-origin:0 0;border-radius:${ol.r || '0px'};overflow:hidden`);
   const f0 = div(`${AB}right:0;bottom:0;background:${ol.bg || 'transparent'}`), f1 = div(`${AB}right:0;bottom:0;background:${nl.bg || 'transparent'};opacity:0`);
+  box.className = 'flip-fill';
   box.append(f0, f1);
   const ew = Math.max(ow, nw), edge = div(`${AB}width:${px(ew)};height:${px(o.height)};transform-origin:0 0;border-radius:${ol.r || '0px'} 0 0 ${ol.r || '0px'};overflow:hidden`);
   const e0 = div(`${AB}right:0;bottom:0;background:${ow ? ol.bc : 'transparent'}`), e1 = div(`${AB}right:0;bottom:0;background:${nw ? nl.bc : 'transparent'};opacity:0`);
+  edge.className = 'flip-edge';
   edge.append(e0, e1);
   const bare = x => { x.style.setProperty('background', 'transparent', 'important'); x.style.setProperty('border-color', 'transparent', 'important'); x.style.setProperty('box-shadow', 'none', 'important'); x.style.setProperty('outline', 'none', 'important'); };
   bare(g); bare(ng);
@@ -8597,14 +8601,20 @@ function flipStart(kind, fn, opts, R, tb){
     const live = S.live, shown = S.shown;
     let anchor = null;
     // (a list's time block drawn whole (content-visibility: visible: no paint containment to
-    // clip what moves in it) at the height it has now: one the browser had skipped, at an
-    // estimated height, does not take its real one, so nothing on the page moves; what
-    // overflows it meanwhile is off the screen)
+    // clip what moves in it), at its real height, then held at it till the end. A list just
+    // drawn has had no frame yet, so the browser still skips its blocks, even those on the
+    // screen, at their estimated heights: held at those, they took their real heights once the
+    // change let go of them, and the cards jumped 10-39px after the morph's last frame (the
+    // owner: "a few pixels off and jumps from animation-end to the actual list"). Drawn whole
+    // first, they take their real heights now, before the new view is measured; the place is
+    // kept by hand (flipAnchorKeep), and at the end the browser keeps those heights
+    // (contain-intrinsic-size: auto), so nothing moves)
     const show = el => { const b = el.closest('.block, .ag-row'); if (b && !b.style.contentVisibility && !b._flipH){ b._flipH = 1; shown.push(b); } };
     const showGo = () => {
-      const hs = [];
-      for (const b of shown) if (b._flipH === 1) hs.push([b, b.getBoundingClientRect().height]);
-      for (const [b, h] of hs){ b._flipH = 2; b.style.boxSizing = 'border-box'; b.style.height = h + 'px'; b.style.contentVisibility = 'visible'; }
+      const bs = shown.filter(b => b._flipH === 1);
+      for (const b of bs) b.style.contentVisibility = 'visible';
+      const hs = bs.map(b => b.getBoundingClientRect().height);
+      bs.forEach((b, i) => { b._flipH = 2; b.style.boxSizing = 'border-box'; b.style.height = hs[i] + 'px'; });
     };
     const MS = (kind === 'lay' || opts.pair === 'orient' ? FLIP_LAY_MS : FLIP_MS) * k, FADE = MS * .4, IN = MS * .5;
     const px = x => x.toFixed(1) + 'px', ins = (r, b) => `inset(0px ${px(Math.max(0, r))} ${px(Math.max(0, b))} 0px)`, NO = 'inset(0px 0px 0px 0px)';
@@ -8625,9 +8635,16 @@ function flipStart(kind, fn, opts, R, tb){
       anchor = flipAnchorAt(now.all);
       const sh0 = shown.length;
       for (const n of now.top.values()) if (n.d === 0 || old.all.has(n.key)) show(n.el);
+      // (the blocks taking their real heights: the browser keeps the place, with its scroll
+      // anchoring, as it would in the frames after a redraw with the engine off (kept by hand,
+      // the first item under the toolbar, it differed from that by 8px on a phone's week list);
+      // anchoring off again after)
+      const oa = root.style.overflowAnchor;
+      root.style.overflowAnchor = '';
       showGo();
+      void document.body.offsetHeight;
+      root.style.overflowAnchor = oa;
       if (shown.length > sh0){
-        flipAnchorKeep(anchor);
         for (const n of now.all.values()){ const r = n.el.getBoundingClientRect(); n.r = r; n.d = Math.max(0, -r.bottom, r.top - vh); }
       }
       // (pairs: an item in both views, seen at either end; most of them changing shape

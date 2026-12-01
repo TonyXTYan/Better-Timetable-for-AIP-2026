@@ -271,6 +271,9 @@ jobs:
         if: matrix.dev == 'd1280'
         run: node tools/perf/foldcheck.js
 
+      - name: End of morph against the page (no jump over 1px)
+        run: node tools/perf/endjump.js --dev ${{ matrix.dev }}
+
       - name: Chaos (seeds 11, 12; 150 steps)
         run: |
           rc=0
