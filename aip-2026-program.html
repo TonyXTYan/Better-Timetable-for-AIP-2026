@@ -11436,9 +11436,30 @@ function layLand(a, kind = 'lay'){
   // (straight back: from it to where the item you were at was; if this is a session beside
   // that item (a phone's week leaves some out), to that item, not this)
   const ids = layIds(el), key = ids.tid ? 't-' + ids.tid : 's-' + ids.sid, r = el.getBoundingClientRect();
-  layBack = { key, el, top: r.top, left: r.left, y: a.from, layout: state.layout, scope: state.scope, kind, ret: key !== a.keys[0] ? a.keys[0] : null };
+  const lb = layBack = { key, el, top: r.top, left: r.left, y: a.from, layout: state.layout, scope: state.scope, kind, ret: key !== a.keys[0] ? a.keys[0] : null };
+  // (where it is once the view transition is over, two frames on, if nothing of yours has
+  // come since (layInN: a press, key, wheel or touch): where it then shows is where it was
+  // left. In WebKit the view transition's path missed straight back (xbrowser, layout-day
+  // #3, Calendar -> List, desktop and phone: y646 where Chromium and the flip engine, with
+  // no view transition, land at y1064, 418px, the difference between straight back and a
+  // fresh landing): the item it had landed on had moved by the next press, with no scroll of
+  // the reader's, so layAnchor no longer took it for the place left. Not reproduced here
+  // (no WebKit): this takes in any move the browser makes during the transition (its scroll
+  // anchoring, which in WebKit follows translated boxes, or a scroller's place set late),
+  // and changes nothing where the item stays put, as in Chromium)
+  const vt = viewTx && viewTx.vt, n = layInN;
+  if (vt){
+    const fix = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (layBack !== lb || layInN !== n || !el.isConnected) return;
+      const q = el.getBoundingClientRect();
+      if (q.height){ lb.top = q.top; lb.left = q.left; }
+    }));
+    vt.finished.then(fix, fix);
+  }
   return el;
 }
+let layInN = 0;
+for (const t of ['pointerdown', 'keydown', 'wheel', 'touchstart']) window.addEventListener(t, () => { layInN++; }, { capture: true, passive: true });
 // (its own block too: one not drawn yet is only as tall as its estimate, and if that falls
 // short of the item, the block ends above the screen and is never drawn, the item in it
 // with it, whatever is below the block showing in its place)
