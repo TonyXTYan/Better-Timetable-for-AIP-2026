@@ -53,10 +53,12 @@ const mine = () => ({ ghosts: document.querySelectorAll('.bd-ghost').length, ani
       ok(f[0] === 'bdRange' && !f[1], tag + ' focus from replaced checkbox to range ' + f.join(' | '));
       await p.waitForTimeout(600);
       // clash key in the body: focus on the new key
-      // stream chip: fade only, no ghost
+      // stream chip: the slot it leaves empty slides away to the nearest slot (a step, with its ghost);
+      // one it keeps changes in place (no ghost); nothing moves when reduced
+      const k0 = await p.evaluate(() => bd.slots[bd.i].key);
       await p.evaluate(() => document.querySelector('#bdChips [data-bd-cat]:not([data-bd-cat=""])').click());
-      const c = await p.evaluate(mine);
-      ok(c.ghosts === 0 && (motion !== 'full' ? c.anims === 0 : c.anims >= 1), tag + ' chip: fade, no ghost ' + JSON.stringify(c));
+      const c = { ...(await p.evaluate(mine)), gone: await p.evaluate(k => bd.slots[bd.i].key !== k, k0) };
+      ok(motion !== 'full' ? c.anims === 0 && c.ghosts === 0 : c.anims >= 1 && c.ghosts === (c.gone ? 1 : 0), tag + ' chip: slot gone slides with a ghost, slot kept changes in place ' + JSON.stringify({ ...c, what: undefined }));
       await p.evaluate(() => document.querySelector('#bdChips [data-bd-cat=""]').click());
       await p.waitForTimeout(500);
       // close mid motion: ghost gone

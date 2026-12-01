@@ -58,6 +58,7 @@ const TESTS = [
   { name: 'viewcache', run: [[T('viewcache.js'), REPO]], judge: fails },
   { name: 'buildfull', run: [[T('buildfull.js'), REPO]], judge: fails },
   { name: 'chips', run: [[T('chips.js'), REPO]], judge: fails },
+  { name: 'chipmotion', run: [[T('chipmotion.js'), REPO]], judge: fails },
   { name: 'func29', run: [[T('func29.js'), REPO]], judge: fails },
   { name: 'sw', run: [[T('sw.js'), REPO]], judge: fails },
   { name: 'swarm', run: [[T('swarm.js'), REPO]], judge: fails },

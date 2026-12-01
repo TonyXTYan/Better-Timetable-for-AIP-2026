@@ -2323,6 +2323,10 @@ html:has(> body > #buildDialog[open]){overflow:hidden}
    The thumb drawn is the page's own, over the native one (left in place, unpainted, so the
    slider works and reads as before); --bw is the bubble's width, for keeping it inside. */
 @property --bd-f{syntax:"<number>";inherits:true;initial-value:0}
+/* (held still for the rows that do not use it, the week's strip with its few hundred bars above
+   all: as it glides, the browser then restyles only the parts that move with it (some 40
+   elements a frame, not every bar)) */
+.bd-mm,.bd-ticks,.bd-days,.bd-times{--bd-f:0}
 .bd-bubble{position:absolute;bottom:4px;left:min(max(calc(100% * var(--bd-f) - var(--bw,0px) / 2),calc(var(--thumb) / -2)),calc(100% + var(--thumb) / 2 - var(--bw,0px)));white-space:nowrap;font-size:.75rem;font-weight:700;font-stretch:var(--stretch-cond);color:var(--accent-ink);background:var(--accent);border-radius:var(--r-seg);padding:1px 8px;font-variant-numeric:tabular-nums;pointer-events:none}
 /* the slider is a ruled scale with a vernier cursor: a thin baseline, a heavy ink bar up to the slot */
 .bd-rail{position:relative}
@@ -2357,6 +2361,8 @@ button.bd-cxkey:hover{border-color:var(--ink);background:var(--cx-plate-hover,va
 .bd-day.cur{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
 .bd-times{height:17px}
 .bd-time{position:absolute;top:0;font-size:.6875rem;font-stretch:var(--stretch-cond);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.5}
+/* (the slots shown changing, bdScaleTo: a cell, bar, tick or label on its way out, a copy that takes no press) */
+.bd-scale .bd-mg{pointer-events:none}
 .bd-opts{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:2px 16px;font-size:.8125rem;color:var(--muted);align-self:center}
 .bd-opts label{display:inline-flex;align-items:center;gap:6px;min-height:32px;color:var(--ink-2);cursor:pointer}
 /* the progress line holds its widest form (figures all one width), so nothing beside it moves */
@@ -2610,14 +2616,14 @@ button.bd-cxkey:hover{border-color:var(--ink);background:var(--cx-plate-hover,va
      where the browser puts the thumb for it; a fixed thumb left the end cells cut to part
      width and the frame half off them) */
   .bd-scale{container-type:inline-size;--thumb:calc(100cqw / var(--bd-n,1))}
-  .bd-mm{display:block;position:absolute;z-index:0;left:calc(var(--thumb) / 2);right:calc(var(--thumb) / 2);top:9px;height:calc(var(--mmh) - 8px);pointer-events:none}
+  .bd-mm{display:block;position:absolute;z-index:0;left:calc(var(--thumb) / 2);right:calc(var(--thumb) / 2);top:9px;height:calc(var(--mmh) - 8px);pointer-events:none;contain:size layout style}
   .bd-scale .bd-range{position:relative;z-index:1;height:calc(var(--mmh) + 9px)}
   .bd-scale .bd-range::-webkit-slider-runnable-track{height:100%;background:none}
   .bd-scale .bd-range::-moz-range-track{height:100%;background:none}
   .bd-scale .bd-range::-webkit-slider-thumb{margin-top:0;height:100%}
   .bd-scale .bd-thumb{z-index:2;top:0;margin:0;height:calc(var(--mmh) + 6px);left:calc(var(--thumb) / 2 + (100% - var(--thumb)) * var(--bd-f));width:max(var(--thumb),(100% - var(--thumb)) / var(--bd-n1,1) + 4px);translate:-50% 0;border:2px solid var(--accent);border-radius:var(--r-tag);background:color-mix(in srgb,var(--accent) 10%,transparent);box-shadow:0 0 0 1px var(--surface-2),inset 0 0 0 1px color-mix(in srgb,var(--card) 70%,transparent)}
   .bd-mc{position:absolute;top:0;bottom:0;margin:0 1px}
-  .bd-mc>i{position:absolute;height:max(1px,calc(100% / var(--rows) - 1px));min-width:2px;border-radius:1px;background:color-mix(in srgb,var(--c) calc(var(--fa,.15) * 100%),var(--card));transition:background-color calc(.1s * var(--mo)) ease}
+  .bd-mc>i{position:absolute;height:max(1px,calc(100% / var(--rows) - 1px));min-width:2px;border-radius:1px;transform-origin:0 0;background:color-mix(in srgb,var(--c) calc(var(--fa,.15) * 100%),var(--card));transition:background-color calc(.1s * var(--mo)) ease}
   .bd-mm1 .bd-mc>i{--p:min(100% / var(--n),4px);top:calc(50% + (var(--k) - var(--n) / 2) * var(--p));height:max(1px,calc(var(--p) - 1px))}
   .bd-mc.cur>i{background:color-mix(in srgb,var(--c) min(100%,calc(var(--fa,.15) * 250%)),var(--card))}
   /* (unsaved bars a solid mix with the strip, not see-through: where a stream's sessions run

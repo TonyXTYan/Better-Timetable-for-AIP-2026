@@ -7,7 +7,7 @@ const buildDialog = document.getElementById('buildDialog');
 const ADMIN_CATS = new Set(['social', 'business']);
 const isAdminSession = s => ADMIN_CATS.has(s.cat);
 const bdEl = id => document.getElementById(id);
-const bd = { slots: [], i: 0, done: false, admin: false, expand: false, folds: new Map(), cats: new Set(), before: null, changed: false, nav: false, trigger: null, lastKey: null, press: null };
+const bd = { slots: [], i: 0, done: false, admin: false, expand: false, folds: new Map(), cats: new Set(), before: null, changed: false, nav: false, trigger: null, lastKey: null, want: null, press: null };
 try { bd.admin = sessionStorage.getItem('aip2026-build-admin') === '1'; } catch (e) {}
 try { bd.expand = sessionStorage.getItem('aip2026-build-expand') === '1'; } catch (e) {}
 try { (sessionStorage.getItem('aip2026-build-cats') || '').split(',').filter(k => k in DATA.cats).forEach(k => bd.cats.add(k)); } catch (e) {}
@@ -243,7 +243,7 @@ function bdClashes(){
 function bdPaintChecks(){
   paintStarCount();
   const cx = bdClashes(), sx = bdClashes.soft, range = bdEl('bdRange');
-  [...bdEl('bdTicks').children].forEach((tick, i) => { tick.classList.toggle('has', bdSlotItems(bd.slots[i]).length > 0); tick.classList.toggle('cx', cx.has(i)); tick.classList.toggle('sx', !cx.has(i) && sx.has(i)); });
+  bdEl('bdTicks').querySelectorAll(':scope > :not(.bd-mg)').forEach((tick, i) => { tick.classList.toggle('has', bdSlotItems(bd.slots[i]).length > 0); tick.classList.toggle('cx', cx.has(i)); tick.classList.toggle('sx', !cx.has(i) && sx.has(i)); });
   bdPaintMap(cx, sx);
   const vt = (range.getAttribute('aria-valuetext') || '').replace(/, this slot has a (possible )?clash$/, '');
   range.setAttribute('aria-valuetext', vt + (!bd.done && cx.has(bd.i) ? ', this slot has a clash' : !bd.done && sx.has(bd.i) ? ', this slot has a possible clash' : ''));
@@ -319,10 +319,12 @@ function bdFrac(i){ return bd.slots.length > 1 ? i / (bd.slots.length - 1) : 0; 
 function bdPlace(box, idx, keepAll){
   const W = box.clientWidth, pad = parseFloat(getComputedStyle(box).marginLeft) || 0, gap = keepAll ? 3 : 12;
   const els = [...box.children];
+  // (all shown and measured first: one layout, not one per label)
+  for (const el of els) el.hidden = false;
+  const ws = els.map(el => el.offsetWidth);
   let right = -Infinity;
   els.forEach((el, k) => {
-    el.hidden = false;
-    const w = el.offsetWidth;
+    const w = ws[k];
     let left = Math.min(Math.max(bdFrac(idx[k]) * W - w / 2, -pad), W + pad - w);
     if (left < right + gap){
       if (!keepAll){ el.hidden = true; return; }
@@ -335,7 +337,7 @@ function bdPlace(box, idx, keepAll){
   // Day labels must all stay: push back any that ran past the right edge.
   let limit = W + pad;
   for (let k = els.length - 1; k >= 0; k--){
-    const w = els[k].offsetWidth, left = Math.min(parseFloat(els[k].style.left), limit - w);
+    const w = ws[k], left = Math.min(parseFloat(els[k].style.left), limit - w);
     els[k].style.left = left + 'px';
     limit = left - gap;
   }
@@ -345,10 +347,10 @@ function bdLayoutScale(){
   bdEl('bdScale').style.setProperty('--bd-n', Math.max(1, bd.slots.length));
   const firsts = bd.slots.map((sl, i) => i).filter(i => i === 0 || bd.slots[i].di !== bd.slots[i - 1].di);
   bdEl('bdTicks').innerHTML = bd.slots.map((sl, i) =>
-    `<span class="bd-tick${firsts.includes(i) ? ' day' : ''}" style="left:${(bdFrac(i) * 100).toFixed(3)}%"></span>`).join('');
+    `<span class="bd-tick${firsts.includes(i) ? ' day' : ''}" data-k="${sl.key}" style="left:${(bdFrac(i) * 100).toFixed(3)}%"></span>`).join('');
   bdEl('bdDays').innerHTML = firsts.map(i =>
-    `<button type="button" class="bd-day" data-bd-go="${i}" aria-label="Jump to ${esc(bd.slots[i].d.label)}">${esc(dayShort(bd.slots[i].d))}</button>`).join('');
-  bdEl('bdTimes').innerHTML = bd.slots.map(sl => `<span class="bd-time">${bdSpan(sl)[0]}</span>`).join('');
+    `<button type="button" class="bd-day" data-bd-go="${i}" data-k="${bd.slots[i].key}" aria-label="Jump to ${esc(bd.slots[i].d.label)}">${esc(dayShort(bd.slots[i].d))}</button>`).join('');
+  bdEl('bdTimes').innerHTML = bd.slots.map(sl => `<span class="bd-time" data-k="${sl.key}">${bdSpan(sl)[0]}</span>`).join('');
   bdPlace(bdEl('bdDays'), firsts, true);
   bdPlace(bdEl('bdTimes'), bd.slots.map((sl, i) => i), false);
   bdEl('bdRange').max = Math.max(0, bd.slots.length - 1);
@@ -376,11 +378,11 @@ function bdLayoutMap(firsts){
   lists.forEach((ss, i) => {
     const t0 = Math.min(...ss.map(s => toMin(s.start))), t1 = Math.max(...ss.map(s => toMin(s.end))), span = Math.max(1, t1 - t0);
     const l = ((i - .5) * step).toFixed(3), r = (100 - (i + .5) * step).toFixed(3);
-    html += `<span class="bd-mc${firsts.includes(i) && i ? ' day' : ''}" style="left:max(${l}%,var(--thumb) / -2);right:max(${r}%,var(--thumb) / -2)">`
+    html += `<span class="bd-mc${firsts.includes(i) && i ? ' day' : ''}" data-k="${bd.slots[i].key}" style="left:max(${l}%,var(--thumb) / -2);right:max(${r}%,var(--thumb) / -2)">`
       + ss.map((s, k) => {
         const a = (toMin(s.start) - t0) / span, w = Math.max(0, toMin(s.end) - toMin(s.start)) / span;
         const y = one ? `--k:${k};--n:${ss.length}` : `top:${(cats.indexOf(s.cat) / R * 100).toFixed(2)}%`;
-        return `<i style="--c:${CAT_COLORS[s.cat][0]};--fa:var(--fa-${s.cat},.15);left:${(a * 100).toFixed(2)}%;width:${(w * 100).toFixed(2)}%;${y}"></i>`;
+        return `<i data-s="${esc(s.id)}" style="--c:${CAT_COLORS[s.cat][0]};--fa:var(--fa-${s.cat},.15);left:${(a * 100).toFixed(2)}%;width:${(w * 100).toFixed(2)}%;${y}"></i>`;
       }).join('') + '</span>';
   });
   mm.innerHTML = html;
@@ -462,21 +464,199 @@ function bdPaintScale(glide){
 // duration (a step and a jump on its ease too), from wherever they show now; at once without,
 // as while the thumb is dragged. A quick one (a key held, fast clicks) leaves at speed and
 // slows down: each starts from where the last had got to, and one that eased in would stall
-// at every repeat and fall further behind.
+// at every repeat and fall further behind. (at: where to glide from instead, as the scale's
+// change of slots works it out; it can lie off the scale's ends)
 let bdGlide = null;
-function bdThumbTo(f, kind){
+function bdThumbTo(f, kind, at){
   const sc = bdEl('bdScale'), g = bdGlide;
-  const from = kind && g ? parseFloat(getComputedStyle(sc).getPropertyValue('--bd-f')) : +sc.style.getPropertyValue('--bd-f');
+  const from = at ?? (kind && g ? parseFloat(getComputedStyle(sc).getPropertyValue('--bd-f')) : +sc.style.getPropertyValue('--bd-f'));
   if (g){ bdGlide = null; g.cancel(); }
   sc.style.setProperty('--bd-f', f);
-  if (!kind || !sc.animate || !(from >= 0) || Math.abs(from - f) < 1e-4 || motionReduced() || !buildDialog.open) return;
+  if (!kind || !sc.animate || !Number.isFinite(from) || (at == null && from < 0) || Math.abs(from - f) < 1e-4 || motionReduced() || !buildDialog.open) return;
   const k = motionK(), quick = kind === 'quick';
   const a = bdGlide = sc.animate([{ '--bd-f': from }, { '--bd-f': f }],
     { duration: quick ? MO_S * k : MO_L * k * (kind === 'jump' ? 1.25 : 1), easing: quick ? 'cubic-bezier(0,0,.2,1)' : EASE_EM });
   // (started now, not with the slot's motion: that waits a frame or two for the compositor, and
-  // a key's repeats come faster, so the thumb would never get going)
-  if (document.timeline) a.startTime = document.timeline.currentTime;
+  // a key's repeats come faster, so the thumb would never get going; but with the scale's own
+  // change, on the frame its cells start on, which may come a while later)
+  if (document.timeline && at == null) a.startTime = document.timeline.currentTime;
   a.finished.then(() => { if (bdGlide === a) bdGlide = null; }, () => {});
+}
+// The slots shown changing (a stream chip, Include breaks): the scale is laid out afresh, then
+// carried over from how it showed. The slots keep their order in the week, so a slot that stays
+// glides to its new place: its cell on the strip moves and resizes (left and width: its bars
+// are placed in shares of it and come along), its tick and its time with it. A slot taken out
+// folds to nothing at the gap its neighbours close, fading; a new one unfolds from the gap it
+// opens. Within a cell that stays, a stream's bars glide to their new row and time (the rows
+// change with the streams shown), a bar taken out folds flat into its row's middle as it fades
+// and a new one grows out of its own. A day label goes with its day's first slot; a time whose
+// text changes (the slot's first session shown starts later) or that is thinned out leaves as
+// a copy going with its slot while the new one fades in. The frame and its bubble glide to the
+// slot (bdThumbTo, from where the frame showed, worked out on the new scale) and the frame
+// sizes with the cell. The long duration on the emphasised ease for what moves, the short one
+// for fades, as for the cards (bdRestream), all set off on the next frame with the thumb's
+// glide, so the frame stays on its cell. A change while one runs starts from wherever
+// everything shows (a cell on its way out comes back from there). Left and width on some 30
+// cells (the strip laid out on its own: contain), a transform on each of their few hundred
+// bars (a bar moves only within its cell, as a share of it, unless its slot's span changes):
+// some 500 elements restyled a frame, about 3 ms of style and half a millisecond of layout on
+// a slow shared machine (tests/chipmotion.js --cost), against 0.6 ms without. Nothing moves
+// with reduced motion; with forced colours (no strip) the ticks and labels still go with
+// their slots.
+let bdScFx = null;   // the scale's change in motion: { anims, ghosts }
+function bdScFxEnd(){
+  const f = bdScFx;
+  if (!f) return;
+  bdScFx = null;
+  for (const a of f.anims) a.cancel();
+  for (const g of f.ghosts) g.remove();
+}
+// (x and widths against the scale's box, unscaled: the dialog may be scaled as it opens)
+function bdScBox(){
+  const sc = bdEl('bdScale'), o = sc.getBoundingClientRect(), s = o.width / sc.offsetWidth || 1;
+  return el => { const r = el.getBoundingClientRect(); return { x: (r.left - o.left) / s, y: (r.top - o.top) / s, w: r.width / s, h: r.height / s }; };
+}
+// First: where everything shows now (cells, bars, ticks, labels, the frame), copies on their way out included
+function bdScaleFrom(){
+  const sc = bdEl('bdScale');
+  if (motionReduced() || !buildDialog.open || !sc.animate || !sc.offsetWidth){ bdScFxEnd(); return null; }
+  const box = bdScBox(), op = el => +getComputedStyle(el).opacity;
+  const was = { cells: new Map(), ticks: new Map(), times: new Map(), days: new Map(), order: [] };
+  for (const c of bdEl('bdMm').children){
+    const r = box(c), bars = new Map(), w = r.w > 1 ? r.w : 0;
+    for (const b of c.children){
+      const q = box(b);
+      bars.set(b.dataset.s, { el: b, x: w ? (q.x - r.x) / w : parseFloat(b.style.left) / 100, w: w ? q.w / w : parseFloat(b.style.width) / 100, y: q.y - r.y, h: q.h, op: op(b) });
+    }
+    was.cells.set(c.dataset.k, { el: c, x: r.x, w: r.w, op: op(c), day: c.classList.contains('day'), bars });
+  }
+  for (const t of bdEl('bdTicks').children){
+    const r = box(t);
+    was.ticks.set(t.dataset.k, { el: t, c: r.x + r.w / 2, op: op(t) });
+    if (!t.classList.contains('bd-mg')) was.order.push(t.dataset.k);
+  }
+  // (a time on its way out and the new one for the same slot: the new one counts)
+  for (const t of bdEl('bdTimes').children) if (!t.hidden && t.offsetWidth && (!t.classList.contains('bd-mg') || !was.times.has(t.dataset.k)))
+    was.times.set(t.dataset.k, { el: t, x: box(t).x, t: t.textContent, op: op(t) });
+  for (const d of bdEl('bdDays').children) was.days.set(d.dataset.k.slice(0, 10), { el: d, k: d.dataset.k, x: box(d).x, op: op(d) });
+  const th = box(sc.querySelector('.bd-thumb'));
+  was.thumb = { c: th.x + th.w / 2, w: th.w };
+  bdScFxEnd();
+  return was;
+}
+// Last, once the scale is laid out and painted for the new slots, and the motion between. (All
+// read first, then all written: an element set moving would make the next read lay out again.)
+function bdScaleTo(was){
+  if (!was || !buildDialog.open) return;
+  const sc = bdEl('bdScale'), mm = bdEl('bdMm'), tr = bdEl('bdTicks'), tm = bdEl('bdTimes'), dr = bdEl('bdDays'), th = sc.querySelector('.bd-thumb');
+  const box = bdScBox(), k = motionK(), ms = MO_L * k, fade = MO_S * k;
+  // Last: where everything is now
+  const rows = new Map([tr, tm, dr].map(r => [r, box(r)]));
+  const ticks = [...tr.children].map(t => { const r = box(t); return { el: t, key: t.dataset.k, c: r.x + r.w / 2 }; });
+  const times = tm.offsetWidth ? [...tm.children].filter(t => !t.hidden).map(t => ({ el: t, key: t.dataset.k, x: box(t).x, t: t.textContent })) : null;
+  const days = [...dr.children].map(d => ({ el: d, key: d.dataset.k, x: box(d).x }));
+  const cells = mm.offsetWidth ? [...mm.children].map(c => { const r = box(c); return { el: c, key: c.dataset.k, ...r, bars: [...c.children].map(b => { const q = box(b); return { el: b, y: q.y - r.y, h: q.h }; }) }; }) : null;
+  const m = mm.offsetWidth ? box(mm).x + 1 : 0;   // (a cell's left: against the strip, inside its 1px margin)
+  const t1 = box(th), run = rows.get(tr).w, f1 = +sc.style.getPropertyValue('--bd-f');
+  // each slot's centre before and after, and the edges between slots: a slot new to the scale
+  // unfolds from the edge before the first old slot after it, one taken out folds to the edge
+  // before the first new one after it
+  const keys = ticks.map(t => t.key), at = new Map(ticks.map(t => [t.key, t.c]));
+  const edges = (ks, c) => {
+    const n = ks.length, h = n > 1 ? (c(ks[1]) - c(ks[0])) / 2 : run / 2;
+    return n ? ks.map((key, i) => i ? (c(ks[i - 1]) + c(key)) / 2 : c(key) - h).concat(c(ks[n - 1]) + h) : [rows.get(tr).x];
+  };
+  const oE = edges(was.order, key => was.ticks.get(key).c), nE = edges(keys, key => at.get(key));
+  const gap = (ks, E, key) => { const i = ks.findIndex(x => x > key); return E[i < 0 ? ks.length : i]; };
+  const fromC = key => was.ticks.get(key)?.c ?? gap(was.order, oE, key);
+  const toC = key => at.get(key) ?? gap(keys, nE, key);
+  // and the motion
+  const anims = [], ghosts = [], px = v => v.toFixed(2) + 'px';
+  const glide = { duration: ms, easing: EASE_EM }, gone = { ...glide, fill: 'forwards' };
+  const fin = { duration: fade, delay: fade / 3, easing: EASE, fill: 'backwards' };
+  const fout = op => ({ duration: fade * Math.max(.4, op), easing: EASE, fill: 'forwards' });
+  // a tick or a label that stays (or comes in, fading) slides from where it showed; one on its
+  // way out stays as a copy where it showed, going with its slot as it fades
+  const slide = (el, dx, op0, arrive) => {
+    if (Math.abs(dx) > .5) anims.push(el.animate([{ translate: px(dx) + ' 0' }, { translate: '0 0' }], glide));
+    if (arrive) anims.push(el.animate([{ opacity: 0 }, { opacity: 1 }], fin));
+    else if (op0 < .99) anims.push(el.animate([{ opacity: op0 }, { opacity: 1 }], { duration: fade, easing: EASE }));
+  };
+  const leave = (el, row, x, dx, op0) => {
+    el.removeAttribute('data-bd-go');
+    el.setAttribute('aria-hidden', 'true');
+    el.inert = true;
+    el.tabIndex = -1;
+    el.classList.add('bd-mg');
+    el.style.left = px(x - rows.get(row).x);
+    row.append(el);
+    ghosts.push(el);
+    anims.push(el.animate([{ translate: '0 0' }, { translate: px(dx) + ' 0' }], gone), el.animate([{ opacity: op0 }, { opacity: 0 }], fout(op0)));
+  };
+  for (const t of ticks){ const f = was.ticks.get(t.key); slide(t.el, fromC(t.key) - t.c, f ? f.op : 0, !f); }
+  for (const [key, f] of was.ticks) if (!at.has(key)) leave(f.el, tr, f.c, toC(key) - f.c, f.op);
+  if (times){
+    const now = new Map(times.map(t => [t.key, t.t]));
+    for (const t of times){ const f = was.times.get(t.key); if (f && f.t === t.t) slide(t.el, f.x - t.x, f.op, false); else slide(t.el, fromC(t.key) - at.get(t.key), 0, true); }
+    for (const [key, f] of was.times) if (now.get(key) !== f.t) leave(f.el, tm, f.x, toC(key) - (was.ticks.get(key)?.c ?? f.x), f.op);
+  }
+  const dnow = new Set(days.map(d => d.key.slice(0, 10)));
+  for (const d of days){ const f = was.days.get(d.key.slice(0, 10)); if (f) slide(d.el, f.x - d.x, f.op, false); else slide(d.el, fromC(d.key) - at.get(d.key), 0, true); }
+  for (const [day, f] of was.days) if (!dnow.has(day)) leave(f.el, dr, f.x, toC(f.k) - (was.ticks.get(f.k)?.c ?? f.x), f.op);
+  // the strip (not drawn with forced colours)
+  if (cells){
+    const geo = (x, w) => ({ left: px(x - m), width: px(Math.max(0, w)), right: 'auto' }), live = new Set(keys);
+    for (const c of cells){
+      const f = was.cells.get(c.key), el = c.el;
+      if (!f){
+        anims.push(el.animate([geo(gap(was.order, oE, c.key), 0), geo(c.x, c.w)], glide), el.animate([{ opacity: 0 }, { opacity: 1 }], fin));
+        continue;
+      }
+      if (Math.abs(f.x - c.x) > .5 || Math.abs(f.w - c.w) > .5) anims.push(el.animate([geo(f.x, f.w), geo(c.x, c.w)], glide));
+      if (f.op < .99) anims.push(el.animate([{ opacity: f.op }, { opacity: 1 }], { duration: fade, easing: EASE }));
+      if (el.classList.contains('day') && !f.day) anims.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { ...fin, pseudoElement: '::before' }));
+      const here = new Set();
+      for (const { el: b, y, h } of c.bars){
+        const fb = f.bars.get(b.dataset.s);
+        here.add(b.dataset.s);
+        if (!fb){ anims.push(b.animate([{ transform: `translateY(${px(h / 2)}) scaleY(0)` }, { transform: 'none' }], glide), b.animate([{ opacity: 0 }, { opacity: 1 }], fin)); continue; }
+        const x0 = fb.x * 100, w0 = fb.w * 100;
+        if (Math.abs(x0 - parseFloat(b.style.left)) > .2 || Math.abs(w0 - parseFloat(b.style.width)) > .2)
+          anims.push(b.animate([{ left: x0 + '%', width: w0 + '%' }, { left: b.style.left, width: b.style.width }], glide));
+        if (Math.abs(fb.y - y) > .3 || Math.abs(fb.h - h) > .3)
+          anims.push(b.animate([{ transform: `translateY(${px(fb.y - y)}) scaleY(${(fb.h / Math.max(h, .5)).toFixed(4)})` }, { transform: 'none' }], glide));
+        if (fb.op < .99) anims.push(b.animate([{ opacity: fb.op }, { opacity: 1 }], { duration: fade, easing: EASE }));
+      }
+      for (const [sid, fb] of f.bars) if (!here.has(sid)){
+        const b = fb.el;
+        Object.assign(b.style, { left: fb.x * 100 + '%', width: fb.w * 100 + '%', top: px(fb.y), height: px(fb.h) });
+        b.classList.add('bd-mg');
+        el.append(b);
+        ghosts.push(b);
+        anims.push(b.animate([{ transform: 'none' }, { transform: `translateY(${px(fb.h / 2)}) scaleY(0)` }], gone), b.animate([{ opacity: fb.op }, { opacity: 0 }], fout(fb.op)));
+      }
+    }
+    for (const [key, f] of was.cells) if (!live.has(key)){
+      // (its bars held as they showed, those on their way out too)
+      const g = f.el;
+      for (const fb of f.bars.values()){
+        if (fb.el.parentNode !== g) g.append(fb.el);
+        Object.assign(fb.el.style, { left: fb.x * 100 + '%', width: fb.w * 100 + '%', top: px(fb.y), height: px(fb.h), opacity: fb.op });
+      }
+      g.classList.add('bd-mg');
+      mm.append(g);
+      ghosts.push(g);
+      anims.push(g.animate([geo(f.x, f.w), geo(gap(keys, nE, key), 0)], gone), g.animate([{ opacity: f.op }, { opacity: 0 }], fout(f.op)));
+    }
+  }
+  // the frame: its centre moves with --bd-f at a fixed rate on the new scale (the ticks' row is
+  // its run), so the glide starts at the value that puts it where it showed
+  if (run > 0) bdThumbTo(f1, 'step', f1 + (was.thumb.c - (t1.x + t1.w / 2)) / run);
+  if (Math.abs(was.thumb.w - t1.w) > .5) anims.push(th.animate([{ width: px(was.thumb.w) }, { width: px(t1.w) }], glide));
+  if (!anims.length){ for (const g of ghosts) g.remove(); return; }
+  const f = bdScFx = { anims, ghosts };
+  const last = anims.reduce((a, b) => b.effect.getComputedTiming().endTime > a.effect.getComputedTiming().endTime ? b : a);
+  last.finished.then(() => { if (bdScFx === f) bdScFxEnd(); }, () => {});
 }
 // Changing slot: the slot's heading and cards come in from the side travelled to while the
 // old ones leave the other way; the dialog's own parts (title, slider, chips, buttons) stay
@@ -493,7 +673,8 @@ function bdThumbTo(f, kind){
 // with the thumb; letting go settles it with a short nudge. Each change cancels the last
 // one's motion, the ghost leaving from where the content had got to. A change of streams
 // or of breaks shown that keeps the slot moves its sessions (bdRestream); one that leaves
-// the slot with none to show fades the next slot in. Nothing moves with reduced motion.
+// the slot with none to show steps to the nearest slot that has some, as a step does (the
+// way it lies in time). Nothing moves with reduced motion.
 const BD_STEP = 32, BD_JUMP = 64;
 let bdMove = null;   // the change in motion: { anims, ghost, t, dir }
 function bdMoveEnd(){
@@ -679,7 +860,9 @@ function bdRestream(prep){
       anims.push(c.animate([{ transform: `translate(${tx}px,${ty}px)${Math.abs(s - 1) > .002 ? ` scale(${s})` : ''}` }, { transform: 'none' }], glide));
     if (f.op < .99) anims.push(c.animate([{ opacity: f.op }, { opacity: 1 }], { duration: fade, easing: EASE }));
   }
-  // the cards taken out: a copy of each, where it showed, fading and shrinking
+  // the cards taken out: a copy of each, where it showed, fading and shrinking (one already on
+  // its way out goes the rest of the way, at the pace of a fresh one: what is left of its fade,
+  // and as much of its shrink)
   const fx = document.createElement('div');
   fx.className = 'bd-fx';
   fx.setAttribute('aria-hidden', 'true');
@@ -707,7 +890,7 @@ function bdRestream(prep){
   if (leave.length) box.classList.add('bd-fxon');
   for (const [c, f, s] of leave){
     box.prepend(c);   // (under the cards that stay, which may glide over it)
-    anims.push(c.animate([{ opacity: f.op, transform: s === 1 ? 'none' : `scale(${s})` }, { opacity: 0, transform: `scale(${s * .9})` }], { duration: fade * Math.max(.4, f.op), easing: EASE, fill: 'forwards' }));
+    anims.push(c.animate([{ opacity: f.op, transform: s === 1 ? 'none' : `scale(${s})` }, { opacity: 0, transform: `scale(${s * (1 - .1 * Math.max(.4, f.op))})` }], { duration: fade * Math.max(.4, f.op), easing: EASE, fill: 'forwards' }));
   }
   // the plate's bottom edge: from where it showed to where it ends, the plate held at the
   // taller height meanwhile (its rows at the top, as they will be)
@@ -751,19 +934,22 @@ function bdRestream(prep){
   const last = anims.reduce((a, b) => b.effect.getComputedTiming().endTime > a.effect.getComputedTiming().endTime ? b : a);
   last.finished.then(() => { if (bdFlip === f) bdFlipEnd(); }, () => {});
 }
-// how: undefined (at once), 'nav' (a step or a jump, by distance), 'drag' or 'fade'
-function bdGo(i, how){
+// how: undefined (at once), 'nav' (a step or a jump, by distance), 'drag' or 'fade'; dir: a
+// change of the slots shown moving on (bdReslot): a step that way, the old slot's index meaning
+// nothing in the new slots, the thumb left to the scale's motion, and the slot asked for kept
+function bdGo(i, how, dir){
   const at = bd.done ? bd.slots.length : bd.i;
   i = Math.max(0, Math.min(bd.slots.length - 1, i));
-  if (how === 'nav' && i === at) how = 'fade';
+  if (how === 'nav' && i === at && !dir) how = 'fade';
   // the thumb moves as the slot will (a drag, or a change of streams, moves it at once); a far
   // one soon after the last (Home then End) glides as a jump, as the quick one's fast start
   // would throw the thumb a long way in its first frame
-  const far = Math.abs(i - at);
-  const glide = how !== 'nav' ? null : far <= 2 && bdMove && performance.now() - bdMove.t < MO_S * motionK() ? 'quick' : far > 1 ? 'jump' : 'step';
-  const start = bdMovePrep(how, i < at ? -1 : 1, Math.abs(i - at) > 1);
+  const far = dir ? 0 : Math.abs(i - at);
+  const glide = how !== 'nav' || dir ? null : far <= 2 && bdMove && performance.now() - bdMove.t < MO_S * motionK() ? 'quick' : far > 1 ? 'jump' : 'step';
+  const start = bdMovePrep(how, dir || (i < at ? -1 : 1), far > 1);
   bd.done = false;
   bd.i = i;
+  if (!dir) bd.want = bd.slots[i].key;
   bd.lastKey = bd.slots[bd.i].key;
   try { sessionStorage.setItem('aip2026-build-pos', bd.lastKey); } catch (e) {}
   bdPaintScale(glide);
@@ -896,14 +1082,27 @@ bdEl('bdDays').addEventListener('click', e => {
   const b = e.target.closest('[data-bd-go]');
   if (b){ bdGo(+b.dataset.bdGo, 'nav'); bdEl('bdRange').focus(); }
 });
-// After the slots shown change (breaks, streams): stay at the same time of the week.
+// After the slots shown change (breaks, streams): stay at the same time of the week, the slot
+// last gone to (so a stream taken out and put back, however fast, returns there), or the
+// nearest to it that shows. The slot staying: its sessions change in place (bdRestream); the
+// slot gone: on to that nearest one with a step's slide, the way it lies in time. The scale
+// moves over meanwhile (bdScaleFrom, bdScaleTo).
+function bdNearest(slots, key){
+  const t = k => Date.parse(k.replace(' ', 'T')), at = t(key);
+  let best = 0;
+  slots.forEach((sl, i) => {
+    const d = Math.abs(t(sl.key) - at), b = Math.abs(t(slots[best].key) - at);
+    if (d < b || (d === b && sl.key > slots[best].key)) best = i;
+  });
+  return best;
+}
 function bdReslot(){
-  const key = bd.slots[bd.i].key, slots = bdVisibleSlots();
-  const at = () => { bd.slots = slots; bdLayoutScale(); return bdIndexFor(key); };
-  if (!bd.done && slots.some(sl => sl.key === key)){ bdRestream(() => { bd.i = at(); bdPaintScale(); }); return; }
-  const i = at();
-  if (bd.done){ bd.i = i; bdPaintScale(); bdPaintChecks(); }
-  else bdGo(i, 'fade');   // (the slot has none of the streams picked: on to the next that has)
+  const key = bd.slots[bd.i].key, slots = bdVisibleSlots(), i = bdNearest(slots, bd.done ? key : bd.want || key), was = bdScaleFrom();
+  const lay = () => { bd.slots = slots; bdLayoutScale(); };
+  if (bd.done){ lay(); bd.i = i; bdPaintScale(); bdPaintChecks(); }
+  else if (slots[i].key === key) bdRestream(() => { lay(); bd.i = i; bdPaintScale(); });
+  else { lay(); bdGo(i, 'nav', slots[i].key < key ? -1 : 1); }
+  bdScaleTo(was);
 }
 // Expand all talks: every session's talks unfold here and in each slot after; a session
 // folded by hand stays folded until the box changes again (or the dialog closes).
@@ -965,6 +1164,7 @@ lightDismiss(buildDialog, () => buildDialog.close());
 buildDialog.addEventListener('close', () => {
   bdMoveEnd();
   bdFlipEnd();
+  bdScFxEnd();
   bdThumbTo(bdFrac(bd.i));
   for (const k of [...bdKeyDown.keys()]) bdKeyUp(k, true);
   pnlHistoryClose();
@@ -978,6 +1178,7 @@ buildDialog.addEventListener('close', () => {
 function bdRelayout(){
   if (!buildDialog.open) return;
   bdMoveEnd();
+  bdScFxEnd();
   bdLayoutScale();
   bdPaintScale();
   bdPaintChecks();
