@@ -8897,7 +8897,22 @@ function programCalendarItems(){
 // Program day view: the Horizontal | Vertical switch picks the timeline
 // (hzDayView) or the stream columns (vtDayView). All week keeps the week table.
 const PHONE_MQ = matchMedia('(max-width:720px)');
-const remPx = () => parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+// The root's font size, remembered: getComputedStyle on the root recalculates whatever
+// styles are out of date first, and the redraws ask for it (calCacheKey, listUnchanged)
+// just after showView has changed the body's classes and the toolbar's hidden flags, so
+// each view change paid for a style pass of the old view with the new classes, apart from
+// the one the new view needs anyway. Only the text size (data-text) and print change it
+// (applyDisplay sets the one; the print rules are not in force while scripts run), so it
+// is read again when data-text is not what it was read with, and after a resize or a
+// print, for anything else (a browser's own default size, changed with the page open, waits
+// for one of those).
+let remMemo = 0, remMemoK = null;
+const remPx = () => {
+  const de = document.documentElement, k = de.dataset.text || '';
+  if (k !== remMemoK || !remMemo){ remMemo = parseFloat(getComputedStyle(de).fontSize) || 16; remMemoK = k; }
+  return remMemo;
+};
+for (const t of ['resize', 'beforeprint', 'afterprint']) window.addEventListener(t, () => { remMemo = 0; }, true);
 function programDaySlots(day){
   return day.slots.filter(slotMatches)
     .sort((a,b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end) || a.title.localeCompare(b.title));
