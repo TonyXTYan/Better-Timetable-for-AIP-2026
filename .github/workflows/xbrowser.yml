@@ -73,7 +73,8 @@ jobs:
           DEVS: ${{ inputs.devs || 'd1280,p390' }}
           PAIR: ${{ matrix.browsers }}
         run: |
-          LIST=$(echo "$PAIR" | tr ',' '\n' | while read b; do case ",$WANT," in *",$b,"*) echo "$b";; esac; done | paste -sd, -)
+          # (no case statement inside $(...): macOS's bash 3.2 cannot parse its ')')
+          LIST=$(echo "$PAIR" | tr ',' '\n' | grep -Fx -f <(echo "$WANT" | tr ',' '\n') | paste -sd, - || true)
           if [ -z "$LIST" ]; then echo "none of $PAIR asked for"; exit 0; fi
           node tools/perf/xbrowser.js --browsers "$LIST" --devs "$DEVS" --out tools/perf/out/xbrowser.json --trace-place
 
