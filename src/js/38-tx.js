@@ -618,7 +618,9 @@ function txPending(press, go, now, freeze = true, lead = false){
 const SCOPE_ORDER = ['program', 'agenda', 'participants'];
 
 let shownScope = null; // the scope showView last drew (readHash may already have moved state.scope)
-function showView(layout, scope){
+// (tb: the caller measures the toolbar right after, syncToolbarHeight: its height for the
+// new view may be set on the root before the view is drawn, tbPredict)
+function showView(layout, scope, tb = false){
   const scopeWas = shownScope;
   shownScope = scope;
   state.layout = layout;
@@ -659,6 +661,7 @@ function showView(layout, scope){
   document.getElementById('grpill').hidden = personal || people;
   if (!personal) document.body.classList.remove('agenda-none');
   syncSearchBox();
+  if (tb) tbPredict();
   rerender();
 }
 
