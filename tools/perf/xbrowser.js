@@ -104,6 +104,13 @@ async function run(b, name, dev, c, engine){
   if (c.at) await p.evaluate(at => window.scrollTo({ top: programTop() + at, behavior: 'instant' }), c.at);
   await p.waitForTimeout(600);
   const steps = [];
+  // (each press out of the page's undo window for the one before it: List <-> Calendar
+  // pressed back within 1000ms x motionK (2 at Normal) undoes it, from where it began
+  // (layUndo); a press landing on one side of that line or the other, by a runner's speed,
+  // took one path with the flag on and the other with it off: Windows Firefox, #2 and #3
+  // 420px apart. Every press now lands after it, the same way each time)
+  let lastPress = 0;
+  const undoMs = await p.evaluate(() => 1000 * (typeof motionK === 'function' ? motionK() : 2) + 300);
   for (const sel of c.seq){
     await p.evaluate(() => {
       window.__rf = [];
@@ -113,6 +120,8 @@ async function run(b, name, dev, c, engine){
     });
     const r0 = await p.evaluate(() => { window.__flipStat = null; if (window.__pt) window.__pt = []; return window.__txprof.length; });
     const l = p.locator(sel).first();
+    if (lastPress) await sleep(Math.max(0, lastPress + undoMs - Date.now()));
+    lastPress = Date.now();
     if (phone) await l.tap(); else await l.click();
     await sleep(1600);
     // (then settled: no change pending or moving (viewTx, the engine's flipCur, data-flip),
