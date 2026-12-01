@@ -8369,6 +8369,60 @@ function flipSurface(c, g, L, live, MS){
 // (how much an item's shape changes: the larger ratio of its widths or of its heights, as
 // Morph's wild test)
 const flipRatio = (a, b) => Math.max(a.width / (b.width || 1), b.width / (a.width || 1), a.height / (b.height || 1), b.height / (a.height || 1));
+// The old view's ghosts (its items on the screen, nearest the middle first, as many as the
+// budget has), and its covers', in a new layer not yet on the page
+function flipGhosts(old, cap){
+  const L = flipLayer(), ghosts = new Map();
+  let held = false;
+  if (old){
+    const mid = innerHeight / 2, vis = [...old.top.values()].filter(it => it.d === 0).sort((a, b) => Math.abs(a.r.top + a.r.height / 2 - mid) - Math.abs(b.r.top + b.r.height / 2 - mid));
+    const gmax = Math.min(FLIP_GHOSTS(), Math.floor(cap * .6), Math.max(24, Math.floor(8 / flipGhostMs)));
+    if (vis.length > gmax) held = true;
+    for (const it of vis.slice(0, gmax)) ghosts.set(it.key, { it, g: flipGhost(it, it.kind === 'mark' ? L.covers : L.items) });
+    for (const c of old.cov) flipGhost(c, L.covers).dataset.flipCover = c.key;
+  }
+  return { L, ghosts, held };
+}
+// ---- pre-measure (stage 5): what the press would read of the old view (the scan, the ghosts'
+// clones and looks), done as the switch is pressed down (pointerdown, or Enter/Space), once
+// its pressed frame is painted, while the button is held: the click then reads nothing it
+// already knows. Used only if nothing has changed since: the page's #main (a mutation), any
+// scroll, the viewport, the kind of scan, and within 3s; else the click scans as before.
+let flipPrepd = null, flipDirty = true, flipMO = null;
+function flipPrepare(marks){
+  if (flipCur || !flipOn() || vxTier() !== 'morph') return;
+  if (!flipMO){
+    flipMO = new MutationObserver(() => { flipDirty = true; });
+    flipMO.observe(document.getElementById('main'), { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
+    addEventListener('scroll', () => { flipDirty = true; }, { capture: true, passive: true });
+    addEventListener('resize', () => { flipDirty = true; });
+  }
+  flipDirty = false;
+  const t = performance.now(), old = flipScan(null, marks);
+  flipLookCache = new Map();
+  const G = flipGhosts(old, flipCap());
+  flipPrepd = { marks, old, ...G, y: scrollY, x: scrollX, w: innerWidth, h: innerHeight, at: performance.now(), ms: performance.now() - t };
+}
+function flipTakePrep(marks){
+  const p = flipPrepd;
+  flipPrepd = null;
+  if (!p || flipDirty || p.marks !== marks || p.y !== scrollY || p.x !== scrollX || p.w !== innerWidth || p.h !== innerHeight || performance.now() - p.at > 3000) return null;
+  return p;
+}
+// (which presses: the switches the engine takes, and the scan each would make)
+{
+  const SW = '#scheduleLayout [data-layout], #scheduleScope > button, #programOrient [data-orient], #programLevel [data-level], #daytabs .daytab';
+  const marksFor = b => b.closest('#scheduleLayout') ? true : b.closest('#scheduleScope') ? (state.layout === 'list' ? 'dated' : false) : false;
+  const soon = b => {
+    if (!flipOn() || b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-disabled') === 'true') return;
+    // (a day tab slides, with no scan, unless the view is narrowed)
+    if (b.matches('.daytab') && !(viewQ() || state.cats.size < Object.keys(DATA.cats).length)) return;
+    const m = marksFor(b);
+    requestAnimationFrame(() => setTimeout(() => flipPrepare(m)));
+  };
+  document.addEventListener('pointerdown', e => { const b = e.button === 0 && e.target.closest && e.target.closest(SW); if (b) soon(b); }, { capture: true, passive: true });
+  document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat){ const b = e.target.closest && e.target.closest(SW); if (b) soon(b); } }, true);
+}
 function flipStart(kind, fn, opts, R, tb){
   const k = motionK(), main = document.getElementById('main'), root = document.documentElement;
   // (a day tab slides the new day in; but under a search or a streams filter, where an empty
@@ -8379,8 +8433,10 @@ function flipStart(kind, fn, opts, R, tb){
   const marks = kind === 'lay' ? true : opts.marks === true || opts.marks === 'dated' ? 'dated' : false;
   // (?txdebug=1: the change in window.__txlog, as txDbg records a view transition's)
   if (TX_DEBUG) (window.__txlog = window.__txlog || []).push({ n: ++txDbgN, at: Math.round(t0), asked: kind, kind: 'flip', pair: opts.pair ? opts.pair + ':' + opts.dir : '', level: 'flip', why: '', v: {} });
-  // ---- reads: the old view (where its items show now, mid-move included)
-  const old = slide ? null : flipScan(null, marks);
+  // ---- reads: the old view (where its items show now, mid-move included), or what the
+  // press's pointerdown measured of it, unchanged since (flipPrepare)
+  const prep = slide ? null : flipTakePrep(marks);
+  const old = slide ? null : prep ? prep.old : flipScan(null, marks);
   // (a day tab's slide: the items on the screen, where they are. An item both days show in
   // about the same place (a search's or a filter's matches from other days, under an empty
   // day) would be carried 24px and back by the slide (chaos p390 seed 12): then the new day
@@ -8413,17 +8469,13 @@ function flipStart(kind, fn, opts, R, tb){
   const ta = performance.now();
   // (the ghosts' looks, cloned now: the change may reuse or change the old elements;
   // nearest the middle of the screen first, as many as the budget has)
-  const L = S.L = flipLayer(), ghosts = new Map(), cap = flipCap();
-  let held = false;
-  if (old){
-    const mid = innerHeight / 2, vis = [...old.top.values()].filter(it => it.d === 0).sort((a, b) => Math.abs(a.r.top + a.r.height / 2 - mid) - Math.abs(b.r.top + b.r.height / 2 - mid));
-    const gmax = Math.min(FLIP_GHOSTS(), Math.floor(cap * .6), Math.max(24, Math.floor(8 / flipGhostMs)));
-    if (vis.length > gmax) held = true;
-    for (const it of vis.slice(0, gmax)) ghosts.set(it.key, { it, g: flipGhost(it, it.kind === 'mark' ? L.covers : L.items) });
-    for (const c of old.cov) flipGhost(c, L.covers).dataset.flipCover = c.key;
-  }
+  const cap = flipCap();
+  const G = prep || flipGhosts(old, cap);
+  const L = S.L = G.L, ghosts = G.ghosts;
+  let held = G.held;
   const tg = performance.now() - ta;
-  if (ghosts.size >= 8) flipGhostMs = flipGhostMs * .7 + tg / ghosts.size * .3;
+  if (!prep && ghosts.size >= 8) flipGhostMs = flipGhostMs * .7 + tg / ghosts.size * .3;
+  if (R && prep) R.d.prep = 1;
   S.script = performance.now() - t0;   // (the engine's own work: the old scan and the ghosts)
   if (R){ R.d.old = performance.now() - t0; R.d.ghost = tg; }
   // ---- the change, drawn in place (the reader's place kept by fn). (Not with

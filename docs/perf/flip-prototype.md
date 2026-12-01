@@ -955,6 +955,70 @@ Phone 390, no surfaces → now:
 
 - xbrowser, Chromium locally: 24/24.
 
+## 13. Pre-compute (stage 5): where the lag is, what is done, what stopped
+
+**Where the time goes**, desktop 1x, List -> Calendar (day), from section 7's per-phase medians, ms
+from the press:
+
+| phase | ms |
+|---|---|
+| pressed frame (txPending: rAF + setTimeout) | ~14 |
+| the engine's old scan and ghosts | 7 + 2 |
+| the page's redraw (render) | 35 |
+| the page's place keeping (layLand) | 27 |
+| the engine's new scan and plan | 2 + 1 |
+| first frame after it (raf1) | ~112 |
+| first visible change | ~143 |
+
+- **The engine's own work is already under one frame** (9-15ms at 1x; 20-40ms at 4x).
+- **What remains is the page's.** Its redraw and place keeping take 60-90ms at 1x. Then the first
+  frame's layout and raster, which Fade pays as well.
+- **With a mouse, the hold is the largest part.** The change commits on click, at the release:
+  measure.js `--hold 100` adds 100ms to every row below.
+
+**Done (36: in 35-flip.js, `flipPrepare`).** The old side is measured when the switch is pressed
+down (pointerdown, or Enter/Space), once its pressed frame is painted, while the button is held:
+the scan, the ghosts' clones and their looks.
+- The click reuses it only if nothing has changed since: no mutation in #main, no scroll, no
+  resize, the same kind of scan, within 3s. Otherwise it scans as before.
+- Desktop, mouse held 100ms (flip before / after), first motion in ms:
+
+  | switch | 1x | 4x |
+  |---|---|---|
+  | layout-day | 267/236 → 279/287 | 500/503 → 558/461 |
+  | layout-week | 302/331 → 287/326 | 735/640 → 589/633 |
+  | scope-list | 271/254 → 198/219 | 477/433 → 371/489 |
+  | orient | 235/258 → 220/218 | 364/400 → 341/407 |
+  | level | 258/242 → 231/211 | 489/383 → 543/370 |
+
+- The saving is the old scan and ghosts: 3-9ms at 1x, 10-27ms at 4x. That is within this
+  machine's run-to-run noise, so most rows move by noise either way. It is kept because the
+  press then reads nothing it already measured.
+- Checks: cardjit 0 reversals; chaos d1280 s11 83 reversals (27 clean) and p390 s11 65 (1 clean),
+  no errors and no invariant failures; xbrowser Chromium 24/24.
+
+**Stopped, by the brief's own rule (subtle breakage).** Pre-building the next view off-screen so
+that a press only swaps and animates:
+- **Duplicate ids.** Every view gives each session and talk its id as the element's `id` (for
+  links, `#s123`, and aria). The same item in a pre-built list and calendar would carry the same id
+  twice in the document. Links, hash navigation and getElementById would reach whichever copy came
+  first.
+- **No measurement without attaching.** A detached fragment (the page's own calendar cache,
+  calCache, holds up to 4) costs no layout, but cannot be measured either. A copy attached to measure
+  (visibility:hidden, so find-in-page and screen readers skip it) must have its ids stripped, so it
+  is not the DOM that gets swapped in. The real one still lays out once at the press.
+- **A design that would work, for review:**
+  - At idle, measure an id-less clone of the cached next view (hidden, at the page's width) and keep
+    its item rects relative to its own anchor.
+  - At pointerdown, start the old view's ghosts moving toward the predicted rects (the anchor kept
+    where layLand puts it), on the compositor.
+  - At click, swap in the cached real DOM. Its layout and raster happen under the moving ghosts.
+  - Retarget any item whose real rect differs from the prediction.
+  - Cancel on pointercancel, by reversing the ghosts.
+  - This is several days of work and it touches the page's place keeping. Needs a go.
+- **Starting the change itself on pointerdown** (not at release) would save the hold. It needs a
+  reversible change, because a cancelled press must undo a redraw. Same review.
+
 ## Decisions
 
 Each entry gives what was decided, why, the numbers, and how to reverse it.
@@ -1042,3 +1106,6 @@ Each entry gives what was decided, why, the numbers, and how to reverse it.
     - Reverse: `FLIP_SURF` returns the cap (0 turns surfaces off).
 21. **Text is never scaled.** Each look's text cross-fades at its own size on the morphing box,
     with a short gap mid-way (35% to 50%) where only the shape shows.
+22. **Old-side pre-measure at pointerdown (flipPrepare)**, reused only when nothing changed since.
+    The next view is **not** pre-built, because of duplicate ids and unmeasurable detached DOM; see
+    section 13 for the design that would do it.
