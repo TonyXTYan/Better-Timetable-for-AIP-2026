@@ -1,5 +1,11 @@
 # r47: our own morph engine (FLIP), a prototype, and why the owner saw jitter and Fade
 
+**Status: shelved (2026-12-01).** The browser's own morph (view transitions) stays the default.
+On the owner's Mac it feels better than this engine. The engine stays on this branch behind
+`?engine=flip`, with the press-time prediction (`?d22=1`) and a timing readout (`?hud=1`). The
+findings that also help the view-transition path are being ported to dev separately. See
+section 19 for why it was shelved and what a revival would need.
+
 Branch `proto/flip-engine-r47` (from dev at `cd2d948`). The owner, on an Apple M5 Max, was
 stepped down from Morph to Fade by the page and sees the black highlight jitter on the day
 tabs. Approved: a prototype of our own morph engine (no snapshots), benchmarked before
@@ -1228,6 +1234,75 @@ Behind `?d22=1` with the engine on. `d22Early` and `d22Reverse`, in 36-predict.j
   - a touch does not start it.
 
   cardjit `--spec 1 --hold 100`: 0 reversals for List <-> Calendar (list, h; phone), orient, level.
+
+## 19. Status: shelved (2026-12-01), and why
+
+**Verdict.** The owner compared both on their Mac (Safari and Chrome): the browser's built-in
+morph (view transitions, `vt`) feels better than this engine. `vt` stays the default. This
+branch keeps the engine as it is.
+
+**Safari costs we could not beat** (v47, 11b8eda, Web Inspector timeline, 12 presses):
+- Presses with a prediction ("hit early"): 28-42ms from the press to the first motion.
+  Presses without one (dim fallback): 21-25ms.
+- Calendar -> List: still about 450ms from the click to motion. Three full style recalcs of
+  100-130ms each:
+  - layLand reading programTop;
+  - the rendering update after the change's redraw (`go`);
+  - segInkDone's `Animation.finish()`. This is a synchronous style flush; deferring it to
+    rAF did not help.
+- A 95ms recalc when #main's press-time fade finishes during a hold of over 200ms.
+- Probes: p95 120ms. Idle prep: 11-19ms. Safari's own Reader scan: 3-7ms (after the address
+  write; 200-244ms before the fixes).
+- Still unpredicted:
+  - the All week list (in that session: "no prediction");
+  - orientation presses within about 1s of a morph, which get no early start while the last
+    change still runs (flipCur).
+
+**What the engine does better than `vt`:**
+- Every visible paired card morphs as one object (surfaces): shape, colour and stream edge,
+  with the text cross-fading at its own size.
+- No snapshot: the screen never freezes for the old and new pictures. On slow devices, `vt`
+  holds the screen still while it takes them.
+- Safari Calendar -> List keeps the reader's place (WebKit's `vt` path misses List <->
+  Calendar's straight back; xbrowser notes).
+- The motion can start at the press, before the redraw (D22 stages 2-3), and is retargeted
+  without turning back.
+
+**How to turn it on** (any build from this branch):
+- `?engine=flip`: the engine.
+- `&d22=1`: prediction and press-time motion; needs the engine.
+- `&hud=1`: the timing readout in a corner, with or without d22.
+- `&d22late=1`: an experiment that writes the address after the change.
+
+Display options' Morph tier must be in use (reduced motion is Instant).
+
+**What a revival would have to solve first:**
+1. WebKit's full-page style recalcs on the switch path. A reader of layout or animation state
+   right after the new view is inserted costs 100-130ms each. Candidates:
+   - programTop in layLand;
+   - the pill's finish (segInkDone/segStop: `Animation.finish()`, `getAnimations`);
+   - the rendering update after the redraw.
+
+   The aim is no forced style read between the redraw and the first frame, so that WebKit does
+   exactly one recalc there.
+2. A view's layout in a probe is one task (35-120ms) that cannot be split. A revival would
+   need either the stage 4 plan (real DOM built at idle into the caches, with fits reused) or
+   predictions computed without layout.
+3. Coverage: All week list (the list cache is not kept unchanged long enough), My agenda list
+   (hidden #agenda has no width), scope, day tabs, and orientation's place rule (orientKeep).
+   In chaos walks with 1s gaps, the hit rate on predicted switches was 62-64% on desktop and
+   13% on the phone (probes over the 60ms limit).
+4. Phone card reversals in chaos (285 and 123 in two seeds): not yet compared against
+   `--d22 0` on the same seeds.
+5. The owner's own impression on real hardware, judged against `vt` before any of the above
+   is worth the effort.
+
+Unfinished at shelving:
+- the phone's cheaper prediction;
+- the hit rate to 90%;
+- the p390 reversal comparison;
+- the My agenda list prediction;
+- stage 5 (DOM commit on pointerdown), not started.
 
 ## Decisions
 
