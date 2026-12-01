@@ -17757,7 +17757,13 @@ function segSlide(g, from, to, was, wasBox, live, prev){
   if (sl.prev){ sl.a.startTime = sl.c.startTime = t0; for (const k of sl.k || []) k.startTime = t0; }
   g._segSlide = sl;
   segSliding.add(g);
-  sl.a.onfinish = () => { if (g._segSlide === sl){ segInkDone(g); segStop(g); } };
+  // (ended while a view transition still shows: done in the next frame, just before that
+  // frame works out the page's style anyway. segStop reads the labels' animations
+  // (getAnimations works out the page's pending style first), so with segInkDone no longer
+  // forcing it, the forced pass Safari's timelines showed there (about 100ms after a List
+  // redraw) would only have moved to segStop. The slide's animations hold their end
+  // meanwhile (fill both): the frame looks the same)
+  sl.a.onfinish = () => { const end = () => { if (g._segSlide === sl){ segInkDone(g); segStop(g); } }; if (viewTx && viewTx.vt) requestAnimationFrame(end); else end(); };
   // (the chosen option's fill stays aside for as long as this slide, however late it began)
   if (g.classList.contains('seg-moving')) segMoving(g);
   // (begun while the screen stands still for a view transition's snapshots: held from its
@@ -17987,10 +17993,16 @@ function segInkSync(g){
   ov._in.replaceChildren(t.content);
 }
 // (the slide has ended: the press it outlasted ends with it, in the same frame)
+// (cancelled, not finished, and its state not read: a CSS transition's playState and
+// finish() each work out the page's pending style first, and here, just after a redraw,
+// that was the whole new view's: about 100ms in Safari after a List redraw. A transition
+// of the option's own scale or filter, cancelled, shows the option as its style has it,
+// which is where it was going, as finish() would have; one already ended or replaced is
+// left as it is)
 function segInkDone(g){
   const ov = g._segInkEl;
   if (!ov || !ov._ext) return;
-  for (const t of ov._ext) if (t.playState === 'running') t.finish();
+  for (const t of ov._ext) t.cancel();
   ov._ext = null;
 }
 // (the slide is over: the copy, unseen again without seg-slide, stops running the press)
