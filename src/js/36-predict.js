@@ -218,9 +218,9 @@ function d22Frame(){
   const agenda = document.getElementById('agenda');
   if (state.scope === 'participants' || agenda.hidden) return;
   const r = agenda.getBoundingClientRect(), y = window.scrollY;
-  if (y <= programTop()) return;
+  // (the toolbar's bottom once stuck (its sticky top is 0): its height, read at any scroll)
   const doc = document.scrollingElement.scrollHeight;
-  D22.frames[state.layout + '/' + state.scope] = { top: r.top + y, bar: stickyWrap.getBoundingClientRect().bottom, tail: doc - (r.bottom + y) };
+  D22.frames[state.layout + '/' + state.scope] = { top: r.top + y, bar: stickyWrap.offsetHeight, tail: doc - (r.bottom + y) };
 }
 // Where the page would scroll to keep your place (a: layAnchor's) in a predicted view, by
 // layPlace's own rule, and the item's box on the screen there.
@@ -389,9 +389,12 @@ function d22SpecStart(kind, o, early = false){
     // (the view's frame as last seen; one not seen yet as this one's, the toolbar's height
     // for it as tbPredict will set it: the retarget takes up the difference)
     const f = d22FrameFor(o.to.layout), a = o.anchor, land = a && !a.top && f ? d22Land(a, p, o.to.layout, f) : null;
-    if (!land || !f) return no(!f ? 'no frame' : !a ? 'no anchor' : a.top ? 'at top' : 'not landed');
-    top0 = f.top - land.scroll;
-    if (hzKey0) hz = !a.again && a.day === state.day ? a.min - (PHONE_MQ.matches ? 15 : 30) : HZ.left[hzKey0];
+    // (at the program's top or above it, or no item to keep: the new view starts at its
+    // top, the page where it is (or back at the program's top))
+    if (f && (!a || a.top)) top0 = f.top - Math.min(scrollY, programTop());
+    else if (!land || !f) return no(!f ? 'no frame' : 'not landed');
+    else top0 = f.top - land.scroll;
+    if (hzKey0 && a) hz = !a.again && a.day === state.day ? a.min - (PHONE_MQ.matches ? 15 : 30) : HZ.left[hzKey0];
   } else if (hzKey0) hz = HZ.left[hzKey0];
   const marks = kind === 'lay' ? true : o.marks === true || o.marks === 'dated' ? 'dated' : false;
   const prep = flipTakePrep(marks), old = prep ? prep.old : flipScan(null, marks);
@@ -567,4 +570,63 @@ if (D22_ON) queueMicrotask(() => {
     const b = e.target.closest && e.target.closest(D22_SW);
     if (b) d22Early(b, 'key', null);
   }, true);
+});
+
+// ---- ?hud=1: a small readout in a corner, for timing presses on a real device with no
+// developer tools. Per press of a view switch (layout, scope, orientation, level, day tab):
+// whether a prediction was there (hit, or miss and why: early/click is where the motion
+// started), the press (pointerdown or key) to the first frame anything of the view moved,
+// and the click to the first frame painted after the new view was drawn. Works with the
+// flag on or off (then "d22 off"); aria-hidden, no pointer events, nothing else changes.
+const HUD_ON = /[?&]hud=1(&|$)/.test(location.search);
+if (HUD_ON) queueMicrotask(() => {
+  const SW = D22_SW + ', #scheduleScope > button, #daytabs .daytab';
+  const box = document.createElement('div');
+  box.className = 'd22-hud';
+  box.setAttribute('aria-hidden', 'true');
+  box.style.cssText = 'position:fixed;right:6px;bottom:6px;z-index:2147483647;pointer-events:none;font:11px/1.35 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.72);padding:4px 7px;border-radius:6px;max-width:min(96vw,430px);white-space:pre';
+  const lines = [];
+  const show = () => { box.textContent = lines.slice(-5).join('\n') || 'hud: press a view switch'; if (!box.isConnected) document.documentElement.append(box); };
+  let cur = null;
+  const sig = () => [state.layout, state.scope, state.orient, state.programTalks, state.day].join('|');
+  const moving = () => !!(D22.spec || document.documentElement.dataset.flip !== undefined || document.documentElement.dataset.viewTx);
+  const start = (b, t) => {
+    if (b.getAttribute('aria-pressed') === 'true' || b.classList.contains('on')) return;
+    const st = D22.stat, c = cur = { name: (b.dataset.scope || b.dataset.layout || b.dataset.orient || b.dataset.level || (b.dataset.day && 'day ' + b.dataset.day) || b.textContent.trim().split(/\s+/).slice(0, 2).join(' ')).slice(0, 12), t, early: st.early || 0, why0: st.why, specs: st.specs || 0, motion: null, click: null, paint: null, sig: sig() };
+    const tick = ts => {
+      if (cur !== c) return done(c);
+      const now = performance.now();
+      if (c.motion === null && moving()) c.motion = ts - c.t;
+      // (the frame after the one in which the new view was found drawn: painted)
+      if (c.drawn && c.paint === null) c.paint = ts - c.click;
+      else if (c.click !== null && sig() !== c.sig) c.drawn = true;
+      if ((c.paint !== null && c.motion !== null) || now - c.t > 4000) return done(c);
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+  const done = c => {
+    if (c.done) return;
+    c.done = true;
+    if (cur === c) cur = null;
+    const st = D22.stat, how = (st.early || 0) > c.early ? 'early' : (st.specs || 0) > c.specs ? 'click' : '';
+    const res = !D22_ON ? 'd22 off' : how ? 'hit ' + how : 'miss ' + (st.why || (c.click === null ? 'no click' : 'not predicted'));
+    const f = v => v === null ? '  -  ' : String(Math.round(v)).padStart(4) + 'ms';
+    lines.push(`${c.name.padEnd(12)} ${res.padEnd(26)} press→move ${f(c.motion)}  click→paint ${f(c.paint)}`);
+    show();
+  };
+  // (on the window: before the page's own listeners, the press-time motion's among them)
+  addEventListener('pointerdown', e => { const b = e.target.closest && e.target.closest(SW); if (b) start(b, e.timeStamp); }, true);
+  addEventListener('keydown', e => { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat){ const b = e.target.closest && e.target.closest(SW); if (b) start(b, e.timeStamp); } }, true);
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest(SW); if (b && cur && cur.click === null) cur.click = e.timeStamp; }, true);
+  // (the probe's cost and the hit count, refreshed now and then)
+  setInterval(() => {
+    if (!D22_ON) return;
+    const st = D22.stat, ms = st.ms.slice().sort((a, b) => a - b), p95 = ms.length ? ms[Math.min(ms.length - 1, Math.floor(ms.length * .95))] : 0;
+    const head = `d22 hits ${st.hits} miss ${st.miss} probes ${st.probes} p95 ${p95}ms inval ${Object.values(st.inval).reduce((a, b) => a + b, 0)}`;
+    if (lines[0] && lines[0].startsWith('d22 ')) lines[0] = head; else lines.unshift(head);
+    box.textContent = [lines[0], ...lines.slice(1).slice(-5)].join('\n');
+    if (!box.isConnected) document.documentElement.append(box);
+  }, 1000);
+  show();
 });
