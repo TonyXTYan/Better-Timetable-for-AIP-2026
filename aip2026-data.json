@@ -1,5 +1,6 @@
 {
- "retrieved": "6 December 2026",
+ "retrieved": "7 December 2026",
+ "retrievedTime": "09:17",
  "cats": {
   "plenary": "Plenary & Welcome",
   "events": "Congress events",
@@ -336,7 +337,7 @@
          "a": "UTS"
         },
         {
-         "n": "Raddhi Gupta",
+         "n": "Riddhi Gupta",
          "a": ""
         },
         {
@@ -384,8 +385,8 @@
        "e": "12:15",
        "sp": [
         {
-         "n": "David Bolst",
-         "a": "University of Wollongong"
+         "n": "Christopher White",
+         "a": ""
         }
        ],
        "d": "Geant4 is a widely used open-source Monte Carlo toolkit for the simulation of particle interactions with matter, with extensive applications in medical physics, including radiotherapy, nuclear medicine, medical imaging and radiation protection. In this context, developments within the Geant4 Collaboration are aimed to extend functionality and improve the accuracy of physics models for medical physics, to respond to the needs of the scientific community.\n\nThis presentation reports recent advances in Geant4 physics modelling for medical physics applications.\n\nIn electromagnetic physics, updated data libraries (including ICRU90 and EPICS2017) improve the description of charged particle transport and photon interactions. In hadrontherapy applications, improvements in ion electromagnetic interaction modelling via the implementation of the Lindhard-Sorensen ion model, are demonstrated through comparisons with experimental data. The recently introduced Light Ion Quantum Molecular Dynamics (LiQMD) model shows consistently better agreement with experimental measurements when compared to other Geant4 nuclear fragmentation models.\n\nAdvances in low energy neutron transport include improved treatment of thermal scattering and updated data libraries, improving the reliability of simulations relevant to radiation protection and detector design. Ongoing developments target nuclear cross-section modelling for isotope production, with the implementation of IAEA-evaluated datasets in the Geant4 HP data libraries.\n\nAt the microscopic scale, Geant4-DNA has been extended to support multi-scale simulations, from physical interactions to chemical processes and biological damage. Recent developments combine Geant4 condensed history approach physics with track-structure models below ~300 MeV/u, important for hadron therapy applications. Work in progress includes the improvement of the chemical stage modelling for high dose rates and longer time scales.\n\nThese developments are supported by an extensive validation program performed by the Geant4 Medical Simulation Benchmarking Group.\n\nOverall, the results demonstrate that recent Geant4 developments provide improved accuracy for medical physics applications. Future work will further expand physics capabilities to meet emerging clinical and research requirements.",
@@ -6506,7 +6507,7 @@
       },
       {
        "id": "c191557",
-       "t": "TBA",
+       "t": "Superconductivity and magnetism in crystalline graphite allotropes",
        "s": "09:45",
        "e": "10:30",
        "sp": [
@@ -6515,7 +6516,7 @@
          "a": ""
         }
        ],
-       "d": "TBA",
+       "d": "In thin graphite crystals with rhombohedral stacking, the competition between electron hopping within- and between- the graphene planes leads to a flat electronic dispersion; the details of this dispersion, as well as the total density of electrons that populate it, can be fine-tuned by integrating the graphite crystal into a `dual-gated' field-effect transistor structure. Exploring the resulting parameter space of density and band structure reveals a dizzying variety of magnetic and superconducting phases within the same device. For example, a single device can show superconductivity or quantized anomalous Hall effect for different values of the gate voltage under identical conditions. Besides introducing these systems and their basic properties, my talk will focus on experiments using scanning nanoscale magnetometry to probe properties of orbital magnetism, spin magnetism, and superconductivity in these systems, revealing a variety of surprising phenomena.",
        "u": "https://indico.global/event/16926/contributions/173886/"
       }
      ]

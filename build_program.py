@@ -18,7 +18,9 @@ import datetime
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from normalize import affiliation_table, normalize_payload  # noqa: E402
 
-RETRIEVED = "6 December 2026"
+RETRIEVED = "7 December 2026"
+# Sydney time of the fetch, shown in the footer; AEDT is UTC+11 through the congress.
+RETRIEVED_TIME = "09:17"
 
 # The footer's acknowledgement of the tool that built the page: an estimate of the tokens its
 # sessions used in all, set by hand. (The latest session's own records gave about 2.95 billion
@@ -272,6 +274,7 @@ def build_payload(raw):
 
     return {
         'retrieved': RETRIEVED,
+        'retrievedTime': RETRIEVED_TIME,
         'cats': CATS,
         'groups': GROUP_LABELS,
         'days': days,
@@ -446,6 +449,15 @@ def retrieved_forms(retrieved):
     return d.isoformat(), f"{d.day} {d:%b %Y}"
 
 
+def retrieved_stamp(retrieved, hhmm):
+    # date and Sydney time of the fetch, as ISO 8601 with offset and as words ("7 December 2026, 9:17 am AEDT")
+    iso, _ = retrieved_forms(retrieved)
+    if not hhmm:
+        return iso, retrieved
+    h, m = map(int, hhmm.split(':'))
+    return f'{iso}T{hhmm}+11:00', f"{retrieved}, {(h - 1) % 12 + 1}:{m:02d} {'am' if h < 12 else 'pm'} AEDT"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('indico_json', type=Path, nargs='?', help='raw Indico timetable export')
@@ -471,8 +483,10 @@ def main():
     embedded = json.dumps(page_data, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
     retrieved = payload['retrieved']
     retrieved_iso, retrieved_short = retrieved_forms(retrieved)
+    stamp_iso, stamp_words = retrieved_stamp(retrieved, payload.get('retrievedTime'))
     page = (page_template(root).replace('@@ISSUE_DATA_HREF@@', issue_href(f'Program data update (page data: {retrieved})', ISSUE_DATA_BODY.format(retrieved=retrieved)))
             .replace('@@ISSUE_BUG_HREF@@', issue_href('Problem: ', ISSUE_BUG_BODY.format(retrieved=retrieved)))
+            .replace('@@RETRIEVED_STAMP_ISO@@', stamp_iso).replace('@@RETRIEVED_STAMP@@', stamp_words)
             .replace('@@RETRIEVED_ISO@@', retrieved_iso).replace('@@RETRIEVED_SHORT@@', retrieved_short)
             .replace('@@RETRIEVED@@', retrieved)
             .replace('@@TOKENS_TOTAL@@', TOKENS_TOTAL).replace('@@TOKENS_ASOF@@', TOKENS_ASOF))
