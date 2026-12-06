@@ -428,6 +428,31 @@ const HOME_BUILDING = 'Belinda Hutchinson Building';
 const roomPlate = (room, fmt = hl) => room && room !== HOME_BUILDING ? `<span class="room">${fmt(room)}</span>` : '';
 // A link that opens a new tab says so (the words are for screen readers).
 const NEW_TAB = '<span class="visually-hidden"> (opens in new tab)</span>';
+// The University's campus map (MazeMap) for a session's room: ?room=building.level.room,
+// all in the Belinda Hutchinson Building (H70): "Room B2010" is H70.B2.B2010, "Room 1050"
+// H70.01.1050 (the level is the number's first digit). Only the rooms in ROOM_MAP_IDS,
+// each checked by hand to open on that room, get a link: an ID the map does not know
+// opens it with nothing selected, which is worse than no link, so a room new to the
+// program goes without until it is checked and added. Every "Room XXXX" in the string is
+// read ("Room B2010 and Room 1050 (overflow)": two links, the second named as the overflow).
+const ROOM_MAP_IDS = new Set(['B2010', '1050', '1060', '1070', '1080', '1170', '2080', '2090', '2100', '2140', '2150', '3110', '3180', '3200', '3310']);
+function roomMaps(room){
+  const out = [];
+  for (const m of String(room || '').matchAll(/\bRoom (B?\d{4})\b( \(overflow\))?/g)){
+    const n = m[1];
+    if (!ROOM_MAP_IDS.has(n) || out.some(x => x.n === n)) continue;
+    const id = n[0] === 'B' ? 'H70.' + n.slice(0, 2) + '.' + n : 'H70.0' + n[0] + '.' + n;
+    out.push({ n, over: !!m[2], url: 'https://maps.sydney.edu.au/?room=' + id });
+  }
+  // (two main rooms, which no session has yet: each link names its room)
+  const mains = out.filter(x => !x.over).length;
+  out.forEach(x => { x.label = x.over ? 'Overflow map' : mains > 1 ? 'Map ' + x.n : 'Map'; });
+  return out;
+}
+// The links themselves, each wrapped by `wrap` (a list card's row wants each in a span,
+// as its Open in Indico is). The visible word is short; the name says which room.
+const roomMapLinks = (room, wrap = a => a) => roomMaps(room).map(x =>
+  wrap(`<a class="map-link" href="${x.url}" target="_blank" rel="noopener" aria-label="Campus map for ${x.over ? 'overflow ' : ''}Room ${x.n} (opens in new tab)">${x.label}</a>`)).join('');
 
 function cardHtml(s){
   const [c,bg] = CAT_COLORS[s.cat];
@@ -472,7 +497,7 @@ function cardHtml(s){
   // a break or meeting: one slim row (its title, time and room, its star)
   if (isInterval(s)) return `<article class="card iv" data-sid="${s.id}" data-cat="${s.cat}" data-grp="${s.grp||''}" style="--c:${c};--cbg:${bg}">
     <div class="card-head">${s.grp ? grp : ''}<h3 tabindex="-1" id="h-${s.id}">${hl(s.title)}</h3>${sStar}</div>
-    <div class="meta"><span class="m-time">${s.start}&#8211;${s.end}</span>${roomPlate(s.room)}</div>
+    <div class="meta"><span class="m-time">${s.start}&#8211;${s.end}</span>${roomPlate(s.room)}${roomMapLinks(s.room, a => `<span>${a}</span>`)}</div>
   </article>`;
   return `<article class="card" data-sid="${s.id}" data-cat="${s.cat}" data-grp="${s.grp||''}" style="--c:${c};--cbg:${bg}">
     <div class="card-head">
@@ -486,6 +511,7 @@ function cardHtml(s){
       ${conv}
       ${s.talks.length ? `<span class="m-n">${s.talks.length} talk${s.talks.length>1?'s':''}</span>` : ''}
       ${indicoUrl(s.url) ? `<span><a href="${s.url}" target="_blank" rel="noopener" aria-describedby="h-${s.id}">Open in Indico${NEW_TAB}</a></span>` : ''}
+      ${roomMapLinks(s.room, a => `<span>${a}</span>`)}
       ${s.talks.length || s.desc || s.info ? `<button type="button" class="linkish t-share" data-share="s=${s.id}" data-share-title="${esc(s.title)}" aria-describedby="h-${s.id}">Share</button>` : ''}
     </div>
     ${eventInfoHtml(s)}

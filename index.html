@@ -831,6 +831,11 @@ html[data-view-tx="bdfade"]::view-transition-new(root){animation:var(--dur-s) va
 .ed-time{font-stretch:var(--stretch-cond);font-variant-numeric:tabular-nums;font-weight:700}
 .ed-time small{margin-left:4px;font-size:.8125rem;font-weight:500;color:var(--muted)}
 .ed-room{padding:0 6px;border:1px solid var(--hover-line);border-radius:var(--r-tag);color:var(--ink-2);font-size:.8125rem;font-weight:600;font-stretch:var(--stretch-cond);line-height:1.5}
+/* the campus map beside the room (and in My agenda's rows): a plain link at the size of the
+   card's Open in Indico, its hit area grown as theirs is (see Hit areas); a room and its
+   overflow go together, wrapping to a line of their own on a narrow screen */
+.room-maps{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
+.ed-meta .map-link,.ag-sub .map-link{font-size:.8125rem;font-weight:500;font-style:normal;display:inline-block;padding:3px 2px;margin:-3px -2px}
 .ed-parent,.ed-conv{display:flex;flex-wrap:wrap;gap:2px 12px;margin:10px 0 0;font-size:.9375rem;color:var(--ink-2)}
 .ed-name{font-style:italic;font-weight:480;color:var(--ink)}
 .ed-aff{font-style:normal;color:var(--muted)}
@@ -3328,7 +3333,7 @@ button.badge{min-height:24px;display:inline-flex;align-items:center}
   .grpill button{margin:-8px -8px -8px 0}
   .searchbox .clr{right:0}
   .card-head .star{min-width:44px;min-height:44px;top:4px;right:4px}
-  .card .meta a,.card .meta .linkish,.t-body .tools a,.t-body .tools .linkish,.foot-links a,.ev-links a{display:inline-flex;align-items:center;min-height:40px;padding:0 4px;margin:-6px -4px}
+  .card .meta a,.card .meta .linkish,.t-body .tools a,.t-body .tools .linkish,.foot-links a,.ev-links a,.ed-meta .map-link,.ag-sub .map-link{display:inline-flex;align-items:center;min-height:40px;padding:0 4px;margin:-6px -4px}
   /* in the result line the hit area grows into the padding around it, not the line */
   #expandAll,.rl-act{min-height:0;padding:10px 0;margin:-10px 0}
   .result-row{padding-top:4px;padding-bottom:8px}
@@ -5040,6 +5045,31 @@ const HOME_BUILDING = 'Belinda Hutchinson Building';
 const roomPlate = (room, fmt = hl) => room && room !== HOME_BUILDING ? `<span class="room">${fmt(room)}</span>` : '';
 // A link that opens a new tab says so (the words are for screen readers).
 const NEW_TAB = '<span class="visually-hidden"> (opens in new tab)</span>';
+// The University's campus map (MazeMap) for a session's room: ?room=building.level.room,
+// all in the Belinda Hutchinson Building (H70): "Room B2010" is H70.B2.B2010, "Room 1050"
+// H70.01.1050 (the level is the number's first digit). Only the rooms in ROOM_MAP_IDS,
+// each checked by hand to open on that room, get a link: an ID the map does not know
+// opens it with nothing selected, which is worse than no link, so a room new to the
+// program goes without until it is checked and added. Every "Room XXXX" in the string is
+// read ("Room B2010 and Room 1050 (overflow)": two links, the second named as the overflow).
+const ROOM_MAP_IDS = new Set(['B2010', '1050', '1060', '1070', '1080', '1170', '2080', '2090', '2100', '2140', '2150', '3110', '3180', '3200', '3310']);
+function roomMaps(room){
+  const out = [];
+  for (const m of String(room || '').matchAll(/\bRoom (B?\d{4})\b( \(overflow\))?/g)){
+    const n = m[1];
+    if (!ROOM_MAP_IDS.has(n) || out.some(x => x.n === n)) continue;
+    const id = n[0] === 'B' ? 'H70.' + n.slice(0, 2) + '.' + n : 'H70.0' + n[0] + '.' + n;
+    out.push({ n, over: !!m[2], url: 'https://maps.sydney.edu.au/?room=' + id });
+  }
+  // (two main rooms, which no session has yet: each link names its room)
+  const mains = out.filter(x => !x.over).length;
+  out.forEach(x => { x.label = x.over ? 'Overflow map' : mains > 1 ? 'Map ' + x.n : 'Map'; });
+  return out;
+}
+// The links themselves, each wrapped by `wrap` (a list card's row wants each in a span,
+// as its Open in Indico is). The visible word is short; the name says which room.
+const roomMapLinks = (room, wrap = a => a) => roomMaps(room).map(x =>
+  wrap(`<a class="map-link" href="${x.url}" target="_blank" rel="noopener" aria-label="Campus map for ${x.over ? 'overflow ' : ''}Room ${x.n} (opens in new tab)">${x.label}</a>`)).join('');
 
 function cardHtml(s){
   const [c,bg] = CAT_COLORS[s.cat];
@@ -5084,7 +5114,7 @@ function cardHtml(s){
   // a break or meeting: one slim row (its title, time and room, its star)
   if (isInterval(s)) return `<article class="card iv" data-sid="${s.id}" data-cat="${s.cat}" data-grp="${s.grp||''}" style="--c:${c};--cbg:${bg}">
     <div class="card-head">${s.grp ? grp : ''}<h3 tabindex="-1" id="h-${s.id}">${hl(s.title)}</h3>${sStar}</div>
-    <div class="meta"><span class="m-time">${s.start}&#8211;${s.end}</span>${roomPlate(s.room)}</div>
+    <div class="meta"><span class="m-time">${s.start}&#8211;${s.end}</span>${roomPlate(s.room)}${roomMapLinks(s.room, a => `<span>${a}</span>`)}</div>
   </article>`;
   return `<article class="card" data-sid="${s.id}" data-cat="${s.cat}" data-grp="${s.grp||''}" style="--c:${c};--cbg:${bg}">
     <div class="card-head">
@@ -5098,6 +5128,7 @@ function cardHtml(s){
       ${conv}
       ${s.talks.length ? `<span class="m-n">${s.talks.length} talk${s.talks.length>1?'s':''}</span>` : ''}
       ${indicoUrl(s.url) ? `<span><a href="${s.url}" target="_blank" rel="noopener" aria-describedby="h-${s.id}">Open in Indico${NEW_TAB}</a></span>` : ''}
+      ${roomMapLinks(s.room, a => `<span>${a}</span>`)}
       ${s.talks.length || s.desc || s.info ? `<button type="button" class="linkish t-share" data-share="s=${s.id}" data-share-title="${esc(s.title)}" aria-describedby="h-${s.id}">Share</button>` : ''}
     </div>
     ${eventInfoHtml(s)}
@@ -5941,6 +5972,8 @@ function agRow(it){
   const sub2 = it.kind === 'talk'
     ? `<span class="ag-in">in ${hl(it.s.title)}</span>` + roomPlate(it.s.room, esc)
     : (it.s.talks.length ? `<span class="ag-n">${it.s.talks.length} ${word}${it.s.talks.length === 1 ? '' : 's'}${nIn ? `, ${nIn} saved` : ''}</span>` : '');
+  // the room's campus map after it (Map and Overflow map kept together, as in the details)
+  const maps = roomMapLinks(it.s.room);
   const clashes = state.hideClashes ? [] : [...new Map(it.clashes.map(x => [itemTitle(x), x])).values()];
   const nOff = clashes.filter(x => x.off).length;
   const clash = clashes.length
@@ -5971,7 +6004,7 @@ function agRow(it){
     <span class="ag-time"><span class="ag-t0">${it.start}</span><span class="ag-t1"><span class="visually-hidden">to </span>${it.end}</span><span class="ag-ended">Ended</span><span class="ag-now">Now</span></span>
     <div class="ag-main">
       <span class="ag-title" id="agt-${it.t ? it.t.id : it.s.id}"><span class="kind ag-kind${it.t ? ' k-t' : ''}">${kindLabel(it)}</span>${hl(itemTitle(it))}</span>
-      <span class="ag-sub">${who ? `<span class="ag-who">${who}</span>` : ''}${sub2}</span>
+      <span class="ag-sub">${who ? `<span class="ag-who">${who}</span>` : ''}${sub2}${maps ? `<span class="room-maps">${maps}</span>` : ''}</span>
       ${inner}${hitsHtml}${clash}${soft}
     </div>
     <div class="ag-actions">
@@ -8809,7 +8842,9 @@ function buildIcs(){
       it.inner.map(t => `★ ${t.s}–${t.e} ${t.t}${t.sp.length ? ' — ' + speakers(t) : ''}`).join('\n') : '';
     const clashLine = it.clashes.length ? 'Overlaps: ' + it.clashes.map(x => `${itemTitle(x)} (${x.start}–${x.end})`).join('; ') : '';
     const softLine = it.soft.length ? 'Possible clash, sessions overlap: ' + it.soft.map(x => `${itemTitle(x)} (${x.start}–${x.end})`).join('; ') : '';
-    const body = [starred, who ? (it.kind === 'talk' ? 'Speakers: ' : 'Convened by: ') + who : '', clashLine, softLine, desc, official, parent, url].filter(Boolean).join('\n\n');
+    // the campus map for the room (LOCATION keeps the building and room as words)
+    const maps = roomMaps(it.s.room).map(x => x.label + ': ' + x.url).join('\n');
+    const body = [starred, who ? (it.kind === 'talk' ? 'Speakers: ' : 'Convened by: ') + who : '', clashLine, softLine, desc, official, parent, url, maps].filter(Boolean).join('\n\n');
     lines.push('BEGIN:VEVENT');
     lines.push(icsFold('UID:' + it.s.id + (it.t ? '-' + it.t.id : '') + '@aip2026-program'));
     lines.push('DTSTAMP:' + stamp);
@@ -11921,10 +11956,12 @@ function fillEventDialog(sid, tid, at){
   const body = `${eventInfoHtml(s, fmt)}${!t && s.desc ? '<div class="detail-text">' + paras(s.desc, fmt) + '</div>' : ''}${t ? details : ''}`;
   // (over the program's list, View in program would only close them onto the same row)
   const overList = state.scope === 'program' && state.layout === 'list';
+  // the room's campus map beside it (Map and Overflow map kept together on a narrow screen)
+  const maps = roomMapLinks(s.room);
   document.getElementById('eventContent').innerHTML = `<div class="ed-head" style="--c:${c};--cbg:${bg}">
     <p class="ed-kicker">${kicker}</p>
     <h2 id="eventTitle" tabindex="-1">${fmt(t ? t.t : s.title)}</h2>
-    <p class="ed-meta"><span class="ed-day">${esc(day.label)}</span><span class="visually-hidden">, </span><span class="ed-time">${t ? t.s : s.start}–${t ? t.e : s.end}<small>AEDT</small></span><span class="visually-hidden">, </span><span class="ed-room">${esc(s.room || 'Room to be confirmed')}</span></p>
+    <p class="ed-meta"><span class="ed-day">${esc(day.label)}</span><span class="visually-hidden">, </span><span class="ed-time">${t ? t.s : s.start}–${t ? t.e : s.end}<small>AEDT</small></span><span class="visually-hidden">, </span><span class="ed-room">${esc(s.room || 'Room to be confirmed')}</span>${maps ? `<span class="room-maps">${maps}</span>` : ''}</p>
     ${t ? `<p class="ed-parent"><span><span class="ed-in">In </span>${fmt(s.title)}<span class="ed-in">, ${s.start}–${s.end}</span></span>${sessionSaved}</p>` : (s.conv && s.conv.length ? '<p class="ed-conv"><span>Convened by ' + s.conv.map(n => `<i class="ed-name">${fmt(n)}</i>`).join(', ') + '</span></p>' : '')}
   </div>
   <div class="ed-actions">${favouriteButton(t ? t.id : s.id, t ? 'talk' : 'session')}

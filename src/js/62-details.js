@@ -52,10 +52,12 @@ function fillEventDialog(sid, tid, at){
   const body = `${eventInfoHtml(s, fmt)}${!t && s.desc ? '<div class="detail-text">' + paras(s.desc, fmt) + '</div>' : ''}${t ? details : ''}`;
   // (over the program's list, View in program would only close them onto the same row)
   const overList = state.scope === 'program' && state.layout === 'list';
+  // the room's campus map beside it (Map and Overflow map kept together on a narrow screen)
+  const maps = roomMapLinks(s.room);
   document.getElementById('eventContent').innerHTML = `<div class="ed-head" style="--c:${c};--cbg:${bg}">
     <p class="ed-kicker">${kicker}</p>
     <h2 id="eventTitle" tabindex="-1">${fmt(t ? t.t : s.title)}</h2>
-    <p class="ed-meta"><span class="ed-day">${esc(day.label)}</span><span class="visually-hidden">, </span><span class="ed-time">${t ? t.s : s.start}–${t ? t.e : s.end}<small>AEDT</small></span><span class="visually-hidden">, </span><span class="ed-room">${esc(s.room || 'Room to be confirmed')}</span></p>
+    <p class="ed-meta"><span class="ed-day">${esc(day.label)}</span><span class="visually-hidden">, </span><span class="ed-time">${t ? t.s : s.start}–${t ? t.e : s.end}<small>AEDT</small></span><span class="visually-hidden">, </span><span class="ed-room">${esc(s.room || 'Room to be confirmed')}</span>${maps ? `<span class="room-maps">${maps}</span>` : ''}</p>
     ${t ? `<p class="ed-parent"><span><span class="ed-in">In </span>${fmt(s.title)}<span class="ed-in">, ${s.start}–${s.end}</span></span>${sessionSaved}</p>` : (s.conv && s.conv.length ? '<p class="ed-conv"><span>Convened by ' + s.conv.map(n => `<i class="ed-name">${fmt(n)}</i>`).join(', ') + '</span></p>' : '')}
   </div>
   <div class="ed-actions">${favouriteButton(t ? t.id : s.id, t ? 'talk' : 'session')}

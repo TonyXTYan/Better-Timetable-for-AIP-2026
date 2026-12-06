@@ -313,6 +313,8 @@ function agRow(it){
   const sub2 = it.kind === 'talk'
     ? `<span class="ag-in">in ${hl(it.s.title)}</span>` + roomPlate(it.s.room, esc)
     : (it.s.talks.length ? `<span class="ag-n">${it.s.talks.length} ${word}${it.s.talks.length === 1 ? '' : 's'}${nIn ? `, ${nIn} saved` : ''}</span>` : '');
+  // the room's campus map after it (Map and Overflow map kept together, as in the details)
+  const maps = roomMapLinks(it.s.room);
   const clashes = state.hideClashes ? [] : [...new Map(it.clashes.map(x => [itemTitle(x), x])).values()];
   const nOff = clashes.filter(x => x.off).length;
   const clash = clashes.length
@@ -343,7 +345,7 @@ function agRow(it){
     <span class="ag-time"><span class="ag-t0">${it.start}</span><span class="ag-t1"><span class="visually-hidden">to </span>${it.end}</span><span class="ag-ended">Ended</span><span class="ag-now">Now</span></span>
     <div class="ag-main">
       <span class="ag-title" id="agt-${it.t ? it.t.id : it.s.id}"><span class="kind ag-kind${it.t ? ' k-t' : ''}">${kindLabel(it)}</span>${hl(itemTitle(it))}</span>
-      <span class="ag-sub">${who ? `<span class="ag-who">${who}</span>` : ''}${sub2}</span>
+      <span class="ag-sub">${who ? `<span class="ag-who">${who}</span>` : ''}${sub2}${maps ? `<span class="room-maps">${maps}</span>` : ''}</span>
       ${inner}${hitsHtml}${clash}${soft}
     </div>
     <div class="ag-actions">
