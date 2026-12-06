@@ -18,7 +18,7 @@ import datetime
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from normalize import affiliation_table, normalize_payload  # noqa: E402
 
-RETRIEVED = "1 December 2026"
+RETRIEVED = "6 December 2026"
 
 # The footer's acknowledgement of the tool that built the page: an estimate of the tokens its
 # sessions used in all, set by hand. (The latest session's own records gave about 2.95 billion
@@ -36,6 +36,8 @@ ID_ALIASES = {
     'c187567': 'c194414',  # Every layer counts (shallow quantum circuits): Tue 17:30 -> Mon 17:00, 1 Dec
     'c187967': 'c194404',  # EBIC study of RIE pn junctions in HgCdTe: Wed 17:15 -> Thu 17:30, 1 Dec
     'c188577': 'c194403',  # MBE HgCdTe on novel buffer layers: Thu 17:30 -> Wed 17:15, 1 Dec
+    'c188122': 'c194801',  # Vibrational Properties Beyond the Debye Model: Mon 12:30 -> Thu 15:30, 6 Dec
+    'c188685': 'c194410',  # Astronomical interferometer with 1 microarcsecond resolution: the Thu 17:15 copy dropped, 6 Dec
 }
 
 # ---------------------------------------------------------------- classify

@@ -1,5 +1,5 @@
 {
- "retrieved": "1 December 2026",
+ "retrieved": "6 December 2026",
  "cats": {
   "plenary": "Plenary & Welcome",
   "events": "Congress events",
@@ -76,7 +76,7 @@
      "grp": "",
      "start": "08:30",
      "end": "09:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010 and Room 1050 (overflow)",
      "desc": "",
      "conv": [],
      "url": "https://indico.global/event/16926/sessions/25131/",
@@ -89,14 +89,18 @@
      "grp": "",
      "start": "09:00",
      "end": "11:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010 and Room 1050 (overflow)",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Stuart Midgley",
+      "John Bartholomew",
+      "Moritz Merklein"
+     ],
      "url": "https://indico.global/event/16926/sessions/23102/",
      "talks": [
       {
        "id": "c191558",
-       "t": "Making computers quantum with silicon spin qubit",
+       "t": "Making computers quantum with silicon spin qubits",
        "s": "09:00",
        "e": "09:45",
        "sp": [
@@ -124,7 +128,7 @@
       },
       {
        "id": "c191559",
-       "t": "TBA",
+       "t": "Plenary Address: Chief Scientist of Australia",
        "s": "10:30",
        "e": "11:00",
        "sp": [
@@ -133,7 +137,7 @@
          "a": ""
         }
        ],
-       "d": "TBA",
+       "d": "Australia's Chief Scientist Prof. Tony Haymet will address the joint session of the AIP Congress and ANZCOP.",
        "u": "https://indico.global/event/16926/contributions/173888/"
       }
      ]
@@ -158,7 +162,7 @@
      "grp": "ASTRO",
      "start": "11:30",
      "end": "13:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1050",
      "desc": "",
      "conv": [
       "Fiona Panther"
@@ -230,7 +234,7 @@
      "grp": "CMM",
      "start": "11:30",
      "end": "13:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1060",
      "desc": "",
      "conv": [
       "Scott Liles"
@@ -280,18 +284,18 @@
        "u": "https://indico.global/event/16926/contributions/164134/"
       },
       {
-       "id": "c188122",
-       "t": "Vibrational Properties Beyond the Debye Model",
+       "id": "c194815",
+       "t": "Superohmic hydrodynamic flow of electrons",
        "s": "12:30",
        "e": "12:45",
        "sp": [
         {
-         "n": "Dehong Yu",
-         "a": "Australian Nuclear Science and Technology Organisation"
+         "n": "Alex Hamilton",
+         "a": "University of New South Wales"
         }
        ],
-       "d": "The vibrational density of states (VDOS), g(ω), is a fundamental property governing the specific heat and thermal transport of materials. For more than a century, the Debye model has provided the foundation for understanding lattice vibrations in bulk crystalline solids, predicting a low-energy scaling of g(ω) ∝ ω².\n\nIn liquids, however, stable phonon modes are replaced by instantaneous normal modes (INMs) arising from intrinsically anharmonic atomic interactions. Unlike the Debye behaviour, theory predicts a linear low-energy scaling, g(ω) ∝ ω, for liquids. Using inelastic neutron scattering, we experimentally confirmed this prediction in diverse liquid systems, including water, liquid metals, and polymer liquids, providing direct evidence for a universal vibrational law beyond the Debye model [1,2].\n\nA different departure from Debye behaviour emerges under nanoscale confinement. Measurements of the VDOS of amorphous ice confined within graphene oxide membranes reveal a crossover from the Debye ω² scaling to an ω³ dependence at low energies. Molecular dynamics simulations reproduce the experimental observations, while theoretical analysis attributes the ω³ scaling to geometric constraints on the momentum phase space imposed by confinement along one spatial dimension [3].\n\nThese results demonstrate that the low-energy vibrational spectrum is governed not only by atomic interactions but also by phase state and dimensionality. Together, they establish universal scaling laws that extend the classical Debye framework and provide new insights into the vibrational dynamics of condensed matter.\n\n[1]\tA. Zaccone and M. Baggioli, Proc. Natl. Acad. Sci, USA 118, e2022303118 (2021).\n[2]\tC. Stamper et al., J. Phys. Chem. Lett. 13, 3105 (2022).\n[3]\tY. Yu, et. al, Nature Communications, 13, 3649, (2022).",
-       "u": "https://indico.global/event/16926/contributions/164004/"
+       "d": "We report a new regime of electric current flow in a two-dimensional electron system: superohmic flow in which viscous effects dominate the electrical resistance.\nIn very clean materials electrons rarely collide with impurities or the crystal lattice, but still collide with each other. In this hydrodynamic regime the electrons behave collectively as a viscous fluid rather than as independent particles [1]. We show that when this fluid is driven through a spatially varying magnetic field, viscous flow reduces the electrical resistance by more than an order of magnitude compared to conventional Ohmic transport.\nWe use an array of micromagnets to generate a spatially non-uniform magnetic field, with a period of 2.6μm and an amplitude of approximately 20 mT, to “stir” the electron fluid in a high mobility GaAs 2D electron system. Unlike previous studies where viscous effects are created only at the sample boundaries, here viscous effects are greatly amplified because they occur everywhere in the sample [2]. The resulting current distribution is described by the Navier–Stokes equations for a viscous fluid, rather than by the Drude model of largely independent electrons scattering from disorder.\nBy making hydrodynamic effects the dominant contribution to transport rather than a small correction, superohmic flow provides a direct quantitative probe of collective electron dynamics. The large signal allows accurate extraction of the fluid viscosity and Landau quasiparticle lifetime over a much wider temperature range than previously possible. We highlight that the technique can also be applied to a wide variety of two-dimensional materials and thin films, providing new tests of theories of strongly interacting electronic systems.\n\n[1] Keser, A. C. et al. Geometric control of universal hydrodynamic flow in a two dimensional electron fluid. Physical Review X 11, 031030 (2021).\n[2] Engdahl, J. N., Keser, A. C. and Sushkov, O. P. Micromagnets dramatically enhance effects of viscous hydrodynamic flow in a two-dimensional electron fluid. Phys. Rev. Research 4, 043175 (2022).",
+       "u": "https://indico.global/event/16926/contributions/175924/"
       }
      ]
     },
@@ -302,7 +306,7 @@
      "grp": "Focus",
      "start": "11:30",
      "end": "13:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1070",
      "desc": "",
      "conv": [
       "Prof. Michael Bremner"
@@ -346,13 +350,99 @@
      ]
     },
     {
+     "id": "s192990",
+     "title": "AIP Focus Session: Medical Physics",
+     "cat": "focus",
+     "grp": "Focus",
+     "start": "11:30",
+     "end": "13:00",
+     "room": "Room 3110",
+     "desc": "",
+     "conv": [
+      "Jack Humphreys"
+     ],
+     "url": "https://indico.global/event/16926/sessions/24912/",
+     "talks": [
+      {
+       "id": "c194412",
+       "t": "Pushing low-field MRI past its limits: AI reconstruction and hyperpolarized pyruvate",
+       "s": "11:30",
+       "e": "12:00",
+       "sp": [
+        {
+         "n": "Dr David Waddington",
+         "a": "The University of Sydney"
+        }
+       ],
+       "d": "Low-field MRI is portable, affordable and flexible to site, but its low signal-to-noise ratio limits image quality, speed and contrast. I will present my work on two complementary routes past these limits.\n\nFirst, hyperpolarization, which decouples spin polarization from field strength. Using SLIC SABRE, which transfers spin order from parahydrogen to ¹³C, we hyperpolarized [1-¹³C]pyruvate in situ at 6.5 mT, achieving roughly 10⁶-fold signal enhancement within 10 s without field cycling or sample shuttling. This enabled ¹³C imaging and spectra that resolve pyruvate isotopomers.\n\nSecond, AI reconstruction, where we have developed data-consistency-based approaches that enhance images while minimising hallucinations. Using raw data acquired at 6.5 mT and 3 T, we benchmarked compressed sensing against CNN and transformer reconstructions, including on prospectively undersampled scans. I will highlight where deep learning helps at low field, and the \"hidden noise\" problem that can make reconstructions look deceptively clean.\n\nTogether, these results will advance the clinical applications of low-field MRI.",
+       "u": "https://indico.global/event/16926/contributions/175749/"
+      },
+      {
+       "id": "c192991",
+       "t": "Recent developments in the Geant4 Monte Carlo Simulation Toolkit for medical physics applications",
+       "s": "12:00",
+       "e": "12:15",
+       "sp": [
+        {
+         "n": "David Bolst",
+         "a": "University of Wollongong"
+        }
+       ],
+       "d": "Geant4 is a widely used open-source Monte Carlo toolkit for the simulation of particle interactions with matter, with extensive applications in medical physics, including radiotherapy, nuclear medicine, medical imaging and radiation protection. In this context, developments within the Geant4 Collaboration are aimed to extend functionality and improve the accuracy of physics models for medical physics, to respond to the needs of the scientific community.\n\nThis presentation reports recent advances in Geant4 physics modelling for medical physics applications.\n\nIn electromagnetic physics, updated data libraries (including ICRU90 and EPICS2017) improve the description of charged particle transport and photon interactions. In hadrontherapy applications, improvements in ion electromagnetic interaction modelling via the implementation of the Lindhard-Sorensen ion model, are demonstrated through comparisons with experimental data. The recently introduced Light Ion Quantum Molecular Dynamics (LiQMD) model shows consistently better agreement with experimental measurements when compared to other Geant4 nuclear fragmentation models.\n\nAdvances in low energy neutron transport include improved treatment of thermal scattering and updated data libraries, improving the reliability of simulations relevant to radiation protection and detector design. Ongoing developments target nuclear cross-section modelling for isotope production, with the implementation of IAEA-evaluated datasets in the Geant4 HP data libraries.\n\nAt the microscopic scale, Geant4-DNA has been extended to support multi-scale simulations, from physical interactions to chemical processes and biological damage. Recent developments combine Geant4 condensed history approach physics with track-structure models below ~300 MeV/u, important for hadron therapy applications. Work in progress includes the improvement of the chemical stage modelling for high dose rates and longer time scales.\n\nThese developments are supported by an extensive validation program performed by the Geant4 Medical Simulation Benchmarking Group.\n\nOverall, the results demonstrate that recent Geant4 developments provide improved accuracy for medical physics applications. Future work will further expand physics capabilities to meet emerging clinical and research requirements.",
+       "u": "https://indico.global/event/16926/contributions/165925/"
+      },
+      {
+       "id": "c194417",
+       "t": "Depth matters: ion recombination variations and EPOM assumptions in high energy photon beam dosimetry",
+       "s": "12:15",
+       "e": "12:30",
+       "sp": [
+        {
+         "n": "Leyla. Moghaddasi",
+         "a": ""
+        }
+       ],
+       "d": "Aim: To quantify how depth-dependent ion recombination and the effective point of measurement (EPOM) affect photon depth dosimetry, particularly in flattening filter-free (FFF) beams.\n\nMethod: Ion recombination correction factors (𝑘𝑠) were characterised as a function of depth and field size for three ionisation chambers (Roos, SNC125, CC13) using the two-voltage method under reference conditions (SSD 100 cm and 10 cm field size) and for additional MLC-defined 5 cm and 2 cm square field sizes, on a point-by-point basis across multiple beam energies. Empirical EPOMs were derived by aligning percentage depth ionisation (PDI) curves to a reference plane-parallel chamber. The dosimetric consequences of using generic 𝑘𝑠and EPOM assumptions were assessed, and scan-derived 𝑘𝑠values were validated against point dose measurements.\n\nResults: A marked depth dependence in 𝑘𝑠was observed for all chambers, most notably in FFF beams. The CC13 exhibited the greatest depth-related variation, resulting in recombination-related PDD deviations of up to 1.3% at extended depths. Empirically determined EPOMs were consistently smaller than the conventional 0.6×𝑟𝑐𝑦𝑙 shift, with normalised values of 0.42 and 0.38 for SNC125 and CC13, respectively. Using the conventional shift would introduce a residual dose deviation of approximately − 0.5%. The combined influence of uncorrected ion recombination and the generic EPOM produced a PDD bias of 0.8% at 10 cm depth for the 10 FFF beam, which is relevant both for reference dosimetry and for depth-sensitive treatment sites.\n\nConclusion: This study demonstrates that empirical, chamber-specific EPOM and 𝑘𝑠correction factors improve dosimetric accuracy and PDD measurements, and consequently, reference dosimetry and TPS beam modelling. With the increasing adoption of FFF beams, reliance on generic assumptions for 𝑘𝑠and EPOM introduces clinically relevant systematic deviations. Characterising both during commissioning strengthens the measurements used to determine reference output and validate treatment planning system beam models.",
+       "u": "https://indico.global/event/16926/contributions/175755/"
+      },
+      {
+       "id": "c195818",
+       "t": "MRIgRT real-time target tracking: TrackRAD2025 challenge report",
+       "s": "12:30",
+       "e": "12:45",
+       "sp": [
+        {
+         "n": "Hillary Byrne",
+         "a": ""
+        }
+       ],
+       "d": "",
+       "u": "https://indico.global/event/16926/contributions/176635/"
+      },
+      {
+       "id": "c194411",
+       "t": "Benchmarking the ANSTO Australian Synchrotron’s Very-High-Energy Electron Linac for Ultra-High Dose-Rate, In Vivo FLASH Radiotherapy Research",
+       "s": "12:45",
+       "e": "13:00",
+       "sp": [
+        {
+         "n": "Dr James Cayley",
+         "a": "University of Wollongong"
+        }
+       ],
+       "d": "Ultra-high dose-rate, very high-energy electrons (VHEE, electrons with energy greater than 50 MeV) are of increasing interest to the field of radiotherapy, due to their ability to penetrate deeply into tissue and reach tumours that are out of reach to clinical electrons of lower energies. Linacs capable of reaching these energies are also capable of exceedingly high dose-rates, many orders of magnitude above that of the threshold for FLASH radiotherapy (40 Gy/s), an emerging modality praised for its normal tissue sparing qualities.\nWhile ongoing efforts are being made globally to quantify the exact parameters that deliver a FLASH effect, clearly, dosimetry for ultra-high dose-rate environments is required. The Australian Synchrotron’s emerging Pulsed Energetic Electrons for Research (PEER) beamline delivers 100 MeV electrons and has been used to investigate the dose-rate (DR) and dose-per-pulse (DPP) independence of the MOSkin detector, a promising candidate for FLASH dosimetry. Previously, DR independence was established and, more recently, DPP independence was investigated. With up to 28 Gy DPP delivered in 200 ns, corresponding to DRs as high as 1.65×10⁸ Gy/s, the MOSkin was shown to remain linear in its response and is currently the only suitable candidate for on-patient quality assurance dosimetry during FLASH radiotherapy.\nWith suitable dosimetry established, in-vitro biological investigations have been conducted to investigate the survival curves at 100 MeV ultra-high dose-rates and compared to 2 Gy/s, 100 keV synchrotron x-rays.",
+       "u": "https://indico.global/event/16926/contributions/175748/"
+      }
+     ]
+    },
+    {
      "id": "s188159",
      "title": "AIP GAP: Cosmic Rays & Dark Matter",
      "cat": "aip",
      "grp": "GAP",
      "start": "11:30",
      "end": "13:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3310",
      "desc": "",
      "conv": [
       "Theresa Fruth"
@@ -433,16 +523,83 @@
     },
     {
      "id": "s187972",
-     "title": "AIP Industry and Innovation Forum",
+     "title": "AIP Innovation and Impact Forum",
      "cat": "special",
-     "grp": "Industry",
+     "grp": "",
      "start": "11:30",
      "end": "13:00",
-     "room": "Belinda Hutchinson Building",
-     "desc": "",
-     "conv": [],
+     "room": "Room B2010",
+     "desc": "Guests:\nProf. Tony Haymet (Australia's Chief Scientist) Prof. Tanya Monro (Australia's Chief Defence Scientist) Petra Andrén (CEO Quantum Australia)\n\nFollowing on from the Chief Scientist of Australia's Plenary Address, our three guests will provide their perspectives on the importance of fundamental and applied physics research in tackling challenges of national and global importance. The session will explore what is needed for physics to continue its strength in innovative science and technology to have an impact in Australia and internationally.\n\n11:30am - 11:50am\nQ&A with Prof. Tony Haymet\n\n11:50am - 12:10pm\nA perspective from Australian Defence: Prof. Tanya Monro\n\n12:10pm - 12:30pm\nA perspective on translating research for impact: Petra Andrén\n\n12:30pm - 1:00pm\nCombined panel discussion with all three guest, including questions from the audience.",
+     "conv": [
+      "John Bartholomew"
+     ],
      "url": "https://indico.global/event/16926/sessions/24790/",
-     "talks": []
+     "talks": [
+      {
+       "id": "c195876",
+       "t": "Q&A with Prof. Tony Haymet",
+       "s": "11:30",
+       "e": "11:50",
+       "sp": [
+        {
+         "n": "Prof. Tony Haymet",
+         "a": ""
+        }
+       ],
+       "d": "",
+       "u": "https://indico.global/event/16926/contributions/176672/"
+      },
+      {
+       "id": "c195877",
+       "t": "A perspective from Australian Defence",
+       "s": "11:50",
+       "e": "12:10",
+       "sp": [
+        {
+         "n": "Prof. Tanya Monro",
+         "a": ""
+        }
+       ],
+       "d": "",
+       "u": "https://indico.global/event/16926/contributions/176673/"
+      },
+      {
+       "id": "c195878",
+       "t": "A perspective on translating research for impact",
+       "s": "12:10",
+       "e": "12:30",
+       "sp": [
+        {
+         "n": "Petra Andrén",
+         "a": ""
+        }
+       ],
+       "d": "",
+       "u": "https://indico.global/event/16926/contributions/176674/"
+      },
+      {
+       "id": "c195879",
+       "t": "Panel discussion",
+       "s": "12:30",
+       "e": "13:00",
+       "sp": [
+        {
+         "n": "Petra Andrén",
+         "a": ""
+        },
+        {
+         "n": "Prof. Tanya Monro",
+         "a": ""
+        },
+        {
+         "n": "Prof. Tony Haymet",
+         "a": ""
+        }
+       ],
+       "d": "",
+       "u": "https://indico.global/event/16926/contributions/176675/"
+      }
+     ]
     },
     {
      "id": "s187981",
@@ -451,7 +608,7 @@
      "grp": "NUPP",
      "start": "11:30",
      "end": "13:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1170",
      "desc": "",
      "conv": [
       "Dr Robert Renz Marcelo Gregorio"
@@ -551,7 +708,7 @@
      "grp": "ANZCOP",
      "start": "11:30",
      "end": "13:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2080",
      "desc": "",
      "conv": [
       "David Ottaway"
@@ -637,7 +794,7 @@
      "grp": "ANZCOP",
      "start": "11:30",
      "end": "13:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2090",
      "desc": "",
      "conv": [
       "Josephine Dias"
@@ -723,7 +880,7 @@
      "grp": "ANZCOP",
      "start": "11:30",
      "end": "13:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2150",
      "desc": "",
      "conv": [
       "Alexander Solntsev"
@@ -803,85 +960,13 @@
      ]
     },
     {
-     "id": "s192990",
-     "title": "AIP Focus Session: Medical Physics",
-     "cat": "focus",
-     "grp": "Focus",
-     "start": "11:30",
-     "end": "13:15",
-     "room": "Belinda Hutchinson Building",
-     "desc": "",
-     "conv": [
-      "Jack Humphreys"
-     ],
-     "url": "https://indico.global/event/16926/sessions/24912/",
-     "talks": [
-      {
-       "id": "c194412",
-       "t": "Pushing low-field MRI past its limits: AI reconstruction and hyperpolarized pyruvate",
-       "s": "12:00",
-       "e": "12:30",
-       "sp": [
-        {
-         "n": "Dr David Waddington",
-         "a": "The University of Sydney"
-        }
-       ],
-       "d": "Low-field MRI is portable, affordable and flexible to site, but its low signal-to-noise ratio limits image quality, speed and contrast. I will present my work on two complementary routes past these limits.\n\nFirst, hyperpolarization, which decouples spin polarization from field strength. Using SLIC SABRE, which transfers spin order from parahydrogen to ¹³C, we hyperpolarized [1-¹³C]pyruvate in situ at 6.5 mT, achieving roughly 10⁶-fold signal enhancement within 10 s without field cycling or sample shuttling. This enabled ¹³C imaging and spectra that resolve pyruvate isotopomers.\n\nSecond, AI reconstruction, where we have developed data-consistency-based approaches that enhance images while minimising hallucinations. Using raw data acquired at 6.5 mT and 3 T, we benchmarked compressed sensing against CNN and transformer reconstructions, including on prospectively undersampled scans. I will highlight where deep learning helps at low field, and the \"hidden noise\" problem that can make reconstructions look deceptively clean.\n\nTogether, these results will advance the clinical applications of low-field MRI.",
-       "u": "https://indico.global/event/16926/contributions/175749/"
-      },
-      {
-       "id": "c192991",
-       "t": "Recent developments in the Geant4 Monte Carlo Simulation Toolkit for medical physics applications",
-       "s": "12:30",
-       "e": "12:45",
-       "sp": [
-        {
-         "n": "David Bolst",
-         "a": "University of Wollongong"
-        }
-       ],
-       "d": "Geant4 is a widely used open-source Monte Carlo toolkit for the simulation of particle interactions with matter, with extensive applications in medical physics, including radiotherapy, nuclear medicine, medical imaging and radiation protection. In this context, developments within the Geant4 Collaboration are aimed to extend functionality and improve the accuracy of physics models for medical physics, to respond to the needs of the scientific community.\n\nThis presentation reports recent advances in Geant4 physics modelling for medical physics applications.\n\nIn electromagnetic physics, updated data libraries (including ICRU90 and EPICS2017) improve the description of charged particle transport and photon interactions. In hadrontherapy applications, improvements in ion electromagnetic interaction modelling via the implementation of the Lindhard-Sorensen ion model, are demonstrated through comparisons with experimental data. The recently introduced Light Ion Quantum Molecular Dynamics (LiQMD) model shows consistently better agreement with experimental measurements when compared to other Geant4 nuclear fragmentation models.\n\nAdvances in low energy neutron transport include improved treatment of thermal scattering and updated data libraries, improving the reliability of simulations relevant to radiation protection and detector design. Ongoing developments target nuclear cross-section modelling for isotope production, with the implementation of IAEA-evaluated datasets in the Geant4 HP data libraries.\n\nAt the microscopic scale, Geant4-DNA has been extended to support multi-scale simulations, from physical interactions to chemical processes and biological damage. Recent developments combine Geant4 condensed history approach physics with track-structure models below ~300 MeV/u, important for hadron therapy applications. Work in progress includes the improvement of the chemical stage modelling for high dose rates and longer time scales.\n\nThese developments are supported by an extensive validation program performed by the Geant4 Medical Simulation Benchmarking Group.\n\nOverall, the results demonstrate that recent Geant4 developments provide improved accuracy for medical physics applications. Future work will further expand physics capabilities to meet emerging clinical and research requirements.",
-       "u": "https://indico.global/event/16926/contributions/165925/"
-      },
-      {
-       "id": "c194417",
-       "t": "Depth matters: ion recombination variations and EPOM assumptions in high energy photon beam dosimetry",
-       "s": "12:45",
-       "e": "13:00",
-       "sp": [
-        {
-         "n": "Leyla. Moghaddasi",
-         "a": ""
-        }
-       ],
-       "d": "Aim: To quantify how depth-dependent ion recombination and the effective point of measurement (EPOM) affect photon depth dosimetry, particularly in flattening filter-free (FFF) beams.\n\nMethod: Ion recombination correction factors (𝑘𝑠) were characterised as a function of depth and field size for three ionisation chambers (Roos, SNC125, CC13) using the two-voltage method under reference conditions (SSD 100 cm and 10 cm field size) and for additional MLC-defined 5 cm and 2 cm square field sizes, on a point-by-point basis across multiple beam energies. Empirical EPOMs were derived by aligning percentage depth ionisation (PDI) curves to a reference plane-parallel chamber. The dosimetric consequences of using generic 𝑘𝑠and EPOM assumptions were assessed, and scan-derived 𝑘𝑠values were validated against point dose measurements.\n\nResults: A marked depth dependence in 𝑘𝑠was observed for all chambers, most notably in FFF beams. The CC13 exhibited the greatest depth-related variation, resulting in recombination-related PDD deviations of up to 1.3% at extended depths. Empirically determined EPOMs were consistently smaller than the conventional 0.6×𝑟𝑐𝑦𝑙 shift, with normalised values of 0.42 and 0.38 for SNC125 and CC13, respectively. Using the conventional shift would introduce a residual dose deviation of approximately − 0.5%. The combined influence of uncorrected ion recombination and the generic EPOM produced a PDD bias of 0.8% at 10 cm depth for the 10 FFF beam, which is relevant both for reference dosimetry and for depth-sensitive treatment sites.\n\nConclusion: This study demonstrates that empirical, chamber-specific EPOM and 𝑘𝑠correction factors improve dosimetric accuracy and PDD measurements, and consequently, reference dosimetry and TPS beam modelling. With the increasing adoption of FFF beams, reliance on generic assumptions for 𝑘𝑠and EPOM introduces clinically relevant systematic deviations. Characterising both during commissioning strengthens the measurements used to determine reference output and validate treatment planning system beam models.",
-       "u": "https://indico.global/event/16926/contributions/175755/"
-      },
-      {
-       "id": "c194411",
-       "t": "Benchmarking the ANSTO Australian Synchrotron’s Very-High-Energy Electron Linac for Ultra-High Dose-Rate, In Vivo FLASH Radiotherapy Research",
-       "s": "13:00",
-       "e": "13:15",
-       "sp": [
-        {
-         "n": "Dr James Cayley",
-         "a": "University of Wollongong"
-        }
-       ],
-       "d": "Ultra-high dose-rate, very high-energy electrons (VHEE, electrons with energy greater than 50 MeV) are of increasing interest to the field of radiotherapy, due to their ability to penetrate deeply into tissue and reach tumours that are out of reach to clinical electrons of lower energies. Linacs capable of reaching these energies are also capable of exceedingly high dose-rates, many orders of magnitude above that of the threshold for FLASH radiotherapy (40 Gy/s), an emerging modality praised for its normal tissue sparing qualities.\nWhile ongoing efforts are being made globally to quantify the exact parameters that deliver a FLASH effect, clearly, dosimetry for ultra-high dose-rate environments is required. The Australian Synchrotron’s emerging Pulsed Energetic Electrons for Research (PEER) beamline delivers 100 MeV electrons and has been used to investigate the dose-rate (DR) and dose-per-pulse (DPP) independence of the MOSkin detector, a promising candidate for FLASH dosimetry. Previously, DR independence was established and, more recently, DPP independence was investigated. With up to 28 Gy DPP delivered in 200 ns, corresponding to DRs as high as 1.65×10⁸ Gy/s, the MOSkin was shown to remain linear in its response and is currently the only suitable candidate for on-patient quality assurance dosimetry during FLASH radiotherapy.\nWith suitable dosimetry established, in-vitro biological investigations have been conducted to investigate the survival curves at 100 MeV ultra-high dose-rates and compared to 2 Gy/s, 100 keV synchrotron x-rays.",
-       "u": "https://indico.global/event/16926/contributions/175748/"
-      }
-     ]
-    },
-    {
      "id": "s187986",
      "title": "AIP CMM Annual General Meeting",
      "cat": "business",
      "grp": "CMM",
      "start": "13:00",
      "end": "14:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1060",
      "desc": "",
      "conv": [],
      "url": "https://indico.global/event/16926/sessions/24803/",
@@ -907,7 +992,7 @@
      "grp": "Focus",
      "start": "13:30",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1070",
      "desc": "",
      "conv": [
       "Dominic Williamson",
@@ -942,17 +1027,45 @@
        ],
        "d": "I will discuss recent advances we have made in reducing the overhead needed to perform useful quantum computing. These include faster methods for performing logical gates, new fault-tolerant architectures, and rigorous simulation of QLDPC codes.",
        "u": "https://indico.global/event/16926/contributions/173520/"
+      },
+      {
+       "id": "c195819",
+       "t": "Benchmarking quantum error correction on IBM hardware",
+       "s": "14:30",
+       "e": "15:00",
+       "sp": [
+        {
+         "n": "Robin Harper",
+         "a": "University of Sydney"
+        }
+       ],
+       "d": "",
+       "u": "https://indico.global/event/16926/contributions/176636/"
+      },
+      {
+       "id": "c195820",
+       "t": "Fault-tolerant quantum computing with silicon photonic hardware",
+       "s": "15:00",
+       "e": "15:30",
+       "sp": [
+        {
+         "n": "Dr Jacob Bridgeman",
+         "a": "Ghent University"
+        }
+       ],
+       "d": "",
+       "u": "https://indico.global/event/16926/contributions/176637/"
       }
      ]
     },
     {
      "id": "s187975",
-     "title": "ANZOS Industry and Innovation Forum",
+     "title": "ANZOS Innovation and Impact Forum",
      "cat": "special",
-     "grp": "Industry",
+     "grp": "",
      "start": "13:30",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010",
      "desc": "",
      "conv": [],
      "url": "https://indico.global/event/16926/sessions/24792/",
@@ -1054,7 +1167,7 @@
      "grp": "ATMOP",
      "start": "14:00",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1050",
      "desc": "",
      "conv": [
       "Dr Benjamin Roberts"
@@ -1110,8 +1223,8 @@
        "e": "15:15",
        "sp": [
         {
-         "n": "Stuart Szigeti",
-         "a": "Q-CTRL"
+         "n": "Patrick Everitt",
+         "a": ""
         }
        ],
        "d": "Quantum sensors utilizing atomic vapours can enable passive, GPS-free navigation through their exquisitely sensitive and stable measurements of inertial quantities and magnetic fields. These quantum measurements make bounded position-fixing possible in environments where GPS is unavailable or untrusted —irrespective of mission duration or distance travelled— through map matching against existing gravitational and magnetic anomaly maps. However, the real-world operation of these devices is challenging due to the effects of external interference, platform noise and SWaP (size, weight and power) constraints. Q-CTRL is developing both hardware and software to make quantum sensors functional on real-world dynamic platforms. Our approach trades complex mechanical systems for software-enabled control solutions, resulting in strapdown quantum inertial and magnetic sensors with robustness to platform-induced noise, few moving mechanical parts, low-SWaP, low maintenance, and high reliability. This differentiates our technology from competitors and solves the key challenges in quantum-enabled navigation without GNSS.\n\nHere, we report on world-first demonstrations of quantum-enabled navigation that utilize Q-CTRL’s in-house-developed quantum sensors. We will show results pertaining to two categories of quantum-enabled navigation: airborne magnetic-anomaly navigation (MagNav) and maritime gravity-anomaly navigation (GravNav). For airborne MagNav, we have undertaken >100 hours of flight trials under a wide range of flight conditions (e.g. different altitudes, banking manoeuvres, magnetic environments), where we show that Q-CTRL’s real-time, in-flight MagNav system robustly achieves average bounded positioning of 50-250m and required navigation performance (RNP) of 0.3NM. For maritime GravNav, during surface vessel trials in Sea State 4 conditions, we demonstrate 1NM bounded positioning (RMS) over an 8 hour (80NM) trajectory in the open sea.\n\nOur demonstrations show that quantum sensing can deliver useful performance and achieve new positioning capabilities in real-world dynamic environments where operation is typically degraded, and offer a multimodal navigation approach utilising both magnetic and gravitational signals to perform bounded position fixing without GNSS.",
@@ -1140,7 +1253,7 @@
      "grp": "CMM",
      "start": "14:00",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1060",
      "desc": "",
      "conv": [
       "Benjamin Lowe"
@@ -1226,7 +1339,7 @@
      "grp": "Focus",
      "start": "14:00",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3110",
      "desc": "",
      "conv": [
       "Martin White",
@@ -1247,6 +1360,34 @@
        ],
        "d": "Future gravitational-wave detectors could open several decades of energy scales beyond the reach of colliders, where first-order phase transitions in the early Universe may have left a stochastic signal. Reading particle physics from such a signal requires precise predictions, yet the standard recipe chains shortcuts whose errors compound.\n\nI will present a self-consistent pipeline that computes every stage, from the effective potential to the spectrum, from a single Lagrangian. Doing so changes the predicted signal by more than an order of magnitude and alters its shape. I will introduce the public codes that implement it, which also perform parameter inference. I show applications to electroweak-scale extensions of the Standard Model and to left–right symmetry breaking at 10 TeV.",
        "u": "https://indico.global/event/16926/contributions/174977/"
+      },
+      {
+       "id": "c195816",
+       "t": "Cosmological tensions",
+       "s": "14:30",
+       "e": "15:00",
+       "sp": [
+        {
+         "n": "Leonardo Giani",
+         "a": ""
+        }
+       ],
+       "d": "",
+       "u": "https://indico.global/event/16926/contributions/176633/"
+      },
+      {
+       "id": "c195817",
+       "t": "Cosmological observables relevant for particle physics",
+       "s": "15:00",
+       "e": "15:30",
+       "sp": [
+        {
+         "n": "Celine Boehm",
+         "a": ""
+        }
+       ],
+       "d": "",
+       "u": "https://indico.global/event/16926/contributions/176634/"
       }
      ]
     },
@@ -1257,7 +1398,7 @@
      "grp": "NUPP",
      "start": "14:00",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1170",
      "desc": "",
      "conv": [
       "Navneet Krishnan"
@@ -1343,7 +1484,7 @@
      "grp": "QST",
      "start": "14:00",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2080",
      "desc": "",
      "conv": [],
      "url": "https://indico.global/event/16926/sessions/24813/",
@@ -1427,7 +1568,7 @@
      "grp": "QST",
      "start": "14:00",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2090",
      "desc": "",
      "conv": [
       "Jevon Longdell"
@@ -1497,7 +1638,7 @@
        "e": "15:30",
        "sp": [
         {
-         "n": "Dr Bartholomew John",
+         "n": "Dr John Bartholomew",
          "a": "University of Sydney"
         }
        ],
@@ -1513,7 +1654,7 @@
      "grp": "ATMOP",
      "start": "15:45",
      "end": "17:15",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1050",
      "desc": "",
      "conv": [
       "Liam Scarlett"
@@ -1523,8 +1664,8 @@
       {
        "id": "c188148",
        "t": "Vibrationally resolved cross sections for proton collisions with hydrogen molecules",
-       "s": "16:00",
-       "e": "16:15",
+       "s": "15:45",
+       "e": "16:00",
        "sp": [
         {
          "n": "Dr Corey Plowman",
@@ -1537,8 +1678,8 @@
       {
        "id": "c188149",
        "t": "A general approach to calculating ion collisions with light atoms, application to proton-oxygen scattering",
-       "s": "16:15",
-       "e": "16:30",
+       "s": "16:00",
+       "e": "16:15",
        "sp": [
         {
          "n": "Kyna Schrick",
@@ -1551,8 +1692,8 @@
       {
        "id": "c188152",
        "t": "A mechanistic analysis of magnetic field effects in ATP synthesis",
-       "s": "16:30",
-       "e": "16:45",
+       "s": "16:15",
+       "e": "16:30",
        "sp": [
         {
          "n": "Anjay Manian",
@@ -1565,8 +1706,8 @@
       {
        "id": "c192630",
        "t": "DFT made warm, excited, and ready for quantum computers",
-       "s": "16:45",
-       "e": "17:00",
+       "s": "16:30",
+       "e": "16:45",
        "sp": [
         {
          "n": "Tim Gould",
@@ -1579,8 +1720,8 @@
       {
        "id": "c188150",
        "t": "Surface-Selective Adsorption of Thiophene–Pyridine–Oxadiazole Corrosion Inhibitors on Fe Surfaces: A DFT Investigation",
-       "s": "17:00",
-       "e": "17:15",
+       "s": "16:45",
+       "e": "17:00",
        "sp": [
         {
          "n": "Prof. Feng Wang",
@@ -1599,7 +1740,7 @@
      "grp": "CMM",
      "start": "15:45",
      "end": "17:15",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1060",
      "desc": "",
      "conv": [
       "Prof. Oleg Tretiakov"
@@ -1685,7 +1826,7 @@
      "grp": "Focus",
      "start": "15:45",
      "end": "17:15",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1070",
      "desc": "",
      "conv": [
       "David Simpson",
@@ -1744,7 +1885,7 @@
      "grp": "NUPP",
      "start": "15:45",
      "end": "17:15",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3110",
      "desc": "",
      "conv": [
       "Cedric Simenel"
@@ -1753,7 +1894,7 @@
      "talks": [
       {
        "id": "c188153",
-       "t": "Topological origin of fermion composite condensates and emergent particle states in the Standard Model, General Relativity and Weyl semimetals",
+       "t": "Topological origin of fermion condensates and emergent particle states in the Standard Model, General Relativity and condensed matter systems",
        "s": "15:45",
        "e": "16:15",
        "sp": [
@@ -1830,7 +1971,7 @@
      "grp": "QST",
      "start": "15:45",
      "end": "17:15",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2140",
      "desc": "",
      "conv": [
       "Campbell McLauchlan"
@@ -1916,7 +2057,7 @@
      "grp": "QST",
      "start": "15:45",
      "end": "17:15",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1170",
      "desc": "",
      "conv": [
       "Maja Cassidy"
@@ -2002,7 +2143,7 @@
      "grp": "ANZCOP",
      "start": "15:45",
      "end": "17:15",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2080",
      "desc": "",
      "conv": [
       "Dr Haoran Ren"
@@ -2088,10 +2229,10 @@
      "grp": "ANZCOP",
      "start": "15:45",
      "end": "17:15",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2090",
      "desc": "",
      "conv": [
-      "Sascha Schediwy"
+      "Sabrina Slimani"
      ],
      "url": "https://indico.global/event/16926/sessions/24794/",
      "talks": [
@@ -2174,7 +2315,7 @@
      "grp": "ANZCOP",
      "start": "15:45",
      "end": "17:15",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2150",
      "desc": "",
      "conv": [
       "Irina Kabakova"
@@ -2210,18 +2351,18 @@
        "u": "https://indico.global/event/16926/contributions/165774/"
       },
       {
-       "id": "c188070",
-       "t": "Label-free 3D microscopy of fast biological cell dynamics via interferometric multiplexing",
+       "id": "c187846",
+       "t": "Reconstruction of Objects in Diffuse Media Using Red and Near-Infrared Optical Tomography",
        "s": "16:30",
        "e": "16:45",
        "sp": [
         {
-         "n": "Natan T. Shaked",
-         "a": "Tel Aviv University"
+         "n": "Catherine Merx",
+         "a": "The University of Newcastle"
         }
        ],
-       "d": "Label-free optical microscopy employs nondestructive approaches to visualize biomedical samples. It utilizes endogenous intrinsic signals rather than specific exogenous markers or genetic modifications, which may perturb the natural biological processes, dynamics, and responses of live cells. A major challenge in optical microscopy of live cells is achieving affordable, label-free, three-dimensional (3D), and fully quantitative measurements that provide high-resolution morphological and content-based mapping of dynamic cell populations at the single-cell level. The extent of spatial and quantitative molecular information that can be extracted by label-free techniques, encompassing not only structural but also content-based data, represents a significant advantage over conventional imaging methods. Off-axis interferometric multiplexing enables the simultaneous capture of several complex wavefronts, each encoded with a distinct interference fringe orientation, using a single camera exposure. This capability gives rise to numerous applications, particularly for imaging dynamic biomedical samples. These include field-of-view multiplexing, depth-of-field multiplexing, angular perspective multiplexing for tomographic phase microscopy in 3D refractive index imaging, multi-wavelength multiplexing for phase unwrapping or spectroscopy, super-resolution interferometric imaging with a synthetic aperture, imaging of ultrafast events, measurement of the Jones matrix and sample birefringence, and the simultaneous acquisition of multiple fluorescence microscopy channels alongside quantitative phase profiles. Each of these techniques opens new opportunities for applying wide-field interferometry to efficiently measure complex biological dynamics. One application that can particularly benefit from interferometric multiplexing is label-free imaging flow cytometry, which holds significant potential for medical diagnosis due to its ability to analyze large numbers of biological cells in flow from samples obtained from body fluids. I will present our recent results in 3D label-free interferometric imaging flow cytometry for liquid biopsies, featuring real-time cell analysis and sorting capabilities for cancer monitoring, blood analysis, and sperm selection for in vitro fertilization.",
-       "u": "https://indico.global/event/16926/contributions/165795/"
+       "d": "The reconstruction of three-dimensional (3D) distributions of scattering properties in diffuse media remains a challenge in biomedical imaging. There is considerable interest in improved optical imaging methods for breast cancer detection, as conventional X-ray mammography exposes patients to ionising radiation and may cause discomfort, discouraging regular screening. However, the highly scattering nature of biological tissue presents significant challenges for optical imaging techniques.\n\nOur work demonstrates the potential of light in the Near-Infrared window (~600-900 nm) for imaging, using information from the scatter patterns obtained when laser light is directed through a sample.\n\nUsing this approach, we recorded changes in the scattering patterns of 633 nm and 855 nm light passing through a bovine gelatine sample containing an embedded resin target to accurately reconstruct it. Gelatine (clear, red and green) was used to simulate biological material with similar density but varying absorption properties. Scatter patterns recorded at different lateral, longitudinal and rotational coordinates provide the information required to construct the Radon transform (sinogram) of longitudinal slices through the vial. The inverse Radon transform is then applied to obtain a series of 2D cross-sectional tomographic reconstructions.\n\nInitial results have demonstrated the reconstruction of objects embedded within several centimetres of gelatine tissue-mimicking material using 633 nm laser illumination. Current investigations are extending this approach to 855 nm, a wavelength anticipated to provide greater optical penetration depth.\n\nThese scans have yielded successful target reconstructions, with acquisition of the remaining datasets for a complete comparison ongoing. Current results indicate that, with further development, both red and infrared wavelengths within the NIR window could be utilised for detecting objects through centimetres of tissue-mimicking material.",
+       "u": "https://indico.global/event/16926/contributions/165783/"
       },
       {
        "id": "c188071",
@@ -2280,7 +2421,7 @@
      "grp": "",
      "start": "18:30",
      "end": "20:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010 and Room 1050 (overflow)",
      "desc": "This session will be open to all members of the public.",
      "conv": [],
      "url": "https://indico.global/event/16926/sessions/22956/",
@@ -2322,7 +2463,7 @@
      "grp": "PEG",
      "start": "08:00",
      "end": "08:45",
-     "room": "Room 2020",
+     "room": "Room 1060",
      "desc": "",
      "conv": [
       "Annette Dowd"
@@ -2337,7 +2478,7 @@
      "grp": "",
      "start": "09:00",
      "end": "10:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010 and Room 1050 (overflow)",
      "desc": "",
      "conv": [
       "Martin White",
@@ -2395,7 +2536,7 @@
      "grp": "ASTRO",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010",
      "desc": "",
      "conv": [
       "Milo Langker"
@@ -2467,7 +2608,7 @@
      "grp": "ATMOP",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3110",
      "desc": "",
      "conv": [
       "Julian Berengut"
@@ -2553,7 +2694,7 @@
      "grp": "NUPP",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3310",
      "desc": "",
      "conv": [
       "Sam Michael Dekkers"
@@ -2639,7 +2780,7 @@
      "grp": "QST",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1060",
      "desc": "",
      "conv": [
       "Cyril Laplane"
@@ -2697,7 +2838,7 @@
      "grp": "QST",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1170",
      "desc": "",
      "conv": [
       "Kai Schwennicke"
@@ -2783,7 +2924,7 @@
      "grp": "GRG",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3200",
      "desc": "",
      "conv": [
       "Daniel Terno"
@@ -2869,7 +3010,7 @@
      "grp": "ANZCOP",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2080",
      "desc": "",
      "conv": [
       "Matthieu Lancry"
@@ -2955,7 +3096,7 @@
      "grp": "ANZCOP",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2090",
      "desc": "",
      "conv": [
       "Lewis Hill"
@@ -3041,7 +3182,7 @@
      "grp": "ANZCOP",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1070",
      "desc": "",
      "conv": [
       "Simon J.U. White"
@@ -3113,7 +3254,7 @@
      "grp": "ANZCOP",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2150",
      "desc": "",
      "conv": [
       "Lisa Haerteis"
@@ -3185,7 +3326,7 @@
      "grp": "COMMAD",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3180",
      "desc": "",
      "conv": [
       "Nima Dehdashtiakhavan"
@@ -3271,7 +3412,7 @@
      "grp": "GAP",
      "start": "11:00",
      "end": "12:45",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1050",
      "desc": "",
      "conv": [
       "Ben McAllister"
@@ -3371,7 +3512,7 @@
      "grp": "ATMOP",
      "start": "12:30",
      "end": "13:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3110",
      "desc": "",
      "conv": [],
      "url": "https://indico.global/event/16926/sessions/24807/",
@@ -3384,7 +3525,7 @@
      "grp": "ANZOS",
      "start": "12:30",
      "end": "13:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3200",
      "desc": "",
      "conv": [],
      "url": "https://indico.global/event/16926/sessions/24808/",
@@ -3410,9 +3551,11 @@
      "grp": "",
      "start": "13:30",
      "end": "14:15",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010 and Room 1050 (overflow)",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Susan Coppersmith"
+     ],
      "url": "https://indico.global/event/16926/sessions/23102/",
      "talks": [
       {
@@ -3438,7 +3581,7 @@
      "grp": "CMM",
      "start": "14:15",
      "end": "15:45",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1050",
      "desc": "",
      "conv": [
       "Stephan Rachel"
@@ -3524,7 +3667,7 @@
      "grp": "Focus",
      "start": "14:15",
      "end": "15:45",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010",
      "desc": "",
      "conv": [
       "Andrew Doherty",
@@ -3583,7 +3726,7 @@
      "grp": "Focus",
      "start": "14:15",
      "end": "15:45",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2150",
      "desc": "",
      "conv": [
       "Cyril Laplane"
@@ -3669,7 +3812,7 @@
      "grp": "ATMOP",
      "start": "14:30",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3110",
      "desc": "",
      "conv": [
       "Joshua Machacek"
@@ -3741,7 +3884,7 @@
      "grp": "NUPP",
      "start": "14:30",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3310",
      "desc": "",
      "conv": [
       "Daniel Marcantonio"
@@ -3799,9 +3942,11 @@
      "grp": "QST",
      "start": "14:30",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1060",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Tapio Simula"
+     ],
      "url": "https://indico.global/event/16926/sessions/24727/",
      "talks": [
       {
@@ -3869,7 +4014,7 @@
      "grp": "QST",
      "start": "14:30",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1170",
      "desc": "",
      "conv": [
       "Francesco Campaioli"
@@ -3941,7 +4086,7 @@
      "grp": "ANZCOP",
      "start": "14:30",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2080",
      "desc": "",
      "conv": [
       "Qi Fang"
@@ -4013,7 +4158,7 @@
      "grp": "ANZCOP",
      "start": "14:30",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2090",
      "desc": "",
      "conv": [
       "Jose C. Do Amaral Rocha"
@@ -4085,7 +4230,7 @@
      "grp": "ANZCOP",
      "start": "14:30",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2140",
      "desc": "",
      "conv": [
       "Wenle Weng"
@@ -4157,7 +4302,7 @@
      "grp": "COMMAD",
      "start": "14:30",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3180",
      "desc": "",
      "conv": [
       "Michael Nielsen"
@@ -5237,7 +5382,7 @@
      "grp": "",
      "start": "15:30",
      "end": "16:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2090",
      "desc": "",
      "conv": [
       "Boris Kuhlmey"
@@ -5252,7 +5397,7 @@
      "grp": "",
      "start": "15:30",
      "end": "16:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1070",
      "desc": "",
      "conv": [
       "Marcela Bilek"
@@ -5294,7 +5439,7 @@
      "grp": "Focus",
      "start": "16:00",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2150",
      "desc": "",
      "conv": [
       "Stephan Rachel"
@@ -5366,7 +5511,7 @@
      "grp": "ATMOP",
      "start": "16:30",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3110",
      "desc": "",
      "conv": [
       "Odile Smits"
@@ -5466,7 +5611,7 @@
      "grp": "CMM",
      "start": "16:30",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1050",
      "desc": "",
      "conv": [
       "Zhao Liu"
@@ -5552,7 +5697,7 @@
      "grp": "Focus",
      "start": "16:30",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010",
      "desc": "",
      "conv": [
       "Ivan Kassal",
@@ -5583,7 +5728,7 @@
      "grp": "NUPP",
      "start": "16:30",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3310",
      "desc": "",
      "conv": [
       "Ben McAllister"
@@ -5625,8 +5770,8 @@
        "e": "17:30",
        "sp": [
         {
-         "n": "Subrahmanya Saicharan Pemmaraju",
-         "a": ""
+         "n": "Daniel Marcantonio",
+         "a": "University of Melbourne"
         }
        ],
        "d": "The SABRE South experiment at the Stawell Underground Physics Laboratory (SUPL) will soon become Australia’s first deep-underground direct-detection dark matter experiment. In preparation for commissioning and data taking, a suite of software tools has been developed to support detector simulation and data analysis.\n\nThis work presents the software frameworks underpinning SABRE South’s physics programme. SABREMC is a GEANT4-based Monte Carlo simulation package that simulates particle interactions and optical processes in the detector geometry. FASST models scintillation and parametric optical transport in the detector subsystems, whilst DOOM simulates the final digitised PMT readout waveforms. Pyrate provides a framework for online and offline waveform processing and analysis.\n\nTogether, these tools form an end-to-end simulation and analysis pipeline that enables detector characterisation, sensitivity studies, and analysis development. This software ecosystem has been instrumental in evaluating the expected performance and physics reach of SABRE South prior to deployment, providing a realistic representation of detector behaviour from particle interaction to reconstructed waveform.",
@@ -5655,9 +5800,11 @@
      "grp": "QST",
      "start": "16:30",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1060",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Marika Kieferova"
+     ],
      "url": "https://indico.global/event/16926/sessions/24726/",
      "talks": [
       {
@@ -5725,7 +5872,7 @@
      "grp": "QST",
      "start": "16:30",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1170",
      "desc": "",
      "conv": [
       "Raj Patel"
@@ -5825,7 +5972,7 @@
      "grp": "GRG",
      "start": "16:30",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3200",
      "desc": "",
      "conv": [
       "Susan Scott"
@@ -5911,7 +6058,7 @@
      "grp": "ANZCOP",
      "start": "16:30",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2080",
      "desc": "",
      "conv": [
       "Andy Boes"
@@ -5997,7 +6144,7 @@
      "grp": "ANZCOP",
      "start": "16:30",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1070",
      "desc": "",
      "conv": [
       "Philipp Reineck"
@@ -6069,7 +6216,7 @@
      "grp": "ANZCOP",
      "start": "16:30",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2090",
      "desc": "",
      "conv": [
       "Yan Feng"
@@ -6155,7 +6302,7 @@
      "grp": "ANZCOP",
      "start": "16:30",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2140",
      "desc": "",
      "conv": [
       "Lennart Meyer"
@@ -6227,7 +6374,7 @@
      "grp": "COMMAD",
      "start": "16:30",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3180",
      "desc": "",
      "conv": [
       "Michael Nielsen"
@@ -6313,7 +6460,7 @@
      "grp": "PEG",
      "start": "18:10",
      "end": "19:40",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1050",
      "desc": "",
      "conv": [
       "Prof. Manjula Sharma"
@@ -6335,9 +6482,12 @@
      "grp": "",
      "start": "09:00",
      "end": "10:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010 and Room 1050 (overflow)",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "John Bartholomew",
+      "Prof. Oleg Tretiakov"
+     ],
      "url": "https://indico.global/event/16926/sessions/23102/",
      "talks": [
       {
@@ -6390,7 +6540,7 @@
      "grp": "ASTRO",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010",
      "desc": "",
      "conv": [
       "Hayden Greer"
@@ -6462,7 +6612,7 @@
      "grp": "ATMOP",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3110",
      "desc": "",
      "conv": [
       "Karen Kheruntsyan"
@@ -6534,7 +6684,7 @@
      "grp": "CMM",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3200",
      "desc": "",
      "conv": [
       "GiBaik Sim"
@@ -6620,7 +6770,7 @@
      "grp": "GAP",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3180",
      "desc": "",
      "conv": [
       "Ciaran O'Hare"
@@ -6706,7 +6856,7 @@
      "grp": "NUPP",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3310",
      "desc": "",
      "conv": [
       "Bruce Yabsley"
@@ -6792,7 +6942,7 @@
      "grp": "PEG",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2080",
      "desc": "",
      "conv": [
       "Clare Kenyon"
@@ -6878,7 +7028,7 @@
      "grp": "QST",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2150",
      "desc": "",
      "conv": [
       "Behnam Tonekaboni"
@@ -6950,7 +7100,7 @@
      "grp": "QST",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2090",
      "desc": "",
      "conv": [
       "Joseph J. Hope"
@@ -6960,8 +7110,8 @@
       {
        "id": "c187897",
        "t": "Impact of quantum noise on Ramsey spectroscopy",
-       "s": "11:15",
-       "e": "11:30",
+       "s": "11:00",
+       "e": "11:15",
        "sp": [
         {
          "n": "Diego Bernal-García",
@@ -6974,8 +7124,8 @@
       {
        "id": "c187898",
        "t": "Certifying high-dimensional entanglement via particle exchange symmetry",
-       "s": "11:30",
-       "e": "11:45",
+       "s": "11:15",
+       "e": "11:30",
        "sp": [
         {
          "n": "Jayden Webster",
@@ -6988,8 +7138,8 @@
       {
        "id": "c187899",
        "t": "Spin entanglement of two thermal atoms in an optical tweezer and its use for magnetic field sensing",
-       "s": "11:45",
-       "e": "12:00",
+       "s": "11:30",
+       "e": "11:45",
        "sp": [
         {
          "n": "Mikkel F. Andersen",
@@ -7002,8 +7152,8 @@
       {
        "id": "c187900",
        "t": "Trade-offs and entanglement in quantum multiparameter estimation",
-       "s": "12:00",
-       "e": "12:20",
+       "s": "11:45",
+       "e": "12:05",
        "sp": [
         {
          "n": "Simon Yung",
@@ -7022,7 +7172,7 @@
      "grp": "ANZCOP",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1060",
      "desc": "",
      "conv": [
       "Darren Hudson"
@@ -7108,7 +7258,7 @@
      "grp": "ANZCOP",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1050",
      "desc": "",
      "conv": [
       "Jevon Longdell"
@@ -7194,7 +7344,7 @@
      "grp": "ANZCOP",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1170",
      "desc": "",
      "conv": [
       "Andrew Forbes"
@@ -7230,18 +7380,18 @@
        "u": "https://indico.global/event/16926/contributions/165790/"
       },
       {
-       "id": "c187846",
-       "t": "Reconstruction of Objects in Diffuse Media Using Red and Near-Infrared Optical Tomography",
+       "id": "c188070",
+       "t": "Label-free 3D microscopy of fast biological cell dynamics via interferometric multiplexing",
        "s": "11:45",
        "e": "12:00",
        "sp": [
         {
-         "n": "Catherine Merx",
-         "a": "The University of Newcastle"
+         "n": "Natan T. Shaked",
+         "a": "Tel Aviv University"
         }
        ],
-       "d": "The reconstruction of three-dimensional (3D) distributions of scattering properties in diffuse media remains a challenge in biomedical imaging. There is considerable interest in improved optical imaging methods for breast cancer detection, as conventional X-ray mammography exposes patients to ionising radiation and may cause discomfort, discouraging regular screening. However, the highly scattering nature of biological tissue presents significant challenges for optical imaging techniques.\n\nOur work demonstrates the potential of light in the Near-Infrared window (~600-900 nm) for imaging, using information from the scatter patterns obtained when laser light is directed through a sample.\n\nUsing this approach, we recorded changes in the scattering patterns of 633 nm and 855 nm light passing through a bovine gelatine sample containing an embedded resin target to accurately reconstruct it. Gelatine (clear, red and green) was used to simulate biological material with similar density but varying absorption properties. Scatter patterns recorded at different lateral, longitudinal and rotational coordinates provide the information required to construct the Radon transform (sinogram) of longitudinal slices through the vial. The inverse Radon transform is then applied to obtain a series of 2D cross-sectional tomographic reconstructions.\n\nInitial results have demonstrated the reconstruction of objects embedded within several centimetres of gelatine tissue-mimicking material using 633 nm laser illumination. Current investigations are extending this approach to 855 nm, a wavelength anticipated to provide greater optical penetration depth.\n\nThese scans have yielded successful target reconstructions, with acquisition of the remaining datasets for a complete comparison ongoing. Current results indicate that, with further development, both red and infrared wavelengths within the NIR window could be utilised for detecting objects through centimetres of tissue-mimicking material.",
-       "u": "https://indico.global/event/16926/contributions/165783/"
+       "d": "Label-free optical microscopy employs nondestructive approaches to visualize biomedical samples. It utilizes endogenous intrinsic signals rather than specific exogenous markers or genetic modifications, which may perturb the natural biological processes, dynamics, and responses of live cells. A major challenge in optical microscopy of live cells is achieving affordable, label-free, three-dimensional (3D), and fully quantitative measurements that provide high-resolution morphological and content-based mapping of dynamic cell populations at the single-cell level. The extent of spatial and quantitative molecular information that can be extracted by label-free techniques, encompassing not only structural but also content-based data, represents a significant advantage over conventional imaging methods. Off-axis interferometric multiplexing enables the simultaneous capture of several complex wavefronts, each encoded with a distinct interference fringe orientation, using a single camera exposure. This capability gives rise to numerous applications, particularly for imaging dynamic biomedical samples. These include field-of-view multiplexing, depth-of-field multiplexing, angular perspective multiplexing for tomographic phase microscopy in 3D refractive index imaging, multi-wavelength multiplexing for phase unwrapping or spectroscopy, super-resolution interferometric imaging with a synthetic aperture, imaging of ultrafast events, measurement of the Jones matrix and sample birefringence, and the simultaneous acquisition of multiple fluorescence microscopy channels alongside quantitative phase profiles. Each of these techniques opens new opportunities for applying wide-field interferometry to efficiently measure complex biological dynamics. One application that can particularly benefit from interferometric multiplexing is label-free imaging flow cytometry, which holds significant potential for medical diagnosis due to its ability to analyze large numbers of biological cells in flow from samples obtained from body fluids. I will present our recent results in 3D label-free interferometric imaging flow cytometry for liquid biopsies, featuring real-time cell analysis and sorting capabilities for cancer monitoring, blood analysis, and sperm selection for in vitro fertilization.",
+       "u": "https://indico.global/event/16926/contributions/165795/"
       },
       {
        "id": "c187849",
@@ -7280,7 +7430,7 @@
      "grp": "ANZCOP",
      "start": "11:00",
      "end": "12:45",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1070",
      "desc": "",
      "conv": [
       "Jiayang Wu"
@@ -7379,7 +7529,7 @@
      "grp": "NUPP",
      "start": "12:30",
      "end": "13:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3310",
      "desc": "",
      "conv": [],
      "url": "https://indico.global/event/16926/sessions/25124/",
@@ -7392,7 +7542,7 @@
      "grp": "",
      "start": "13:30",
      "end": "14:15",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010 and Room 1050 (overflow)",
      "desc": "",
      "conv": [
       "Moritz Merklein"
@@ -7422,7 +7572,7 @@
      "grp": "NUPP",
      "start": "14:15",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3310",
      "desc": "",
      "conv": [
       "Dr Kaitlin Cook"
@@ -7508,7 +7658,7 @@
      "grp": "STSP",
      "start": "14:15",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3110",
      "desc": "",
      "conv": [
       "Dr Axel Raboonik"
@@ -7594,7 +7744,7 @@
      "grp": "Focus",
      "start": "14:15",
      "end": "15:45",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010",
      "desc": "",
      "conv": [
       "Jamie Low",
@@ -7603,9 +7753,51 @@
      "url": "https://indico.global/event/16926/sessions/24909/",
      "talks": [
       {
+       "id": "c194796",
+       "t": "Brief introduction of applications of frequency combs",
+       "s": "14:15",
+       "e": "14:20",
+       "sp": [
+        {
+         "n": "Arnan Mitchell",
+         "a": ""
+        }
+       ],
+       "d": "",
+       "u": "https://indico.global/event/16926/contributions/175913/"
+      },
+      {
+       "id": "c194793",
+       "t": "Sensing and monitoring Earth's dynamic processes via optical seismology",
+       "s": "14:20",
+       "e": "14:45",
+       "sp": [
+        {
+         "n": "Meghan Miller",
+         "a": ""
+        }
+       ],
+       "d": "Over the past decade, fibre optic sensing has emerged as an effective technology to sense and monitor the Earth. One of the most common methods adopted by the seismological community is distributed acoustic sensing, or DAS. DAS repurposes fibre optic cables, including those that have been installed by telecommunication providers, into a dense (~1-10 metre spaced) array of strain sensors over 10s of kilometres. This requires an optoelectronic instrument, called an interrogator, installed at one end of a cable that sends laser pulses down the fibre and uses the intrinsic Rayleigh backscattered light from imperfections in the glass to recover the optical phase.\n\nDAS data have transformed seismology because of the high spatial sampling and access to regions that cannot or have not had traditional inertial seismological instruments. DAS can detect microearthquakes, regional earthquakes, teleseisms, and infrastructure signals and the analyses of wavefields has enabled new inference into the structure and dynamics of our Earth.\n\nDespite these advances, conventional DAS systems still face several challenges, including limitations in sensing range (~100km), SNR and coherent fading associated with Rayleigh backscattering. In addition, the enormous volumes of data generated by DAS pose significant challenges for real-time processing and analysis. Emerging photonic technologies, particularly optical frequency microcombs, offer opportunities to address some of these limitations potentially improving the sensitivity, reliability, and scalability of DAS systems for geophysical applications.",
+       "u": "https://indico.global/event/16926/contributions/174911/"
+      },
+      {
+       "id": "c194794",
+       "t": "Application of optical frequency combs for advanced microscopy and spectroscopy",
+       "s": "14:45",
+       "e": "15:15",
+       "sp": [
+        {
+         "n": "Irina Kabakova",
+         "a": "University of Technology Sydney"
+        }
+       ],
+       "d": "The 2005 Nobel Prize in Physics was awarded for the development of the Optical Frequency Comb (OFC), a specialised category of laser source which serves as a powerful measurement tool in precision metrology. In recent decades, these sources have demonstrated considerable potential for use as “optical rulers”, providing an absolute frequency reference with unrivalled long-term accuracy and stability; making them ideal candidates for advanced spectroscopy and imaging. In this presentation, I will talk about two applications of OFCs: 1) for calibration of astrophotonic spectrographs, and 2) for enhancing Brillouin light scattering process towards fast Brillouin imaging.\nThe motivation, challenges, and opportunities for using chip-based OFCs will conclude the presentation.",
+       "u": "https://indico.global/event/16926/contributions/174912/"
+      },
+      {
        "id": "c190846",
        "t": "Astrocombs: high-precision astronomical spectroscopy to enable breakthrough experiments",
-       "s": "15:23",
+       "s": "15:15",
        "e": "15:45",
        "sp": [
         {
@@ -7625,7 +7817,7 @@
      "grp": "CMM",
      "start": "14:30",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3200",
      "desc": "",
      "conv": [
       "Qingwen Wang"
@@ -7697,7 +7889,7 @@
      "grp": "PEG",
      "start": "14:30",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1050",
      "desc": "",
      "conv": [
       "Silvia Behar Harpaz"
@@ -7755,7 +7947,7 @@
      "grp": "QST",
      "start": "14:30",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2080",
      "desc": "",
      "conv": [
       "Robin Harper"
@@ -7813,7 +8005,7 @@
      "grp": "QST",
      "start": "14:30",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2090",
      "desc": "",
      "conv": [
       "Diego Bernal-García"
@@ -7885,7 +8077,7 @@
      "grp": "QST",
      "start": "14:30",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2150",
      "desc": "",
      "conv": [
       "Simon Haine"
@@ -7957,7 +8149,7 @@
      "grp": "ANZCOP",
      "start": "14:30",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1060",
      "desc": "",
      "conv": [
       "Jesse Slim"
@@ -8023,57 +8215,13 @@
      ]
     },
     {
-     "id": "s187757",
-     "title": "ANZCOP: Resonant Photonics & Optical Materials",
-     "cat": "anzcop",
-     "grp": "ANZCOP",
-     "start": "14:30",
-     "end": "15:30",
-     "room": "Belinda Hutchinson Building",
-     "desc": "",
-     "conv": [
-      "Stephane Coen"
-     ],
-     "url": "https://indico.global/event/16926/sessions/24761/",
-     "talks": [
-      {
-       "id": "c187872",
-       "t": "Scaling the Functional Density of Resonant Metasurfaces",
-       "s": "14:45",
-       "e": "15:00",
-       "sp": [
-        {
-         "n": "Chi Li",
-         "a": "Monash University"
-        }
-       ],
-       "d": "High-quality factor (high-Q) resonant metasurfaces provide a powerful means of light-matter interaction [1], yet translating these individual resonances into scalable, multifunctional systems remains a significant challenge. Specifically, the characteristic spectral selectivity of high-Q modes, combined with the spatial extent typically required to support nonlocal resonances, often limits the functional density of integrated meta-optics. In this talk, we discuss an architectural framework to navigate these constraints, centred on a foundation of spatial multiplexing complemented by functional enhancements enabled by geometry and engineered disorder [2].\nWe address the footprint-functionality bottleneck through the development of \"Disordered Mosaic metasurfaces.\" By introducing intentional structural disorder into the implementation of nonlocal resonant modes, we demonstrate that the required area for a specific photonic function can be significantly reduced. This \"space-reclaiming\" approach allows for the dense interleaving of functionally distinct resonant meta-pixels. We demonstrate this via two prominent applications: (i) an 8 mm achromatic metalens maintaining high-Q quasi-bound states in the continuum (quasi-BIC) across the 1200-1400 nm range by encoding 11 spectrally distinct lens profiles into a single footprint, and (ii) a Full-Stokes metasurface enabling single-shot characterization of spatially inhomogeneous fields, including optical skyrmions. The proposed framework establishes a robust route toward on-demand, highly integrated, compact optical systems.\n\nReferences\n[1] Kuznetsov, Arseniy I., et al. \"Optically resonant dielectric nanostructures.\" Science 354.6314 (2016): aag2472.\n[2] Li, Chi, et al. \"Disordered mosaic metasurfaces with scalable functional density.\" Nature Communications (2026).",
-       "u": "https://indico.global/event/16926/contributions/165840/"
-      },
-      {
-       "id": "c187870",
-       "t": "Understanding magnetic structure with optical rare-earth dopants",
-       "s": "15:15",
-       "e": "15:30",
-       "sp": [
-        {
-         "n": "Jevon Longdell",
-         "a": "University of Otago"
-        }
-       ],
-       "d": "The narrowness of the optical transitions of rare-earth-ion dopants makes them highly sensitive probes of their environment. When rare-earth ions are doped into a magnetic crystal, they display an enriched optical spectrum, with features that can only be explained by including the spins of the host crystal in the model. We explored optical absorption spectroscopy of erbium-doped Gd₂SiO₅, using the erbium dopants as a probe for the magnetic phases of the host material. We determined that the host crystal orders antiferromagnetically below a Néel temperature of 1.86 K, and found a range of magnetic phase transitions in temperature and applied magnetic field. The previously unknown magnetic ordering is confirmed by neutron diffraction with “hot” neutrons at the Institut Laue–Langevin.\n\nDespite the erbium dopants being surrounded by environmental spins with large magnetic moments, they show long optical coherence times up to 0.4 ms, which we measured with photon echoes. Because the host spins have effectively fixed orientations due to the long-range magnetic order, the host crystal can still be a magnetically quiet environment for dopants.",
-       "u": "https://indico.global/event/16926/contributions/165788/"
-      }
-     ]
-    },
-    {
      "id": "s187797",
      "title": "COMMAD: Radiation & Sensing",
      "cat": "commad",
      "grp": "COMMAD",
      "start": "14:30",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3180",
      "desc": "",
      "conv": [
       "Ned Ekins-Daukes"
@@ -8144,7 +8292,7 @@
      "grp": "PEG",
      "start": "16:00",
      "end": "17:15",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2150",
      "desc": "",
      "conv": [
       "Anastasia Lonshakova"
@@ -8216,7 +8364,7 @@
      "grp": "Focus",
      "start": "16:00",
      "end": "17:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010",
      "desc": "",
      "conv": [
       "Jamie Low",
@@ -8224,6 +8372,20 @@
      ],
      "url": "https://indico.global/event/16926/sessions/24910/",
      "talks": [
+      {
+       "id": "c194529",
+       "t": "Quadratic soliton mode-locking in thin-film lithium niobate",
+       "s": "16:00",
+       "e": "16:30",
+       "sp": [
+        {
+         "n": "Nicolas Englebert",
+         "a": ""
+        }
+       ],
+       "d": "Optical frequency combs (OFCs) have enabled several high-precision metrology applications, such as measuring the Earth-Moon distance with the precision of a single hair [1]. Due to their inherent stability, OFCs generated by the formation of a soliton in lasers and driven resonators have attracted special attention [2]. So far, most demonstrations of such soliton mode-locking have relied on third-order (Kerr) nonlinearities. Yet, quadratic nonlinearities are also compatible with soliton formation. These quadratic solitons offer three main advantages over their Kerr counterparts [3]. First, as quadratic effects can be stronger than cubic ones, the pump requirements are significantly reduced. Secondly, they are independent of the chromatic dispersion regime. Finally, they can lead to OFC generation in spectral regions that are otherwise hard to access.\n\nIn my talk, I will present our recent investigations of two types of quadratic solitons in on-chip resonators with quadratic nonlinearities, leveraging the recent advances in lithium niobate nanophotonics [8]. The first one is the topological soliton [4]. We measured a 65-fs-long dark pulse in excellent agreement with the theoretical prediction, leading to an OFC centered at twice the wavelength of the pump. The second one forms in laser cavities with both semiconductor gain and 𝜒(2) nonlinearities. The cascaded secondorder nonlinear effects enable the formation of sub-picosecond quadratic solitons, independent of the dispersion regime and whose durations are limited by the gain bandwidth.\n\nReferences\n\n[1] Hänsch, Theodor W. \"Nobel lecture: passion for precision.\" Reviews of Modern Physics 78, 1297 (2006).\n[2] Chang, Lin, Songtao Liu, and John E. Bowers. \"Integrated optical frequency comb technologies.\" Nature Photonics 16, 95 (2022).\n[3] Englebert, Nicolas, et al. \"Temporal solitons and frequency combs in quadratic resonators.\" Nature Photonics 20, 616 (2026).\n[4] Englebert, Nicolas, et al. \"Topological soliton frequency comb in nanophotonic lithium niobate.\" Nature 652, 76 (2026).",
+       "u": "https://indico.global/event/16926/contributions/175824/"
+      },
       {
        "id": "c194406",
        "t": "Room temperature sputtered silicon nitride for inverse-design and nonlinear optics",
@@ -8261,7 +8423,7 @@
      "grp": "Focus",
      "start": "16:00",
      "end": "17:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3200",
      "desc": "",
      "conv": [
       "David Gozzard",
@@ -8320,7 +8482,7 @@
      "grp": "NUPP",
      "start": "16:00",
      "end": "17:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3310",
      "desc": "",
      "conv": [
       "Jacob Buete"
@@ -8420,7 +8582,7 @@
      "grp": "QST",
      "start": "16:00",
      "end": "17:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2080",
      "desc": "",
      "conv": [
       "Christina Giarmatzi"
@@ -8520,7 +8682,7 @@
      "grp": "QST",
      "start": "16:00",
      "end": "17:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2090",
      "desc": "",
      "conv": [
       "Alison Goldingay"
@@ -8620,7 +8782,7 @@
      "grp": "STSP",
      "start": "16:00",
      "end": "17:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3110",
      "desc": "",
      "conv": [
       "David Pontin"
@@ -8720,7 +8882,7 @@
      "grp": "TPG",
      "start": "16:00",
      "end": "17:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1080",
      "desc": "",
      "conv": [
       "Daniel Terno"
@@ -8806,7 +8968,7 @@
      "grp": "ANZCOP",
      "start": "16:00",
      "end": "17:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1060",
      "desc": "",
      "conv": [
       "Chathura Bandutunga"
@@ -8892,7 +9054,7 @@
      "grp": "ANZCOP",
      "start": "16:00",
      "end": "17:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1050",
      "desc": "",
      "conv": [
       "Kirill Koshelev"
@@ -8978,7 +9140,7 @@
      "grp": "ANZCOP",
      "start": "16:00",
      "end": "17:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1070",
      "desc": "",
      "conv": [
       "Gregory Cohen"
@@ -9064,10 +9226,10 @@
      "grp": "ANZCOP",
      "start": "16:00",
      "end": "17:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1170",
      "desc": "",
      "conv": [
-      "Alexander Fuerbach"
+      "Stuart D. Jackson"
      ],
      "url": "https://indico.global/event/16926/sessions/24763/",
      "talks": [
@@ -9150,7 +9312,7 @@
      "grp": "COMMAD",
      "start": "16:00",
      "end": "17:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3180",
      "desc": "",
      "conv": [
       "Michael Johnston"
@@ -9244,13 +9406,57 @@
      ]
     },
     {
+     "id": "s187757",
+     "title": "ANZCOP: Resonant Photonics & Optical Materials (30 min)",
+     "cat": "anzcop",
+     "grp": "ANZCOP",
+     "start": "16:20",
+     "end": "16:50",
+     "room": "Room 1070",
+     "desc": "",
+     "conv": [
+      "Stephane Coen"
+     ],
+     "url": "https://indico.global/event/16926/sessions/24761/",
+     "talks": [
+      {
+       "id": "c187872",
+       "t": "Scaling the Functional Density of Resonant Metasurfaces",
+       "s": "16:20",
+       "e": "16:35",
+       "sp": [
+        {
+         "n": "Chi Li",
+         "a": "Monash University"
+        }
+       ],
+       "d": "High-quality factor (high-Q) resonant metasurfaces provide a powerful means of light-matter interaction [1], yet translating these individual resonances into scalable, multifunctional systems remains a significant challenge. Specifically, the characteristic spectral selectivity of high-Q modes, combined with the spatial extent typically required to support nonlocal resonances, often limits the functional density of integrated meta-optics. In this talk, we discuss an architectural framework to navigate these constraints, centred on a foundation of spatial multiplexing complemented by functional enhancements enabled by geometry and engineered disorder [2].\nWe address the footprint-functionality bottleneck through the development of \"Disordered Mosaic metasurfaces.\" By introducing intentional structural disorder into the implementation of nonlocal resonant modes, we demonstrate that the required area for a specific photonic function can be significantly reduced. This \"space-reclaiming\" approach allows for the dense interleaving of functionally distinct resonant meta-pixels. We demonstrate this via two prominent applications: (i) an 8 mm achromatic metalens maintaining high-Q quasi-bound states in the continuum (quasi-BIC) across the 1200-1400 nm range by encoding 11 spectrally distinct lens profiles into a single footprint, and (ii) a Full-Stokes metasurface enabling single-shot characterization of spatially inhomogeneous fields, including optical skyrmions. The proposed framework establishes a robust route toward on-demand, highly integrated, compact optical systems.\n\nReferences\n[1] Kuznetsov, Arseniy I., et al. \"Optically resonant dielectric nanostructures.\" Science 354.6314 (2016): aag2472.\n[2] Li, Chi, et al. \"Disordered mosaic metasurfaces with scalable functional density.\" Nature Communications (2026).",
+       "u": "https://indico.global/event/16926/contributions/165840/"
+      },
+      {
+       "id": "c187870",
+       "t": "Understanding magnetic structure with optical rare-earth dopants",
+       "s": "16:35",
+       "e": "16:50",
+       "sp": [
+        {
+         "n": "Jevon Longdell",
+         "a": "University of Otago"
+        }
+       ],
+       "d": "The narrowness of the optical transitions of rare-earth-ion dopants makes them highly sensitive probes of their environment. When rare-earth ions are doped into a magnetic crystal, they display an enriched optical spectrum, with features that can only be explained by including the spins of the host crystal in the model. We explored optical absorption spectroscopy of erbium-doped Gd₂SiO₅, using the erbium dopants as a probe for the magnetic phases of the host material. We determined that the host crystal orders antiferromagnetically below a Néel temperature of 1.86 K, and found a range of magnetic phase transitions in temperature and applied magnetic field. The previously unknown magnetic ordering is confirmed by neutron diffraction with “hot” neutrons at the Institut Laue–Langevin.\n\nDespite the erbium dopants being surrounded by environmental spins with large magnetic moments, they show long optical coherence times up to 0.4 ms, which we measured with photon echoes. Because the host spins have effectively fixed orientations due to the long-range magnetic order, the host crystal can still be a magnetically quiet environment for dopants.",
+       "u": "https://indico.global/event/16926/contributions/165788/"
+      }
+     ]
+    },
+    {
      "id": "s190579",
      "title": "AIP PEG Lightning Talks: How have you used AI in your practice?",
      "cat": "edu",
      "grp": "PEG",
      "start": "17:15",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2150",
      "desc": "",
      "conv": [
       "Tom Dixon"
@@ -9292,7 +9498,7 @@
      "grp": "",
      "start": "09:00",
      "end": "10:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010 and Room 1050 (overflow)",
      "desc": "",
      "conv": [
       "Tom Dixon",
@@ -9350,7 +9556,7 @@
      "grp": "ASTRO",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1170",
      "desc": "",
      "conv": [
       "Vanessa Welke"
@@ -9436,7 +9642,7 @@
      "grp": "CMM",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3180",
      "desc": "",
      "conv": [
       "Oleh Klochan"
@@ -9522,7 +9728,7 @@
      "grp": "Focus",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010",
      "desc": "",
      "conv": [
       "Dr Suzie Sheehy",
@@ -9531,10 +9737,28 @@
      "url": "https://indico.global/event/16926/sessions/24911/",
      "talks": [
       {
+       "id": "c195823",
+       "t": "Introduction",
+       "s": "11:00",
+       "e": "11:05",
+       "sp": [
+        {
+         "n": "Prof. Paul Jackson",
+         "a": "University of Adelaide"
+        },
+        {
+         "n": "Dr Suzie Sheehy",
+         "a": "University of Oxford and University of Melbourne"
+        }
+       ],
+       "d": "",
+       "u": "https://indico.global/event/16926/contributions/176640/"
+      },
+      {
        "id": "c191547",
        "t": "The Future Circular Collider: Challenges and Opportunities",
-       "s": "11:00",
-       "e": "11:15",
+       "s": "11:05",
+       "e": "11:20",
        "sp": [
         {
          "n": "Dr Adam Steinberg",
@@ -9543,6 +9767,28 @@
        ],
        "d": "The Future Circular Collider (FCC) is CERN’s proposed next flagship particle physics facility. With a circumference of 91 km, it would first host an electron-positron collider with centre‑of‑mass energies from 90 to 365 GeV, enabling detailed studies of W, Z, Higgs, and top quark physics. The same tunnel offers an upgrade path to a future hadron collider, with energies around 100 TeV.\n\nThe recent FCC feasibility study has established the technical viability and physics case for the project, and work is now intensifying toward a go/no‑go decision in 2028. Realising the FCC poses major challenges. The accelerator design is exceedingly demanding, with complexities including the specialised beam optics required to achieve very high luminosities, and careful management of the extreme synchrotron radiation load. The particle physics challenges are no less severe, requiring order-of-magnitude improvements to theoretical predictions and advanced analytical techniques to fully exploit the data that the FCC will provide.\n\nAt the same time, the FCC offers unprecedented opportunities. From accelerating cavities and magnet designs to software and computing infrastructure, every aspect of the facility demands innovation. By pushing both the energy and intensity frontiers, the FCC will deliver high‑precision measurements that can probe potential deviations from the Standard Model, and Australia is well placed to contribute to and benefit from this effort.\n\nThe University of Melbourne has recently joined the FCC collaboration, and there is substantial scope for broader Australian involvement in accelerator design, theory, phenomenology and analysis. This contribution will outline the FCC roadmap, highlight key open questions, and identify areas where engagement from the Australian physics community could have high impact.",
        "u": "https://indico.global/event/16926/contributions/164855/"
+      },
+      {
+       "id": "c195821",
+       "t": "Activities at ANSTO",
+       "s": "11:20",
+       "e": "11:30",
+       "sp": [
+        {
+         "n": "Dr Rohan Dowd",
+         "a": "Australian Synchrotron - ANSTO"
+        },
+        {
+         "n": "Dr Suzie Sheehy",
+         "a": "University of Oxford and University of Melbourne"
+        },
+        {
+         "n": "Tessa Charles",
+         "a": "Australian Synchrotron (AU)"
+        }
+       ],
+       "d": "Activities at ANSTO",
+       "u": "https://indico.global/event/16926/contributions/176638/"
       },
       {
        "id": "c191546",
@@ -9557,6 +9803,24 @@
        ],
        "d": "The FCCee b2Luigi Automated Reconstruction And Event processing (FLARE) package is an open source python based data workflow orchestration tool powered by b2luigi. FLARE automates the workflow of Monte Carlo (MC) generators inside the Key4HEP stack such as Whizard, MadGraph5_aMC@NLO, Pythia8 and Delphes. FLARE also automates the Future Circular Collider (FCC) Physics Analysis software workflow. These two workflows are naturally combined inside of FLARE allowing a user to have a fully automated pipeline from MC production to final FCCanalysis histograms. With its many customizations and easy to use API, FLARE can simplify running FCCee analyses especially those that require their own MC to be produced via the Key4HEP stack. FLARE also gives HEP researchers interested in the FCC project an easy way to begin FCCee analyses in an automated and controlled way. FLARE is available on PyPI as the hep-flare package.",
        "u": "https://indico.global/event/16926/contributions/164854/"
+      },
+      {
+       "id": "c195822",
+       "t": "Theory perspective on Future Colliders",
+       "s": "11:45",
+       "e": "12:00",
+       "sp": [
+        {
+         "n": "Michael Schmidt",
+         "a": "UNSW Sydney"
+        },
+        {
+         "n": "Peter Skands",
+         "a": "Monash University (AU)"
+        }
+       ],
+       "d": "",
+       "u": "https://indico.global/event/16926/contributions/176639/"
       },
       {
        "id": "c191545",
@@ -9597,7 +9861,7 @@
      "grp": "PEG",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2140",
      "desc": "",
      "conv": [
       "Hongbin Song"
@@ -9699,7 +9963,7 @@
      "grp": "QST",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2080",
      "desc": "",
      "conv": [
       "Sahand Mahmoodian"
@@ -9785,7 +10049,7 @@
      "grp": "QST",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2150",
      "desc": "",
      "conv": [
       "Zain Mehdi"
@@ -9885,7 +10149,7 @@
      "grp": "ANZCOP",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1060",
      "desc": "",
      "conv": [
       "James Seddon"
@@ -9971,7 +10235,7 @@
      "grp": "ANZCOP",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1050",
      "desc": "",
      "conv": [
       "Mallika Suresh"
@@ -10057,7 +10321,7 @@
      "grp": "ANZCOP",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1070",
      "desc": "",
      "conv": [
       "Jeremy Bourhill"
@@ -10143,7 +10407,7 @@
      "grp": "COMMAD",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3110",
      "desc": "",
      "conv": [
       "Tuomas Haggren"
@@ -10229,7 +10493,7 @@
      "grp": "QST",
      "start": "11:00",
      "end": "12:45",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2090",
      "desc": "",
      "conv": [
       "Tyler Neely"
@@ -10356,7 +10620,7 @@
      "grp": "PEG",
      "start": "13:00",
      "end": "14:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2140",
      "desc": "",
      "conv": [],
      "url": "https://indico.global/event/16926/sessions/24812/",
@@ -10369,7 +10633,7 @@
      "grp": "TPG",
      "start": "13:00",
      "end": "14:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3180",
      "desc": "",
      "conv": [],
      "url": "https://indico.global/event/16926/sessions/24811/",
@@ -10382,7 +10646,7 @@
      "grp": "",
      "start": "13:00",
      "end": "14:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3200",
      "desc": "",
      "conv": [],
      "url": "https://indico.global/event/16926/sessions/25389/",
@@ -10395,7 +10659,7 @@
      "grp": "Focus",
      "start": "13:30",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010",
      "desc": "",
      "conv": [
       "Svetlana Postnova",
@@ -10446,6 +10710,34 @@
        "u": "https://indico.global/event/16926/contributions/175615/"
       },
       {
+       "id": "c194725",
+       "t": "Fluctuation-induced order: the signal is the noise",
+       "s": "14:30",
+       "e": "14:50",
+       "sp": [
+        {
+         "n": "Richard Morris",
+         "a": "UNSW"
+        }
+       ],
+       "d": "Often, at spatial and temporal scales of interest, complex living systems---e.g., flocks of animals, suspensions of bacteria and microscopic assemblies driven by molecular motors---can be treated as `active': they have access to a reservoir of energy that can be used to perform work. For such systems, the dominant source of fluctuations is not thermal noise, but finite-size effects. Crucially, these need not obey fluctuation-dissipation relations and can be state-dependent. In this talk, I describe how state-dependent (finite-size) fluctuations can drive novel types of order-disorder phase-transition, with relevance to autocatalytic reactions, the schooling of fish, and the evolution of populations.",
+       "u": "https://indico.global/event/16926/contributions/175739/"
+      },
+      {
+       "id": "c194726",
+       "t": "Multiscale organisation of neuronal activity unifies scale-dependent theories of brain function",
+       "s": "14:50",
+       "e": "15:10",
+       "sp": [
+        {
+         "n": "Brandon Munn",
+         "a": ""
+        }
+       ],
+       "d": "Brain recordings collected at different resolutions support distinct signatures of neural coding, leading to scale-dependent theories of brain function. Here, we show that these disparate signatures emerge from a heavy-tailed, multiscale functional organization of neuronal activity observed across calcium-imaging recordings collected from the whole brains of zebrafish and C. elegans as well as from sensory regions in Drosophila, mice, and macaques. Network simulations demonstrate that this conserved hierarchical structure enhances information processing. Finally, we find that this organization is maintained despite significant cross-scale reconfiguration of cellular coordination during behavior. Extending this work with an information-theoretic account of coarse-graining, we find that requiring a neural module to convey as much about its state as a single connection constrains how information is preserved across scales. Our findings suggest that this nonlinear organization of neuronal activity is a universal principle conserved for its ability to adaptively link behavior to neural dynamics across multiple spatiotemporal scales while balancing functional resiliency and information processing efficiency.",
+       "u": "https://indico.global/event/16926/contributions/175898/"
+      },
+      {
        "id": "c194284",
        "t": "Panel discussion: Complex Physical Systems",
        "s": "15:10",
@@ -10472,7 +10764,7 @@
      "grp": "Focus",
      "start": "13:30",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1170",
      "desc": "This session welcomes members of the Australian fundamental physics community to explore the development of a community-led white paper articulating the scientific priorities, opportunities and future directions of the field in Australia.\n\nThe aim is to establish a framework and roadmap for the development of a plan, rather than a plan itself, informed by broad community consultation.\n\nBreakout discussions groups:\n•\tScientific scope and topic areas\n•\tStructure and governance of the white paper process\n•\tMechanisms for community participation and contribution\n•\tObjectives, intended audience and potential impact\n•\tAlignment with existing strategic planning initiatives Each breakout group will report back to the wider session, with the outcomes informing a proposal to be circulated to the community following the Congress.\n\nParticipation is encouraged from across the Australian fundamental physics community, including researchers at all career stages.",
      "conv": [
       "Ben McAllister",
@@ -10492,10 +10784,10 @@
      "grp": "ATMOP",
      "start": "14:00",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3200",
      "desc": "",
      "conv": [
-      "Sascha Hoinka"
+      "Ephraim Eliav"
      ],
      "url": "https://indico.global/event/16926/sessions/24924/",
      "talks": [
@@ -10586,113 +10878,13 @@
      ]
     },
     {
-     "id": "s188375",
-     "title": "AIP CMM: Structure, growth and amorphicity",
-     "cat": "aip",
-     "grp": "CMM",
-     "start": "14:00",
-     "end": "15:30",
-     "room": "Belinda Hutchinson Building",
-     "desc": "",
-     "conv": [
-      "Agatha Ulibarri"
-     ],
-     "url": "https://indico.global/event/16926/sessions/24891/",
-     "talks": [
-      {
-       "id": "c188592",
-       "t": "Atomic Layer Deposition of AlOx Overlayer Prevents Agglomeration of Phosphine-Ligated Au9 Clusters on RF-sputtered TiO2 Films",
-       "s": "14:00",
-       "e": "14:15",
-       "sp": [
-        {
-         "n": "Mohammed Asiri",
-         "a": "Prince Sattam Bin Abdulaziz University"
-        }
-       ],
-       "d": "Maintaining the integrity of metal clusters is crucial to maintaining their unique, size-dependent properties but this is challenging as they tend to agglomerate when deposited onto a substrate. Coating metal clusters with a metal oxide layer is considered an effective approach to stabilise the clusters and prevent agglomeration. In the present work, phosphine-protected Au9 clusters deposited onto RF-sputtered titanium dioxide (RF-TiO2) films were coated with an ALD-AlOx overlayer using trimethylaluminum as precursor. ALD overlayers were deposited at 25 ⁰C, 100 ⁰C, 150 ⁰C, and 200 ⁰C to determine the most suitable temperature for forming an AlOx overlayer while preventing the agglomeration of the deposited Au9 clusters. It is shown that the ALD overlayer effectively prevents the agglomeration of the phosphine-protected Au9(PPh3)8(NO3)3 clusters deposited on TiO2 across the tested ALD layer formation temperatures, demonstrating the effectiveness of ALD overlayers for maintaining the size of the original Au9 clusters.",
-       "u": "https://indico.global/event/16926/contributions/164102/"
-      },
-      {
-       "id": "c188595",
-       "t": "Atomic Structure and Thermal Evolution of MBE-Grown Ta–Ge Alloy on Ge(001)",
-       "s": "14:15",
-       "e": "14:30",
-       "sp": [
-        {
-         "n": "Suhani Singh",
-         "a": "University of Queensland"
-        }
-       ],
-       "d": "Tantalum–germanium (Ta–Ge) alloys have recently emerged as a promising materials platform for superconducting quantum devices due to their compatibility with Ge-based semiconductor architectures and demonstrated superconductivity. Understanding the atomic-scale structure and thermal stability of these alloys is essential for developing high-quality superconductor–semiconductor interfaces.\nHere, we investigate the surface structure and thermal evolution of a molecular beam epitaxy (MBE)- grown Ta–Ge alloy film on Ge(001) using scanning tunnelling microscopy (STM) and synchrotronbased soft X-ray photoelectron spectroscopy (XPS). A series of annealing steps between 673 and 873 K smoothed the initially corrugated surface and enabled atomic-resolution STM. At 873 K, STM revealed spatially heterogeneous surface structures, including well-ordered three-fold symmetric domains, square-lattice regions consistent with Ta(100), and more corrugated areas. Further temperature increases result in increased surface roughening and reduced imaging stability. Complementary synchrotron XPS measurements indicate a gradual enrichment of Ge at the surface following high-temperature annealing, suggesting diffusion of Ta into the bulk.\nThese preliminary results map out how thermal processing affects the Ta-Ge surface and will guide strategies to obtain cleaner, sharper superconductor-semiconductor interfaces.",
-       "u": "https://indico.global/event/16926/contributions/164158/"
-      },
-      {
-       "id": "c188593",
-       "t": "Coupled fluid transport and electrochemical response in nanoporous carbons.",
-       "s": "14:30",
-       "e": "14:45",
-       "sp": [
-        {
-         "n": "Mariia Liseanskaia",
-         "a": "Hamburg University of Technology (TUHH), Institute for Materials and X-Ray Physics (M-2)"
-        }
-       ],
-       "d": "Nanoporous electrically conductive carbons filled with aqueous electrolytes are of interest as systems for electrochemical energy harvesting and conversion. A key process is the formation of the electrical double layer under strong confinement during spontaneous liquid infiltration into the pore network. In contrast to supercapacitors, where charge accumulation is driven by an externally applied potential, ion adsorption and desorption in this case occur spontaneously upon contact with the electrolyte. Although the system remains electrically neutral in the absence of an externally applied potential, local charge separation develops at the carbon–electrolyte interface. Differences in interfacial properties between electrodes can therefore lead to measurable spontaneous open-circuit potentials. The resulting electrochemical response is governed by the interplay between surface chemistry, pore architecture, and electrolyte composition. To investigate these effects, a combined experimental and theoretical approach is employed, allowing systematic analysis of how material treatment and electrolyte properties influence charge redistribution and potential development. To resolve the underlying mechanisms in situ, complementary X-ray techniques are used. X-ray microimaging provides direct visualization of the advancing liquid front during imbibition, while Small-Angle X-ray Scattering (SAXS) and X-ray Fluorescence (XRF) yield information on electrolyte distribution and ion rearrangement within nanoporous space. Together, these methods enable a multiscale description of coupled fluid transport and interfacial charge phenomena in nanoporous carbons.",
-       "u": "https://indico.global/event/16926/contributions/164103/"
-      },
-      {
-       "id": "c188594",
-       "t": "Pathways to reach the 100% sp3 Amorphous Carbon Limit",
-       "s": "14:45",
-       "e": "15:00",
-       "sp": [
-        {
-         "n": "Yuzhen Guo",
-         "a": ""
-        }
-       ],
-       "d": "Fully sp3 bonded carbon networks are highly promising candidates for wide-bandgap semiconductors, but their realization requires the complete elimination or passivation of residual sp2-hybridized atoms. The lack of long-range order makes the realization of 100% sp3 amorphous carbon a major challenge. While experiments have demonstrated that the structure of final carbon networks heavily depend on the initial precursors and processing pathways, with recent works achieving an sp3 fraction above 95% in bulk materials and above 80% in thin films, the underlying atomistic mechanisms remains poorly understood. A deep, atomistic understanding of how sp2 bonding is suppressed or transformed during the treatment is therefore essential to unlock a predictive pathway to maximize the sp3 fraction.\nIn this work, ab-initio molecular dynamics was applied to explore the theoretical blueprint for achieving the 100% sp3 amorphous limit without the inherent biases of predefined models or training data. We identify a specific temperature and pressure pathway for fabricating an ultra-high sp3 bulk material, which exhibits wide bandgap and high bulk modulus. Additionally, we investigate the formation mechanism of sp2 carbon atom ‘defects’ under biaxial stress condition, providing a physical explanation of why previous studies have been unable to surpass the 90% sp3 threshold in tetrahedral amorphous carbon thin films. These findings open a new avenue for designing high-performance, carbon-based materials with tailored electronic and mechanical properties.",
-       "u": "https://indico.global/event/16926/contributions/164140/"
-      },
-      {
-       "id": "c188596",
-       "t": "Building Amorphous Organic Networks: Fundamental Structure and Applications",
-       "s": "15:00",
-       "e": "15:15",
-       "sp": [
-        {
-         "n": "Linda Losurdo",
-         "a": "University of Sydney"
-        }
-       ],
-       "d": "Amorphous carbon-based networks naturally occur in interstellar dust and are largely responsible for enriching the Earth with the elements of life in the form of carbonaceous chondrite meteorites. Complex organic molecules containing oxygen and nitrogen have also been detected in extraterrestrial carbon networks including in carbon-rich asteroids, Bennu and Ryugu. Carbon networks are heavily utilised as electrodes, solid state sensors, and protective coatings for manufacturing and aerospace. In recent years, amorphous carbon networks doped with oxygen and nitrogen have gained popularity, offering enhanced surface reactivity, electrical conductivity, and chemical stability. This presentation covers our fundamental research into amorphous organic systems with the inclusion of oxygen and nitrogen. We have synthesised the amorphous organic networks by plasma enhanced chemical vapour deposition in a dielectric barrier discharge. In particular, we are interested in how modification by ion impacts and annealing affect the composition of the amorphous product. We have found the initial conditions that capture the most oxygen and nitrogen in the amorphous carbon, by selecting the best input gas mixing ratios, pressure and voltage of deposition through the use of vibrational spectroscopies. We found the pathway by which aliphatic structures transform to aromatic structures through graphitization enabled by vacuum annealing. We characterise this process as an ordering of carbon atoms, from a 3-dimensionally amorphous to a 2-dimensionally crystalline structure, complemented by ab-intio molecular dynamics models. We determine that the deposition process involves fractal aggregation revealed as a “cauliflower-like” surface morphology reminiscent of interstellar dust particles. Finally, we discuss how an interdisciplinary approach that includes laboratory synthesis, vibrational spectroscopy and microscopy and ab-initio molecular dynamics can provide an in-depth understanding of how amorphous organic materials are formed and modified.",
-       "u": "https://indico.global/event/16926/contributions/164166/"
-      },
-      {
-       "id": "c188597",
-       "t": "Ion Bombardment as a Creative Force for Preparing Poly-Aryl-Ether-Ketone Polymers for Implantation in the Body",
-       "s": "15:15",
-       "e": "15:30",
-       "sp": [
-        {
-         "n": "David McKenzie",
-         "a": "The University of Sydney"
-        }
-       ],
-       "d": "With all the right properties for strength, stability and safety, the poly-aryl-ether-ketones (PAEKs) are becoming champion polymers that have opened opportunities for working with the human body to repair, support and heal. The discovery of how to form and shape them with laser sintering methods and provide them with the right surface chemistry using ionised gases has been a success story pioneered in Australia. In this talk I will outline how Plasma Immersion Ion Implantation emerged from the Plasma Physics Laboratory to become an opportunity for Australia in the orthopaedic implant industry to help repair the skeleton in a biologically friendly and enduring way. Properties of superhydrophilicity, osseointegration, bioactivity and stimulation by optimum mechanical flexibility encourage cell attachment and integration with human tissues. These properties ultimately stem from the unique quantum mechanics of the carbon atom that enable it to work with its neighbours in the periodic table oxygen and nitrogen. After development by interdisciplinary teams who have worked together over many years, we are on the brink of a success story that will improve the quality of life for many with critical bone defects caused by cancer and other disease.",
-       "u": "https://indico.global/event/16926/contributions/164473/"
-      }
-     ]
-    },
-    {
      "id": "s188038",
      "title": "AIP PEG: High School and Engagement",
      "cat": "edu",
      "grp": "PEG",
      "start": "14:00",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2140",
      "desc": "",
      "conv": [
       "Tom Dixon"
@@ -10778,7 +10970,7 @@
      "grp": "QST",
      "start": "14:00",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2080",
      "desc": "",
      "conv": [
       "Alexei Gilchrist"
@@ -10850,7 +11042,7 @@
      "grp": "QST",
      "start": "14:00",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2090",
      "desc": "",
      "conv": [
       "Andrew White"
@@ -10936,9 +11128,11 @@
      "grp": "QST",
      "start": "14:00",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2150",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Rose Ahlefeldt"
+     ],
      "url": "https://indico.global/event/16926/sessions/24837/",
      "talks": [
       {
@@ -11034,7 +11228,7 @@
      "grp": "ANZCOP",
      "start": "14:00",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1060",
      "desc": "",
      "conv": [
       "Irina Kabakova"
@@ -11120,7 +11314,7 @@
      "grp": "ANZCOP",
      "start": "14:00",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1050",
      "desc": "",
      "conv": [
       "Georgia Mansell"
@@ -11292,7 +11486,7 @@
      "grp": "ANZCOP",
      "start": "14:00",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1070",
      "desc": "",
      "conv": [
       "Shaghik Atakaramians"
@@ -11378,7 +11572,7 @@
      "grp": "COMMAD",
      "start": "14:00",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3110",
      "desc": "",
      "conv": [
       "Hoe Tan"
@@ -11400,24 +11594,10 @@
        "u": "https://indico.global/event/16926/contributions/164222/"
       },
       {
-       "id": "c188574",
-       "t": "Tuneable 3D-Printed Fabry-Pérot Filters for the Terahertz Spectral Range",
-       "s": "14:30",
-       "e": "14:45",
-       "sp": [
-        {
-         "n": "Michal Zawierta",
-         "a": "The University of Western Australia"
-        }
-       ],
-       "d": "Fabry-Pérot interferometers are widely used as narrowband spectral filters for wavelength discrimination, where the passband wavelength is determined by the optical cavity spacing between two highly reflective Distributed Bragg Reflectors (DBRs) and the passband is swept across wavelength ranges by varying that spacing. In the infrared spectral range, such devices are commonly fabricated using MEMS technology, in which two DBRs are separated by an optical cavity gap of only a few micrometres [1]. However, extending this approach to the terahertz spectral range is challenging because it requires depositing extremely thick DBR layers. Alternative approaches based on metamaterials remain in their early stages of development.\n\nHere, we present a pathway towards actuated, 3D-printed Fabry-Pérot filters for the terahertz spectral range. The proposed devices are based on a large-area polymer filter architecture fabricated using low-cost fused deposition modelling 3D printing [2]. The filters employ polylactic acid layers as reflective elements, separated by air cavities that define the resonant transmission frequencies. Two mirrors, each formed using PLA-air-PLA DBR structures, are separated by a tuneable optical cavity.\n\nIn contrast to conventional MEMS-based Fabry-Pérot filters, tunability in the 3D-printed devices is achieved through electromagnetic actuation of the top DBR. A miniature permanent magnet attached to the movable 3D-printed reflector is displaced by a current-driven electromagnetic coil. This displacement changes the mirror separation and modifies the optical path length of the Fabry-Pérot cavity, thereby shifting the resonant transmission frequency across the terahertz spectrum. Compared with electrostatic actuation, electromagnetic actuation can provide larger displacement ranges at lower operating voltages, making it particularly attractive for centimetre-scale, polymer-based terahertz filters.\n\nReferences:\n[1] Martyniuk, M., et al., \"Optical Microelectromechanical Systems Technologies for Spectrally Adaptive Sensing and Imaging\". Adv. Funct. Mater., 2022\n[2] Revuri, P.K., et al., \"3D Printed Fabry-Pérot Filters for Terahertz Spectral Range\". J Infrared, Millimeter,Terahertz Waves, 2022",
-       "u": "https://indico.global/event/16926/contributions/164214/"
-      },
-      {
        "id": "c188573",
        "t": "Engineering strong mid-infrared absorption in graphene at low Fermi energy by coupling to nanostructured SiC",
-       "s": "14:45",
-       "e": "15:00",
+       "s": "14:30",
+       "e": "14:45",
        "sp": [
         {
          "n": "Hugh Paynter",
@@ -11430,12 +11610,12 @@
       {
        "id": "c188575",
        "t": "A study on switching cycles of MEMS-based optical filters for infrared spectroscopy",
-       "s": "15:00",
-       "e": "15:15",
+       "s": "14:45",
+       "e": "15:00",
        "sp": [
         {
-         "n": "Lorenzo Faraone",
-         "a": "University of Western Australia"
+         "n": "Dr Gurpreet Singh Gill",
+         "a": "The University of Western Australia"
         }
        ],
        "d": "Abstract: Microelectromechanical systems (MEMS) are of great interest for applications that require field-portability due to their small size, weight, power and cost (SWP+C). Similarly, MEMS-based Fabry–Pérot filters (FPFs) are of great interest for developing micro-spectrometers for numerous remote-sensing spectroscopy and imaging applications, thereby overcoming the non-portability drawback of conventional spectrometers. Since MEMS-based FPFs use an electrical tuning mechanism to scan over a range of wavelengths, it is critical to examine their switching accuracy to ensure a stable response over the lifetime of these devices. In this study, we examine the switching behaviours of a MEMS-based FPF over 6 million switching cycles to understand the reliability in peak wavelength over an extended period of use.\nReferences:\n[1]\tM. Martyniuk et al., “Optical Microelectromechanical Systems Technologies for Spectrally Adaptive Sensing and Imaging,” Adv. Funct. Mater., vol. 32, no. 3, p. 2103153, Jan. 2022, doi: 10.1002/adfm.202103153.\n[2]\tA. Zahra et al., “Current advances in imaging spectroscopy and its state-of-the-art applications,” Expert Syst. Appl., vol. 238, p. 122172, Mar. 2024, doi: 10.1016/j.eswa.2023.122172.",
@@ -11444,8 +11624,8 @@
       {
        "id": "c188572",
        "t": "Geometry-engineered polarization control in MEMS-integrated spectrally tunable LWIR extraordinary optical transmission filters",
-       "s": "15:15",
-       "e": "15:30",
+       "s": "15:00",
+       "e": "15:15",
        "sp": [
         {
          "n": "Prof. Mariusz Martyniuk",
@@ -11454,6 +11634,120 @@
        ],
        "d": "Tunable long-wave infrared (LWIR) optical filters are key enabling components for compact multispectral and polarization-sensitive thermal imaging systems. Here, we demonstrate geometry-driven polarization engineering in microelectromechanical systems (MEMS)-integrated extraordinary optical transmission (EOT) filters based on a dual-membrane plasmonic metamaterial platform. Resonant EOT modes supported by subwavelength apertures in a perforated gold membrane provide wavelength-selective transmission, while electrostatic modulation of the separation to a patterned silicon membrane tunes the resonance through modification of the local electromagnetic environment. By modifying only the in-plane metamaterial geometry, both polarization-selective and polarization-insensitive spectrally tunable optical responses are realised within a common MEMS architecture without changes to the material stack, fabrication process, or actuation mechanism.\nFinite-element simulations were used to investigate the influence of aperture geometry on resonance linewidth, transmission efficiency, polarization extinction, and spectral tuning behaviour. Three polarization-selective slit geometries with varying aperture widths and aspect ratios together with a polarization-insensitive architecture were considered. The results reveal that slit width and slit length act as largely independent design parameters governing different aspects of device performance. Narrower apertures improve polarization selectivity and spectral resolution, while elongated apertures enhance transmission and spectral tunability at the expense of broader resonances. Polarization-insensitive operation is achieved through introduced in-plane symmetry of the metamaterial pattern while preserving favorable tuning characteristics.\nThe simulated designs were subsequently fabricated using a common MEMS process and characterized using polarization-resolved Fourier-transform infrared spectroscopy under electrostatic actuation. Despite fabrication-induced geometric deviations from the intended layouts, the measured optical responses closely followed the predicted trends. Geometry-corrected simulations incorporating experimentally determined dimensions and intermembrane separations showed good agreement with the measured transmission spectra, validating the modelling framework.\nThe results establish practical design guidelines for geometry-based polarization engineering in tunable EOT filters and demonstrate a versatile platform for compact infrared sensing, multispectral thermal imaging, and polarization-sensitive imaging applications.",
        "u": "https://indico.global/event/16926/contributions/164208/"
+      }
+     ]
+    },
+    {
+     "id": "s188375",
+     "title": "AIP CMM: Structure, growth and amorphicity",
+     "cat": "aip",
+     "grp": "CMM",
+     "start": "14:00",
+     "end": "15:45",
+     "room": "Room 3180",
+     "desc": "",
+     "conv": [
+      "Agatha Ulibarri"
+     ],
+     "url": "https://indico.global/event/16926/sessions/24891/",
+     "talks": [
+      {
+       "id": "c188592",
+       "t": "Atomic Layer Deposition of AlOx Overlayer Prevents Agglomeration of Phosphine-Ligated Au9 Clusters on RF-sputtered TiO2 Films",
+       "s": "14:00",
+       "e": "14:15",
+       "sp": [
+        {
+         "n": "Mohammed Asiri",
+         "a": "Prince Sattam Bin Abdulaziz University"
+        }
+       ],
+       "d": "Maintaining the integrity of metal clusters is crucial to maintaining their unique, size-dependent properties but this is challenging as they tend to agglomerate when deposited onto a substrate. Coating metal clusters with a metal oxide layer is considered an effective approach to stabilise the clusters and prevent agglomeration. In the present work, phosphine-protected Au9 clusters deposited onto RF-sputtered titanium dioxide (RF-TiO2) films were coated with an ALD-AlOx overlayer using trimethylaluminum as precursor. ALD overlayers were deposited at 25 ⁰C, 100 ⁰C, 150 ⁰C, and 200 ⁰C to determine the most suitable temperature for forming an AlOx overlayer while preventing the agglomeration of the deposited Au9 clusters. It is shown that the ALD overlayer effectively prevents the agglomeration of the phosphine-protected Au9(PPh3)8(NO3)3 clusters deposited on TiO2 across the tested ALD layer formation temperatures, demonstrating the effectiveness of ALD overlayers for maintaining the size of the original Au9 clusters.",
+       "u": "https://indico.global/event/16926/contributions/164102/"
+      },
+      {
+       "id": "c188595",
+       "t": "Atomic Structure and Thermal Evolution of MBE-Grown Ta–Ge Alloy on Ge(001)",
+       "s": "14:15",
+       "e": "14:30",
+       "sp": [
+        {
+         "n": "Suhani Singh",
+         "a": "University of Queensland"
+        }
+       ],
+       "d": "Tantalum–germanium (Ta–Ge) alloys have recently emerged as a promising materials platform for superconducting quantum devices due to their compatibility with Ge-based semiconductor architectures and demonstrated superconductivity. Understanding the atomic-scale structure and thermal stability of these alloys is essential for developing high-quality superconductor–semiconductor interfaces.\nHere, we investigate the surface structure and thermal evolution of a molecular beam epitaxy (MBE)- grown Ta–Ge alloy film on Ge(001) using scanning tunnelling microscopy (STM) and synchrotronbased soft X-ray photoelectron spectroscopy (XPS). A series of annealing steps between 673 and 873 K smoothed the initially corrugated surface and enabled atomic-resolution STM. At 873 K, STM revealed spatially heterogeneous surface structures, including well-ordered three-fold symmetric domains, square-lattice regions consistent with Ta(100), and more corrugated areas. Further temperature increases result in increased surface roughening and reduced imaging stability. Complementary synchrotron XPS measurements indicate a gradual enrichment of Ge at the surface following high-temperature annealing, suggesting diffusion of Ta into the bulk.\nThese preliminary results map out how thermal processing affects the Ta-Ge surface and will guide strategies to obtain cleaner, sharper superconductor-semiconductor interfaces.",
+       "u": "https://indico.global/event/16926/contributions/164158/"
+      },
+      {
+       "id": "c188593",
+       "t": "Coupled fluid transport and electrochemical response in nanoporous carbons.",
+       "s": "14:30",
+       "e": "14:45",
+       "sp": [
+        {
+         "n": "Mariia Liseanskaia",
+         "a": "Hamburg University of Technology (TUHH), Institute for Materials and X-Ray Physics (M-2)"
+        }
+       ],
+       "d": "Nanoporous electrically conductive carbons filled with aqueous electrolytes are of interest as systems for electrochemical energy harvesting and conversion. A key process is the formation of the electrical double layer under strong confinement during spontaneous liquid infiltration into the pore network. In contrast to supercapacitors, where charge accumulation is driven by an externally applied potential, ion adsorption and desorption in this case occur spontaneously upon contact with the electrolyte. Although the system remains electrically neutral in the absence of an externally applied potential, local charge separation develops at the carbon–electrolyte interface. Differences in interfacial properties between electrodes can therefore lead to measurable spontaneous open-circuit potentials. The resulting electrochemical response is governed by the interplay between surface chemistry, pore architecture, and electrolyte composition. To investigate these effects, a combined experimental and theoretical approach is employed, allowing systematic analysis of how material treatment and electrolyte properties influence charge redistribution and potential development. To resolve the underlying mechanisms in situ, complementary X-ray techniques are used. X-ray microimaging provides direct visualization of the advancing liquid front during imbibition, while Small-Angle X-ray Scattering (SAXS) and X-ray Fluorescence (XRF) yield information on electrolyte distribution and ion rearrangement within nanoporous space. Together, these methods enable a multiscale description of coupled fluid transport and interfacial charge phenomena in nanoporous carbons.",
+       "u": "https://indico.global/event/16926/contributions/164103/"
+      },
+      {
+       "id": "c188594",
+       "t": "Pathways to reach the 100% sp3 Amorphous Carbon Limit",
+       "s": "14:45",
+       "e": "15:00",
+       "sp": [
+        {
+         "n": "Yuzhen Guo",
+         "a": ""
+        }
+       ],
+       "d": "Fully sp3 bonded carbon networks are highly promising candidates for wide-bandgap semiconductors, but their realization requires the complete elimination or passivation of residual sp2-hybridized atoms. The lack of long-range order makes the realization of 100% sp3 amorphous carbon a major challenge. While experiments have demonstrated that the structure of final carbon networks heavily depend on the initial precursors and processing pathways, with recent works achieving an sp3 fraction above 95% in bulk materials and above 80% in thin films, the underlying atomistic mechanisms remains poorly understood. A deep, atomistic understanding of how sp2 bonding is suppressed or transformed during the treatment is therefore essential to unlock a predictive pathway to maximize the sp3 fraction.\nIn this work, ab-initio molecular dynamics was applied to explore the theoretical blueprint for achieving the 100% sp3 amorphous limit without the inherent biases of predefined models or training data. We identify a specific temperature and pressure pathway for fabricating an ultra-high sp3 bulk material, which exhibits wide bandgap and high bulk modulus. Additionally, we investigate the formation mechanism of sp2 carbon atom ‘defects’ under biaxial stress condition, providing a physical explanation of why previous studies have been unable to surpass the 90% sp3 threshold in tetrahedral amorphous carbon thin films. These findings open a new avenue for designing high-performance, carbon-based materials with tailored electronic and mechanical properties.",
+       "u": "https://indico.global/event/16926/contributions/164140/"
+      },
+      {
+       "id": "c188596",
+       "t": "Building Amorphous Organic Networks: Fundamental Structure and Applications",
+       "s": "15:00",
+       "e": "15:15",
+       "sp": [
+        {
+         "n": "Linda Losurdo",
+         "a": "University of Sydney"
+        }
+       ],
+       "d": "Amorphous carbon-based networks naturally occur in interstellar dust and are largely responsible for enriching the Earth with the elements of life in the form of carbonaceous chondrite meteorites. Complex organic molecules containing oxygen and nitrogen have also been detected in extraterrestrial carbon networks including in carbon-rich asteroids, Bennu and Ryugu. Carbon networks are heavily utilised as electrodes, solid state sensors, and protective coatings for manufacturing and aerospace. In recent years, amorphous carbon networks doped with oxygen and nitrogen have gained popularity, offering enhanced surface reactivity, electrical conductivity, and chemical stability. This presentation covers our fundamental research into amorphous organic systems with the inclusion of oxygen and nitrogen. We have synthesised the amorphous organic networks by plasma enhanced chemical vapour deposition in a dielectric barrier discharge. In particular, we are interested in how modification by ion impacts and annealing affect the composition of the amorphous product. We have found the initial conditions that capture the most oxygen and nitrogen in the amorphous carbon, by selecting the best input gas mixing ratios, pressure and voltage of deposition through the use of vibrational spectroscopies. We found the pathway by which aliphatic structures transform to aromatic structures through graphitization enabled by vacuum annealing. We characterise this process as an ordering of carbon atoms, from a 3-dimensionally amorphous to a 2-dimensionally crystalline structure, complemented by ab-intio molecular dynamics models. We determine that the deposition process involves fractal aggregation revealed as a “cauliflower-like” surface morphology reminiscent of interstellar dust particles. Finally, we discuss how an interdisciplinary approach that includes laboratory synthesis, vibrational spectroscopy and microscopy and ab-initio molecular dynamics can provide an in-depth understanding of how amorphous organic materials are formed and modified.",
+       "u": "https://indico.global/event/16926/contributions/164166/"
+      },
+      {
+       "id": "c188597",
+       "t": "Ion Bombardment as a Creative Force for Preparing Poly-Aryl-Ether-Ketone Polymers for Implantation in the Body",
+       "s": "15:15",
+       "e": "15:30",
+       "sp": [
+        {
+         "n": "David McKenzie",
+         "a": "The University of Sydney"
+        }
+       ],
+       "d": "With all the right properties for strength, stability and safety, the poly-aryl-ether-ketones (PAEKs) are becoming champion polymers that have opened opportunities for working with the human body to repair, support and heal. The discovery of how to form and shape them with laser sintering methods and provide them with the right surface chemistry using ionised gases has been a success story pioneered in Australia. In this talk I will outline how Plasma Immersion Ion Implantation emerged from the Plasma Physics Laboratory to become an opportunity for Australia in the orthopaedic implant industry to help repair the skeleton in a biologically friendly and enduring way. Properties of superhydrophilicity, osseointegration, bioactivity and stimulation by optimum mechanical flexibility encourage cell attachment and integration with human tissues. These properties ultimately stem from the unique quantum mechanics of the carbon atom that enable it to work with its neighbours in the periodic table oxygen and nitrogen. After development by interdisciplinary teams who have worked together over many years, we are on the brink of a success story that will improve the quality of life for many with critical bone defects caused by cancer and other disease.",
+       "u": "https://indico.global/event/16926/contributions/164473/"
+      },
+      {
+       "id": "c194801",
+       "t": "Vibrational Properties Beyond the Debye Model",
+       "s": "15:30",
+       "e": "15:45",
+       "sp": [
+        {
+         "n": "Dehong Yu",
+         "a": "Australian Nuclear Science and Technology Organisation"
+        }
+       ],
+       "d": "The vibrational density of states (VDOS), g(ω), is a fundamental property governing the specific heat and thermal transport of materials. For more than a century, the Debye model has provided the foundation for understanding lattice vibrations in bulk crystalline solids, predicting a low-energy scaling of g(ω) ∝ ω².\n\nIn liquids, however, stable phonon modes are replaced by instantaneous normal modes (INMs) arising from intrinsically anharmonic atomic interactions. Unlike the Debye behaviour, theory predicts a linear low-energy scaling, g(ω) ∝ ω, for liquids. Using inelastic neutron scattering, we experimentally confirmed this prediction in diverse liquid systems, including water, liquid metals, and polymer liquids, providing direct evidence for a universal vibrational law beyond the Debye model [1,2].\n\nA different departure from Debye behaviour emerges under nanoscale confinement. Measurements of the VDOS of amorphous ice confined within graphene oxide membranes reveal a crossover from the Debye ω² scaling to an ω³ dependence at low energies. Molecular dynamics simulations reproduce the experimental observations, while theoretical analysis attributes the ω³ scaling to geometric constraints on the momentum phase space imposed by confinement along one spatial dimension [3].\n\nThese results demonstrate that the low-energy vibrational spectrum is governed not only by atomic interactions but also by phase state and dimensionality. Together, they establish universal scaling laws that extend the classical Debye framework and provide new insights into the vibrational dynamics of condensed matter.\n\n[1]\tA. Zaccone and M. Baggioli, Proc. Natl. Acad. Sci, USA 118, e2022303118 (2021).\n[2]\tC. Stamper et al., J. Phys. Chem. Lett. 13, 3105 (2022).\n[3]\tY. Yu, et. al, Nature Communications, 13, 3649, (2022).",
+       "u": "https://indico.global/event/16926/contributions/164004/"
       }
      ]
     },
@@ -12008,8 +12302,8 @@
        "e": "16:30",
        "sp": [
         {
-         "n": "Aayushi Nanda",
-         "a": "University of Western Australia"
+         "n": "Mariusz Martyniuk",
+         "a": "The University of Western Australia"
         }
        ],
        "d": "Actively reconfigurable terahertz (THz) spectral components are required for adaptive spectroscopy, imaging, and wireless systems. However, achieving transmission filtering with substantial tunability in a compact planar architecture remains challenging. This work presents a microelectromechanical system (MEMS) reconfigurable bilayer THz metasurface bandpass filter based on the controlled displacement of a suspended gold membrane relative to a fixed metasurface. The upper membrane is patterned with cross apertures, while the lower metasurface comprises encapsulated gold square patches in alignment with the overlying cross apertures. The two patterned layers are separated by a micrometre-scale air gap and suspended over a backside-etched silicon transmission window. Their complementary high-pass-like and low-pass-like responses form a coupled, gap-dependent transmission passband.\nAC voltage actuation generates electrostatic attraction between the layers, reducing the intermembrane separation and modifying the hybridised near-field coupling of the bilayer resonators. Laser scanning confocal microscopy was used to quantify membrane displacement, and THz time-domain spectroscopy was used to measure the corresponding signal-transmission spectra. Confocal metrology showed that the air gap decreased from approximately 1.6 μm at 0.5 VRMS to 0.6 μm at 8 VRMS. This mechanical reconfiguration continuously red-shifted the transmission resonance from approximately 3.1 to 2.5 THz, giving a tuning range of 0.6 THz. Simultaneously, the full width at half maximum decreased from 0.8 to 0.6 THz.\nFull-wave electromagnetic simulations were evaluated at the experimentally determined intermembrane air-gap values. The measured resonance positions and gap-dependent red-shift trend closely followed the simulated response, supporting a coupling-mediated tuning mechanism. The demonstrated MEMS-integrated device provides a compact route to dynamically reconfigurable THz bandpass filters for spectral selection, sensing, and imaging applications.",
@@ -12556,7 +12850,7 @@
      "grp": "TPG",
      "start": "15:30",
      "end": "16:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3180",
      "desc": "",
      "conv": [
       "Jacinda Ginges"
@@ -12565,7 +12859,7 @@
      "talks": [
       {
        "id": "c192574",
-       "t": "Review of APCTP activities",
+       "t": "Introduction of APCTP activities",
        "s": "15:30",
        "e": "16:00",
        "sp": [
@@ -12595,7 +12889,7 @@
      "grp": "ASTRO",
      "start": "16:30",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1060",
      "desc": "",
      "conv": [
       "Benjamin Pope"
@@ -12645,24 +12939,10 @@
        "u": "https://indico.global/event/16926/contributions/163219/"
       },
       {
-       "id": "c188685",
-       "t": "Towards an astronomical interferometer with 1 microarsecond resolution",
-       "s": "17:15",
-       "e": "17:30",
-       "sp": [
-        {
-         "n": "David Gozzard",
-         "a": "University of Western Australia"
-        }
-       ],
-       "d": "The quest to peer deeper into the Universe drives the development of telescopes with ever greater resolution. Interferometers offer a way to greatly increase resolution by synthesising an aperture equivalent to the distance between interferometer elements. This has been enormously successful in radio astronomy, but at optical frequencies, the shorter wavelength and inability to record photons for later processing introduces major technical challenges that limit the scale of optical interferometers. Currently the largest is the 330 m Center for High Angular Resolution Astronomy (CHARA) with a best resolution of 300 µas.\n\nRecent progress in quantum technologies and quantum information theory show great promise in providing the means to scale interferometers observing in the near infra-red to hundreds of kilometres in span, enabling a resolution on the order of 1 microarsecond. Such telescopes would have outstanding applications in studying star formation and stellar atmospheres, the formation of exoplanets, and the highly curved spacetime near the event horizons of black holes.\n\nThis talk will present the results of a series of experiments at the University of Western Australia [1-5] applying quantum imaging to astronomical imaging cases, culminating the in demonstration of quantum-optimal imaging using a 170 km-span optical interferometer. A 170 km span interferometer observing at 1550 nm would have a resolution around 2 µas, an order of magnitude better than any existing interferometer.\n\nWe will then present a pathway, including discussing the use of quantum memories, next-generation low-loss fibres, and advanced adaptive optics, towards realising a practical interferometer with 1 µas resolution.\n\n[1] https://doi.org/10.1364/OE.563503\n[2] https://doi.org/10.3390/s25175395\n[3] https://doi.org/10.1364/OL.573054\n[4] https://doi.org/10.48550/arXiv.2606.18025\n[5] https://doi.org/10.1364/OL.586783",
-       "u": "https://indico.global/event/16926/contributions/163220/"
-      },
-      {
        "id": "c188686",
        "t": "Spatial mode demultiplexing for astronomy beyond the diffraction limit",
-       "s": "17:30",
-       "e": "17:45",
+       "s": "17:15",
+       "e": "17:30",
        "sp": [
         {
          "n": "John Wallis",
@@ -12681,7 +12961,7 @@
      "grp": "ATMOP",
      "start": "16:30",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3200",
      "desc": "",
      "conv": [
       "Sarah Scholten"
@@ -12781,7 +13061,7 @@
      "grp": "PEG",
      "start": "16:30",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2140",
      "desc": "",
      "conv": [
       "Amy Geddes"
@@ -12867,7 +13147,7 @@
      "grp": "ANZCOP",
      "start": "16:30",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1070",
      "desc": "",
      "conv": [
       "Sergio Leon-Saval"
@@ -12939,7 +13219,7 @@
      "grp": "ANZCOP",
      "start": "16:30",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1170",
      "desc": "",
      "conv": [
       "Osama Terra"
@@ -13011,7 +13291,7 @@
      "grp": "ANZCOP",
      "start": "16:30",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2150",
      "desc": "",
      "conv": [
       "Quan Sheng"
@@ -13097,7 +13377,7 @@
      "grp": "COMMAD",
      "start": "16:30",
      "end": "18:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3110",
      "desc": "",
      "conv": [
       "Laura Herz"
@@ -13168,8 +13448,8 @@
      "cat": "special",
      "grp": "",
      "start": "16:30",
-     "end": "18:07",
-     "room": "Belinda Hutchinson Building",
+     "end": "18:00",
+     "room": "Room 1050",
      "desc": "",
      "conv": [
       "Howard Wiseman"
@@ -13241,7 +13521,7 @@
      "grp": "NUPP",
      "start": "16:30",
      "end": "18:15",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2080",
      "desc": "",
      "conv": [
       "Peter Skands"
@@ -13341,7 +13621,7 @@
      "grp": "TPG",
      "start": "16:30",
      "end": "18:15",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 3180",
      "desc": "",
      "conv": [
       "Jacinda Ginges"
@@ -13441,7 +13721,7 @@
      "grp": "",
      "start": "18:30",
      "end": "20:00",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010 and Room 1050 (overflow)",
      "desc": "This session will be open to all members of the public.",
      "conv": [],
      "url": "https://indico.global/event/16926/sessions/22956/",
@@ -13483,10 +13763,23 @@
      "grp": "",
      "start": "07:30",
      "end": "08:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2100",
      "desc": "",
      "conv": [],
      "url": "https://indico.global/event/16926/sessions/23060/",
+     "talks": []
+    },
+    {
+     "id": "s195673",
+     "title": "Australian Physics Teachers Day (specific registration required)",
+     "cat": "events",
+     "grp": "",
+     "start": "08:00",
+     "end": "17:00",
+     "room": "Belinda Hutchinson Building",
+     "desc": "See further details at this link: https://www.aip.org.au/congress/teachers-day\n\n8:00 am: Belinda Hutchinson 2100\nPhysics Teachers and PEG Breakfast\nNetwork via ask-me and tell-me over breakfast: Teachers, university educators, physicists\n\n9:00 am: Belinda Hutchinson 2100\nFocus Session Panel & Roundtable: Shaping the future of teaching and learning in Physics Dr Derek Muller (Veritasium), Dr Sam McKagan (American Physical Society), Dr Barbara McKinnon (ACARA, Vicphysics), and Prof David Blair (UWA, Einstein First), Chairs: Prof Manjula Sharma (USYD), A/Prof John Debs (ANU)\n\n10:30 am: Belinda Hutchinson 2100\tMorning Tea\n\n11:00 am: Belinda Hutchinson 2100\nPresentations:\nChris Bormann, Science Curriculum Advisor (DoE): A new problem-solving framework for HSC Physics A series of short talks by USYD Physics Students CrookEd Science with Sue Farroukh\n\n12:30 pm: Belinda Hutchinson 2100\nWorking lunch: Professor Elizabeth Angstmann (UNSW): Teaching tips for HSC Physics, open sharing\n\nMove to Sydney Nanoscience Hub\n\n1:45 pm: Sydney Nanoscience Hub\nWorkshop: Dr Daniel Schumayer (USYD), Hands-on activities, experiments and demonstrations for HSC physics\n\n2:15 pm: Sydney Nanoscience Hub\nWorkshop: Dr Thomas Dixon (UNSW) and Joe nardo, 3-D printing demonstration equipment for HSC Physics\n\n2:45pm - 3:15pm: Afternoon Tea\n\n3:15 pm: Sydney Nanoscience Hub\nResearch lab tours: Getting close to quantum computing, next generation solar panels, spectroscopy and more\n\n4:00 pm Sydney Nanoscience Hub\nClosing panel: Supporting physics in schools, university physics studies and bright careers for physics graduates\n\n5:00 pm\tDay concludes",
+     "conv": [],
+     "url": "https://indico.global/event/16926/sessions/25716/",
      "talks": []
     },
     {
@@ -13496,13 +13789,41 @@
      "grp": "Focus",
      "start": "09:00",
      "end": "10:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2080",
      "desc": "",
      "conv": [
       "Benjamin Lowe"
      ],
      "url": "https://indico.global/event/16926/sessions/24915/",
      "talks": [
+      {
+       "id": "c194710",
+       "t": "Excitonic order in quantum materials: real space fingerprints and platforms",
+       "s": "09:00",
+       "e": "09:18",
+       "sp": [
+        {
+         "n": "Iolanda Di Bernardo",
+         "a": "Universidad Autonoma de Madrid"
+        }
+       ],
+       "d": "The excitonic insulator (EI) — a macroscopically coherent, equilibrium condensate of spontaneously formed electron–hole pairs — has re-emerged as one of the most contested correlated ground states in condensed matter physics. Half a century after it was first proposed, unambiguous identification remains elusive, because its canonical hallmarks (interaction-induced gap opening, band reconstruction, and collective modes) can be equally well produced by competing order phenomena [1]. Resolving this debate requires a hierarchy of experimental evidence grounded in phase coherence, and scanning tunneling microscopy and spectroscopy (STM/STS) occupy a privileged place within it: they image the local, real-space structure of the order parameter, resolve in-gap excitations, and access magnetic-field and spatial dependence that momentum-averaged probes cannot - precisely the discriminators needed to separate a charge-neutral excitonic gap from lattice- or impurity-driven alternatives. I illustrate this with recent Fourier-transform STS on topological insulator monolayer 1T′-WTe2 [2] in which quasiparticle interference confirms the interacting nature of the neutral bandgap and its collapse under electrostatic gating, while nondispersive modulations of the local density of states imprinted on the topological edge mode reveal the charge density wave excitonic order parameter (q≈0.29 2π/a) expected in the weak-coupling, substrate-screened regime.\n\nReferences\n(1) \tQue, Y.; Rebanal, C.; Watson, L.; Fuhrer, M.; Papaj, M.; Weber, B., Di Bernardo, I. Excitonic Order in Quantum Materials : Fingerprints , Platforms and Opportunities. Nat Rev Phys (2026). https://doi.org/10.1038/s42254-026-00986-x\n(2) \tWatson, L.; Ripoll, J.; Tong, Z.; Kumar, A.; Que, Y.; Chan, Y.-H.; Lin, H.; Mukherjee, S.; Garnica, M.; Edmonds, M. T.; Papaj, M.; Vazquez de Parga, A. L.; Weber, B.; Di Bernardo, I.; Fuhrer, M. S. Observation of the Charge Density Wave Excitonic Order Parameter in Topological Insulator Monolayer WTe2. ACS Nano 2025, 19 (36), 32374.",
+       "u": "https://indico.global/event/16926/contributions/175750/"
+      },
+      {
+       "id": "c194711",
+       "t": "Realising a three-dimensional flat band in ultra-thin Mn₃Sn",
+       "s": "09:18",
+       "e": "09:36",
+       "sp": [
+        {
+         "n": "James Blyth",
+         "a": ""
+        }
+       ],
+       "d": "Kagome lattices intrinsically host flat bands, offering a platform for exploring strongly correlated and topological phases without the need for complex engineering techniques. Using angle-resolved photoelectron spectroscopy, scanning tunnelling microscopy and band structure calculations, we demonstrate a robust flat band with a bandwidth of 50 meV in ultrathin films of the kagome metal Mn₃Sn. Furthermore, we demonstrate chemical tuning of the flat band towards the Fermi level through manganese defect engineering. These findings establish ultrathin kagome metals as a promising platform for exploring correlated and topological quantum phenomena, with potential applications in spintronics, quantum computing and low-energy electronics.",
+       "u": "https://indico.global/event/16926/contributions/175751/"
+      },
       {
        "id": "c192992",
        "t": "Parity-dependent coupling of molecular spin chains to a superconductor",
@@ -13516,6 +13837,20 @@
        ],
        "d": "Designer molecular spin–superconductor systems provide a versatile platform for exploring topological quantum matter through the precise control of molecular magnetism. While molecular spin architectures are routinely synthesized on noble metal surfaces, their realization on a superconducting substrates has remained a major challenge. Here, we overcome this limitation by engineering proximity-induced superconductivity in crystalline Au(111) films grown on Ag/Nb(110) [1,2]. The resulting films exhibit bulk-like Au(111) structural and electronic properties together with proximity-induced superconductivity.\n\nUsing this platform, we synthesize molecular Haldane chains composed of antiferromagnetically coupled spin-1 triangulene units [3] and investigate their interaction with the superconducting condensate by scanning tunneling spectroscopy. A hallmark of these chains is the emergence of topologically protected spin-1/2 edge states, stabilized by the bulk Haldane gap and coupled through the finite chain length. We find that this coupling is governed by chain parity: odd-length chains host Yu–Shiba–Rusinov bound states within the superconducting gap, whereas even-length chains exhibit spin excitations outside the gap, reflecting net S=1 and S=0 ground states, respectively. A minimal two-site model attributes this alternation to the sign and magnitude of the inter-edge exchange interaction, consistent with the observed extra-gap spin excitations. Beyond the edge states, collective S=1 many-body excitations are observed at energies protected by the Haldane gap and remain effectively decoupled from superconductivity[4].\n\nThese results establish molecular Haldane chains as a platform for coupling topologically fractionalized spins to superconductivity, opening new opportunities for engineered topological quantum states.\n\nReferences\n[1] Schneider, L. et al. Nature 621, 60–65 (2023).\n[2] Tomanic, T. et al. Phys. Rev. B 94, 220503 (2016).\n[3] Mishra, S. et al. Nature 598, 287–292 (2021).\n[4] Vaxevani, K. et al. Nature 658, 617–622 (2026).",
        "u": "https://indico.global/event/16926/contributions/174914/"
+      },
+      {
+       "id": "c194712",
+       "t": "Magnetism in Low-Dimensional Metal-Organic Architectures",
+       "s": "09:54",
+       "e": "10:12",
+       "sp": [
+        {
+         "n": "Federico Frezza",
+         "a": ""
+        }
+       ],
+       "d": "Molecular spin systems with S = 1/2 ground states are prime candidates for spin qubits and versatile building blocks for engineering magnetic exchange coupling in surface-supported architectures, from isolated, coupled spin pairs to extended two-dimensional (2D) correlated lattices. This requires strategies that preserve the spin of individual units upon deposition, control the exchange pathways that couple them, and permit detailed characterization.\n\nWe first address this at the single-molecule and dimer level, using S = 1/2 Cu(II)- and VO(IV)-based metalloporphyrins on metallic substrates as a model spin-qubit platform. Coupling two spin centers within a porphyrin dimer allows chemical tuning of their exchange interaction and implementation of two-qubit logic gates, but device implementation requires studying these systems directly on surfaces. Combining STM, XPS and XAS/XMCD with theoretical calculations, we determine the magnetic exchange coupling J between the Cu(II) centers of Cu–Cu meso-linked porphyrin dimers on the surface, which sets the qubit-qubit interaction strength. Thermal on-surface cyclodehydrogenation planarizes the link between the macrocycles, reinforcing the exchange pathway and tuning J in situ. On-surface chemistry thus provides a direct handle on qubit-qubit coupling.\n\nExtending this to a network of S = 1/2 units, we then present the on-surface synthesis of atomically precise, large-scale 2D metal-organic frameworks (MOFs) built from stable radical organic ligands carrying the spin on their backbone. Self-assembly of a supramolecular organic framework on Au(111), followed by metalation with single metal atoms upon annealing, yields a high-quality 2D MOF with strong π–d exchange coupling between radical ligands and metal centers. STM, STS and ncAFM, supported by multireference calculations, reveal competing antiferromagnetic and ferromagnetic couplings beyond the traditional superexchange picture.\n\nThese results show how on-surface synthesis can tune magnetic exchange coupling in metal-organic architectures across length scales, from single spin qubits and coupled pairs to strongly correlated 2D quantum magnets.",
+       "u": "https://indico.global/event/16926/contributions/175897/"
       },
       {
        "id": "c191548",
@@ -13540,7 +13875,7 @@
      "grp": "Focus",
      "start": "09:00",
      "end": "10:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2100",
      "desc": "",
      "conv": [
       "John Debs",
@@ -13600,7 +13935,7 @@
      "grp": "NUPP",
      "start": "09:00",
      "end": "10:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1070",
      "desc": "",
      "conv": [
       "Michael Schmidt"
@@ -13686,9 +14021,11 @@
      "grp": "QST",
      "start": "09:00",
      "end": "10:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1060",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Hakop Pashayan"
+     ],
      "url": "https://indico.global/event/16926/sessions/24843/",
      "talks": [
       {
@@ -13770,7 +14107,7 @@
      "grp": "QST",
      "start": "09:00",
      "end": "10:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1170",
      "desc": "",
      "conv": [
       "Julio Magdalena de la Fuente"
@@ -13928,7 +14265,7 @@
      "grp": "ANZCOP",
      "start": "09:00",
      "end": "10:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010",
      "desc": "",
      "conv": [
       "Ben Russell"
@@ -14014,7 +14351,7 @@
      "grp": "ANZCOP",
      "start": "09:00",
      "end": "10:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 2090",
      "desc": "",
      "conv": [
       "Nima Nader"
@@ -14072,7 +14409,7 @@
      "grp": "ANZCOP",
      "start": "09:00",
      "end": "10:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room 1050",
      "desc": "",
      "conv": [
       "Joel Corney"
@@ -14157,7 +14494,7 @@
      "grp": "",
      "start": "11:00",
      "end": "12:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "Room B2010 and Room 1050 (overflow)",
      "desc": "",
      "conv": [
       "Prof. Nicole Bell"
@@ -14200,22 +14537,35 @@
      "cat": "plenary",
      "grp": "",
      "start": "12:30",
-     "end": "13:00",
-     "room": "Belinda Hutchinson Building",
+     "end": "12:45",
+     "room": "Room B2010 and Room 1050 (overflow)",
      "desc": "",
      "conv": [],
      "url": "https://indico.global/event/16926/sessions/25132/",
      "talks": []
     },
     {
+     "id": "b194736",
+     "title": "Lunch break",
+     "cat": "social",
+     "grp": "",
+     "start": "12:45",
+     "end": "13:45",
+     "room": "Belinda Hutchinson Building",
+     "desc": "",
+     "conv": [],
+     "url": "https://indico.global",
+     "talks": []
+    },
+    {
      "id": "s165603",
-     "title": "Career Fair; Teachers Day",
+     "title": "Australian Physics Career Fair (all welcome)",
      "cat": "events",
      "grp": "",
      "start": "13:00",
      "end": "17:30",
      "room": "",
-     "desc": "",
+     "desc": "For more detail follow the links:\n\nAustralian Physics Career fair:\n\n-------------------------------------------------------------\n\nAustralian Physics Career fair:\n\nThe Australian Physics Career Fair is designed to connect undergraduate, honours, master's, and PhD physics students, graduates, and early-career physicists with employers, industry leaders, and organisations. The event showcases how physics skills can lead to diverse and rewarding career opportunities.\n\nThe Career Fair will provide an opportunity for students to explore career pathways, meet potential employers and gain practical advice on leveraging their physics skills in the workforce. The program will also include professional development opportunities, including sessions focused on preparing for a wide variety of careers.\n\n1:00pm\nRegistrations open\n\n1:15pm - 1:45pm (B2010)\nOfficial Welcome\nSession Chair: Prof Susan Coppersmith (Incoming AIP President) Opening Keynote: Dr Cathy Foley AO PSM, Australia’s ninth Chief Scientist Featured Addresses: Milena Arsenijevic, PsiQuantum & Prof Peter Turner, Sydney Quantum Academy\n\n1:45pm - 2:30pm (B2010)\nPanel: Your Physics Skills in a New Industry Panelists: Dr Siobhan Tobin (ANSTO), Dr Lucinda Lilley (Optus), Dr Michael Bremner (PsiQuantum), and Matt Dodds (2025 Prime Minister's Prize for Science Teaching in Secondary Schools)\n\n2:45pm - 3:25 pm (B2010)\nThe Art of Communicating Physics - Dr Lachlan Rogers",
      "conv": [],
      "url": "https://indico.global/event/16926/sessions/23106/",
      "talks": [],
@@ -14230,6 +14580,19 @@
        "u": "https://www.aip.org.au/congress/career-fair"
       }
      ]
+    },
+    {
+     "id": "b194737",
+     "title": "Afternoon Tea",
+     "cat": "social",
+     "grp": "",
+     "start": "14:45",
+     "end": "15:30",
+     "room": "Belinda Hutchinson Building",
+     "desc": "",
+     "conv": [],
+     "url": "https://indico.global",
+     "talks": []
     }
    ]
   }
