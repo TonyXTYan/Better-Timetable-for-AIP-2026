@@ -717,10 +717,14 @@ header.hero{container:hero / inline-size}
    transition runs. */
 /* The slide/fade runs on the page's root snapshot (viewport-sized), never on a named
    #main, which on a long program would be a page-tall snapshot. */
-/* (the toolbar drops its backdrop blur meanwhile: its group has an opaque background of
-   the same colour, and a live blur over the moving page would be redone every frame) */
+/* (the toolbar drops its backdrop blur meanwhile, a live blur over the moving page being
+   redone every frame, and its face is opaque instead: the bar's tint over the page's colour,
+   in both of its pictures, the old one taken with it. Its group has no background of its
+   own: Safari (WebKit 26) draws a group's or a pair's background over the live new picture
+   in it, so the bar showed as a flat band for the whole of a Morph day switch, folded or
+   not, as did the header; Fade, with no pictures, never did.) */
 html[data-view-tx]:not([data-view-tx="dlg"]):not([data-view-tx="disp"]):not([data-view-tx="bdfull"]):not([data-view-tx="bdfade"]) .sticky-wrap{view-transition-name:toolbar}
-html[data-view-tx]:not([data-view-tx="dlg"]):not([data-view-tx="disp"]):not([data-view-tx="bdfull"]):not([data-view-tx="bdfade"]) .sticky-wrap::before{backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-view-tx]:not([data-view-tx="dlg"]):not([data-view-tx="disp"]):not([data-view-tx="bdfull"]):not([data-view-tx="bdfade"]) .sticky-wrap::before{backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(var(--sticky-bg),var(--sticky-bg)),var(--bg)}
 html[data-view-tx]:not([data-view-tx="dlg"]):not([data-view-tx="disp"]):not([data-view-tx="bdfull"]):not([data-view-tx="bdfade"]) header.hero{view-transition-name:hero}
 /* (between the old picture going and the new one coming, the page shows through them to
    what lies under the transition: the page's own background in a page of its own, but in
@@ -728,8 +732,15 @@ html[data-view-tx]:not([data-view-tx="dlg"]):not([data-view-tx="disp"]):not([dat
    in the gap between the header and the toolbar and over the view. The transition keeps
    the page's background under it.) */
 ::view-transition{pointer-events:none;background:var(--bg)}
-::view-transition-old(root),::view-transition-new(root),::view-transition-group(toolbar),::view-transition-new(toolbar),::view-transition-group(hero),::view-transition-new(hero){animation:none}
-::view-transition-old(toolbar),::view-transition-old(hero){display:none}
+::view-transition-old(root),::view-transition-new(root),::view-transition-group(toolbar),::view-transition-old(toolbar),::view-transition-new(toolbar),::view-transition-group(hero),::view-transition-old(hero),::view-transition-new(hero){animation:none}
+/* (the toolbar's and the header's old pictures stay, still, under their new ones: both are
+   opaque, so where the new one is drawn (Chromium) it covers the old exactly and nothing
+   changes; where it is not (Safari: the new picture of a named element in this page left
+   undrawn, the old one drawn), the bar as it was at the press shows until the transition
+   ends, never an empty band. Each pair is clipped to its new box, so an old picture taller
+   than its new one does not show below it; a bar changing height with the view (tbShift,
+   data-view-tx-tb) instead has its old picture cut at the face's edge as it moves.) */
+html:not([data-view-tx-tb])::view-transition-image-pair(toolbar),::view-transition-image-pair(hero){overflow:clip}
 /* (the root's own group never moves, and has no animation: a running one, even one that
    changes nothing, would draw every frame on the main thread. How long a transition lasts
    is set by the root's fades or the items' own moves; a morph alone ('mx') holds for the
@@ -737,7 +748,7 @@ html[data-view-tx]:not([data-view-tx="dlg"]):not([data-view-tx="disp"]):not([dat
 ::view-transition-group(root){animation:none}
 html[data-view-tx="mx"]::view-transition-new(root){animation:var(--dur-l) linear both mx-floor}
 @keyframes mx-floor{to{opacity:.999}}
-::view-transition-group(toolbar){z-index:5;background:linear-gradient(var(--sticky-bg),var(--sticky-bg)),var(--bg)}
+::view-transition-group(toolbar){z-index:5}
 /* Shared-element morphs (mxBegin): each item moves and resizes from its old box to its
    new one; its old and new looks cross-fade at their own size, pinned to the top left
    and clipped to the moving box, so text never stretches. Sticky heads and label
@@ -1051,11 +1062,10 @@ html.scroll-lock-gutter{scrollbar-gutter:stable}
 .sticky-wrap.tb-anim .controls{position:static}
 /* A change of view's (tbShift): the bar's face is a layer under its parts (its own background
    off), scaled from the old height to the new one, with the line riding its edge; nothing
-   clips the bar meanwhile. Under a view transition the bar's picture brings that face, and
-   the group's own (the bar's whole box) is off. */
+   clips the bar meanwhile. Under a view transition the bar's picture brings that face (the
+   group has none of its own), and its old picture is cut at the face's edge (tbShiftStart). */
 .sticky-wrap.tb-anim.tb-shift{overflow:visible;background:none}
 .sticky-wrap.tb-shift::before{content:"";position:absolute;left:0;right:0;top:0;bottom:auto;z-index:-1;height:var(--tb-hold);-webkit-backdrop-filter:none;backdrop-filter:none;transform:scaleY(var(--tb-face));transform-origin:0 0;background:linear-gradient(var(--sticky-bg),var(--sticky-bg)),var(--bg);pointer-events:none}
-html[data-view-tx-tb]::view-transition-group(toolbar){background:none}
 .sticky-wrap.tb-compact .toolbar{display:flex;align-items:center;gap:8px;padding-top:6px;padding-bottom:6px}
 .sticky-wrap.tb-compact .toolbar>.schedule-nav,.sticky-wrap.tb-compact .result-row,.sticky-wrap.tb-compact .grpill,
 .sticky-wrap.tb-compact .searchbox,.sticky-wrap.tb-compact .filter-menu,.sticky-wrap.tb-compact #parentOption{display:none!important}
@@ -3755,7 +3765,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 /* The swarm is the only owner of this temporary, geometry-neutral highlight. */
 ::highlight(swarm-untyped){color:transparent;text-decoration-color:transparent;text-shadow:none}
 </style>
-<meta name="aip-program-build" content="5c30f9858bfa8a54">
+<meta name="aip-program-build" content="09ba4276d5aca7ef">
 <style>
   .program-load{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-plate);background:var(--card);color:var(--ink-2)}
   .program-load p{margin:0}
@@ -3764,7 +3774,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
   @keyframes program-spin{to{transform:rotate(1turn)}}
 </style>
 <script defer src="program-assets/data-ef9a117af1b2091f.js"></script>
-<script defer src="program-assets/app-4250e00981675414.js"></script>
+<script defer src="program-assets/app-a9b0597322788327.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" id="skipLink">Skip to program</a>

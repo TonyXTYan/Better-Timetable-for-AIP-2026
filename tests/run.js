@@ -72,6 +72,7 @@ const TESTS = [
   { name: 'swarm', run: [[T('swarm.js'), REPO]], judge: fails },
   { name: 'swarm-typing', run: [[T('swarm-typing.js'), REPO]], judge: (o, _, codes) => ({ ok: codes[0] === 0 && /^ALL PASS$/m.test(o), info: last(o) }) },
   { name: 'tb-safari', run: [[T('tb-safari.js'), REPO]], judge: (o, _, codes) => ({ ok: codes[0] === 0 && /^ALL PASS$/m.test(o), info: last(o) }) },
+  { name: 'tb-vt', run: [[T('tb-vt.js'), REPO]], judge: (o, _, codes) => ({ ok: codes[0] === 0 && /^ALL PASS$/m.test(o), info: last(o) }) },
   { name: 'dlg-scroll-lock', run: [[T('dlg-scroll-lock.js'), REPO]], judge: (o, _, codes) => ({ ok: codes[0] === 0 && /^ALL PASS$/m.test(o), info: last(o) }) },
   { name: 'star-chip', run: [[T('star-chip.js'), REPO]], judge: (o, _, codes) => ({ ok: codes[0] === 0 && /^ALL PASS$/m.test(o), info: last(o) }) },
   { name: 'errors', run: [[T('errors.js'), REPO]], judge: o => {
