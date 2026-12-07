@@ -719,7 +719,8 @@ header.hero{container:hero / inline-size}
    #main, which on a long program would be a page-tall snapshot. */
 /* (the toolbar drops its backdrop blur meanwhile: its group has an opaque background of
    the same colour, and a live blur over the moving page would be redone every frame) */
-html[data-view-tx]:not([data-view-tx="dlg"]):not([data-view-tx="disp"]):not([data-view-tx="bdfull"]):not([data-view-tx="bdfade"]) .sticky-wrap{view-transition-name:toolbar;backdrop-filter:none;-webkit-backdrop-filter:none}
+html[data-view-tx]:not([data-view-tx="dlg"]):not([data-view-tx="disp"]):not([data-view-tx="bdfull"]):not([data-view-tx="bdfade"]) .sticky-wrap{view-transition-name:toolbar}
+html[data-view-tx]:not([data-view-tx="dlg"]):not([data-view-tx="disp"]):not([data-view-tx="bdfull"]):not([data-view-tx="bdfade"]) .sticky-wrap::before{backdrop-filter:none;-webkit-backdrop-filter:none}
 html[data-view-tx]:not([data-view-tx="dlg"]):not([data-view-tx="disp"]):not([data-view-tx="bdfull"]):not([data-view-tx="bdfade"]) header.hero{view-transition-name:hero}
 /* (between the old picture going and the new one coming, the page shows through them to
    what lies under the transition: the page's own background in a page of its own, but in
@@ -1002,15 +1003,23 @@ html[data-view-tx="bdfade"]::view-transition-new(root){animation:var(--dur-s) va
 .detail-text p:last-child,.abstract p:last-child,.card .desc p:last-child{margin-bottom:0}
 .detail-save.on{color:var(--starOn-ink);background:var(--starOn-bg)}
 /* ---------- toolbar ---------- */
-.sticky-wrap{position:sticky;top:0;z-index:50;background:var(--sticky-bg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);margin-top:16px}
+/* The bar's frosted face is a layer of its own under its parts (::before), not the bar: Safari
+   dropped what it had painted of the parts of an element with a backdrop-filter (the day
+   tabs, the result line, the controls left blank, yet taking clicks) once the bar unfolded
+   at the top of the page in one frame (tbCompact without motion), and brought them back
+   the moment the bar's own backdrop-filter went. Here nothing in the bar is inside one. */
+.sticky-wrap{position:sticky;top:0;z-index:50;border-bottom:1px solid var(--line);margin-top:16px}
+.sticky-wrap::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--sticky-bg);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);pointer-events:none}
 .toolbar{margin:0 auto;padding:12px 20px 0}
 /* Scrolled down past the toolbar, it folds to one slim row: day tabs (or the scope switch
    in a view without them), a search button and Now (tbCompact). */
 .controls .tb-mini{display:none}
 /* (while it folds, no blur behind it, which would be redrawn each frame: the bar's own
    tint over the page's colour stands in, so what is under it does not show through
-   sharp for the moment) */
-.sticky-wrap.tb-anim{overflow:clip;backdrop-filter:none;-webkit-backdrop-filter:none;background:linear-gradient(var(--sticky-bg),var(--sticky-bg)),var(--bg);border-bottom-color:transparent}
+   sharp for the moment. The face is hidden, by opacity: the blur itself is never taken off
+   or put back, on the bar or the face, see above.) */
+.sticky-wrap.tb-anim{overflow:clip;background:linear-gradient(var(--sticky-bg),var(--sticky-bg)),var(--bg);border-bottom-color:transparent}
+.sticky-wrap.tb-anim:not(.tb-shift)::before{opacity:0}
 /* the clip would hide the bar's own bottom edge: a line that rides the clip's edge stands in (tbCompact) */
 /* (the bar's own value, not passed down to what is in it: only the line asks for it, so
    setting it as a fold starts and clearing it as it ends restyles the bar and the line,
@@ -1034,7 +1043,7 @@ html[data-view-tx="bdfade"]::view-transition-new(root){animation:var(--dur-s) va
    clips the bar meanwhile. Under a view transition the bar's picture brings that face, and
    the group's own (the bar's whole box) is off. */
 .sticky-wrap.tb-anim.tb-shift{overflow:visible;background:none}
-.sticky-wrap.tb-shift::before{content:"";position:absolute;left:0;right:0;top:0;z-index:-1;height:var(--tb-hold);transform:scaleY(var(--tb-face));transform-origin:0 0;background:linear-gradient(var(--sticky-bg),var(--sticky-bg)),var(--bg);pointer-events:none}
+.sticky-wrap.tb-shift::before{content:"";position:absolute;left:0;right:0;top:0;bottom:auto;z-index:-1;height:var(--tb-hold);-webkit-backdrop-filter:none;backdrop-filter:none;transform:scaleY(var(--tb-face));transform-origin:0 0;background:linear-gradient(var(--sticky-bg),var(--sticky-bg)),var(--bg);pointer-events:none}
 html[data-view-tx-tb]::view-transition-group(toolbar){background:none}
 .sticky-wrap.tb-compact .toolbar{display:flex;align-items:center;gap:8px;padding-top:6px;padding-bottom:6px}
 .sticky-wrap.tb-compact .toolbar>.schedule-nav,.sticky-wrap.tb-compact .result-row,.sticky-wrap.tb-compact .grpill,
@@ -3731,7 +3740,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 /* The swarm is the only owner of this temporary, geometry-neutral highlight. */
 ::highlight(swarm-untyped){color:transparent;text-decoration-color:transparent;text-shadow:none}
 </style>
-<meta name="aip-program-build" content="c8a4ef6964638b9a">
+<meta name="aip-program-build" content="6695f3335ce1d456">
 <style>
   .program-load{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-plate);background:var(--card);color:var(--ink-2)}
   .program-load p{margin:0}
@@ -3740,7 +3749,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
   @keyframes program-spin{to{transform:rotate(1turn)}}
 </style>
 <script defer src="program-assets/data-ef9a117af1b2091f.js"></script>
-<script defer src="program-assets/app-3ca6987c8efa68d7.js"></script>
+<script defer src="program-assets/app-dc406d93bf8c3829.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" id="skipLink">Skip to program</a>

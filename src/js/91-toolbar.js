@@ -148,6 +148,27 @@ function tbAnimEnd(run){
   tbOutEnd();
   if (TB.anim === run) TB.anim = null;
 }
+// A change at once (tbCompact without motion: at the top of the page, which a slow scroll
+// up reaches still folded, so now most unfolds) runs no animation of its own over the parts
+// coming back, which an animated unfold's would have replaced. So each part, and what in it
+// a fold moves (Display's word, the late day tabs), is first put at rest: the fold's own
+// animations on it cancelled (WAAPI's of opacity and translate only: not the day tabs' CSS
+// fades, nor their slide), its inline opacity, translate, z-index and clip-path taken off,
+// tb-out gone. (Not what left the parts blank in Safari: that was the bar's backdrop-filter,
+// see styles.css. A guarantee all the same, and cheap: one pass, at most a few writes.)
+function tbPartsRest(){
+  const ours = a => !(window.CSSAnimation && a instanceof CSSAnimation) && !(window.CSSTransition && a instanceof CSSTransition)
+    && a.effect?.getKeyframes?.().every(k => Object.keys(k).every(p => ['opacity', 'translate', 'offset', 'easing', 'composite', 'computedOffset'].includes(p)));
+  const els = [...TB_PARTS, displayBtn.querySelector('.db-l'), ...document.querySelectorAll('#daytabs > .daytab')].filter(Boolean);
+  for (const el of els){
+    for (const a of el.getAnimations()) if (ours(a)) a.cancel();
+    if (el.style.opacity || el.style.translate || el.style.zIndex || el.style.clipPath){
+      el.style.opacity = el.style.translate = el.style.zIndex = el.style.clipPath = '';
+      if (!el.style.length) el.removeAttribute('style');
+    }
+  }
+  tbOutEnd();
+}
 // The bar's own parts, which move from where they showed to where they come to rest as
 // it folds and unfolds (tbCompact): the day tabs, the view switches, the search box or
 // its button, Streams, Now, Display, the group pill and the result line. (The search box
@@ -309,6 +330,8 @@ function tbCompact(on, animate = true){
         if (r.width && r.left + r.width / 2 - t1.left > t0.r.width) late.push(t);
       }
   } else {
+    // (at once, as at the top of the page: every part at rest first, tbPartsRest)
+    tbPartsRest();
     stickyWrap.classList.remove('tb-anim');
     stickyWrap.style.height = '';
     if (run) stickyWrap.style.marginBottom = '';

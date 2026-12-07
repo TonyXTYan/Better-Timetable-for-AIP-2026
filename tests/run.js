@@ -70,6 +70,7 @@ const TESTS = [
   { name: 'a2hs', run: [[T('a2hs.js'), REPO]], judge: (o, _, codes) => ({ ok: codes[0] === 0 && /^ALL PASS$/m.test(o), info: last(o) }) },
   { name: 'swarm', run: [[T('swarm.js'), REPO]], judge: fails },
   { name: 'swarm-typing', run: [[T('swarm-typing.js'), REPO]], judge: (o, _, codes) => ({ ok: codes[0] === 0 && /^ALL PASS$/m.test(o), info: last(o) }) },
+  { name: 'tb-safari', run: [[T('tb-safari.js'), REPO]], judge: (o, _, codes) => ({ ok: codes[0] === 0 && /^ALL PASS$/m.test(o), info: last(o) }) },
   { name: 'errors', run: [[T('errors.js'), REPO]], judge: o => {
     const e = count(o, /^(ERR|CONSOLE) /gm), cls = /^class (.*)$/m.exec(o);
     return { ok: !e && !!cls, info: `${e} errors, body class "${cls ? cls[1] : '?'}"` };
