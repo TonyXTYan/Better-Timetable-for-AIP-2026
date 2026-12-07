@@ -5,8 +5,12 @@
 //  2. With side insets (set on the root as the safe-area variables, as WebKit would
 //     report them), the details (each pop-up width), Display options, Move and Build stay
 //     inside the usable width.
-// usage: node tests/resize.js [repoDir]
-const { chromium } = require('./lib/pw');
+//  3. The reader's place: what was at the top of what you read (a card, a calendar's bar,
+//     a person) is there again after the width changes, there and back, folded or not, in
+//     the list, both day calendars, My agenda and Participants. Chromium's own scroll
+//     anchoring is turned off (overflow-anchor:none), as Safari has none.
+// usage: node tests/resize.js [repoDir]   (AIP_PHONE_WEBKIT=1: in WebKit)
+const { chromium, webkit } = require('./lib/pw');
 const { pageUrl, repo } = require('./lib/paths');
 const REPO = repo(process.argv[2]);
 const BASE = pageUrl(REPO) + '?now=2026-12-08T11:40';
@@ -17,9 +21,10 @@ const INSET_VARS = ['--app-safe-t', '--app-safe-r', '--app-safe-b', '--app-safe-
 const ready = async p => { await p.waitForFunction(() => document.body.classList.contains('ready')); await p.waitForTimeout(200); };
 
 (async () => {
-  const b = await chromium.launch();
-  const open = async (w, h, hash = '', o = {}) => {
+  const b = await (process.env.AIP_PHONE_WEBKIT === '1' ? webkit : chromium).launch();
+  const open = async (w, h, hash = '', o = {}, stars = null) => {
     const c = await b.newContext({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true, ...o });
+    if (stars) await c.addInitScript(s => localStorage.setItem('aip2026-stars', s), stars);
     const p = await c.newPage(), errs = [];
     p.on('pageerror', e => errs.push(e.message));
     p.errs = errs;
@@ -105,6 +110,56 @@ const ready = async p => { await p.waitForFunction(() => document.body.classList
           await p.evaluate(close); await p.waitForTimeout(250);
         }
         ok(!p.errs.length, `2. ${w}x${h}: no page errors ${p.errs}`);
+      } finally { await c.close(); }
+    }
+    // 3. The reader's place across resizes
+    // what is at the reading line (24px under the bar, mid-screen): a selector for it
+    const atLine = p => p.evaluate(() => {
+      const line = stickyWrap.getBoundingClientRect().bottom + 24;
+      const all = document.elementsFromPoint(innerWidth / 2, line);
+      for (const e of all){
+        if (e.matches('#agenda :is(.card, .hz-bar, .vt-card)[data-sid], #agenda :is(.hz-bar, .vt-card)[data-tid], #builderList .ag-row, #peopleList .pp-person[id]'))
+          return e.id ? '#' + e.id : `#${e.closest('[id]').id} .${e.classList[0]}[data-${e.dataset.sid ? 'sid' : 'tid'}="${e.dataset.sid || e.dataset.tid}"]`;
+      }
+      // (a horizontal day's ruler, stuck under the bar, over a gap between bars: the day)
+      const day = all.find(e => e.matches('#agenda .hz-day[data-date]'));
+      return day ? `#agenda .hz-day[data-date="${day.dataset.date}"]` : null;
+    });
+    // where that is now: does it still cover the reading line, and how far off it is
+    const where = (p, sel) => p.evaluate(sel => {
+      const e = document.querySelector(sel);
+      if (!e) return { found: false };
+      const line = (TB.anim ? stickyWrap.getBoundingClientRect().top + TB.anim.px : stickyWrap.getBoundingClientRect().bottom) + 24, q = e.getBoundingClientRect();
+      return { found: true, covers: q.top <= line + 2 && q.bottom >= line - 2, top: Math.round(q.top - line), h: Math.round(q.height), y: Math.round(scrollY), on: TB.on };
+    }, sel);
+    const STARS = '["s187737","c187740","s187586","s187496","s187536"]';
+    for (const [what, hash, y, foldIt, steps] of [
+      ['List', '#day=2026-12-08', 2400, false, [[690, 840], [840, 690], [1024, 1366], [320, 1024], [390, 844]]],
+      ['List, folded bar', '#day=2026-12-08', 3200, true, [[690, 840], [390, 844], [760, 800], [390, 844]]],
+      ['Horizontal day', '#day=2026-12-08&layout=calendar&orient=h', 500, false, [[690, 840], [840, 690], [390, 844]]],
+      ['Vertical day', '#day=2026-12-08&layout=calendar&orient=v', 1400, false, [[690, 840], [840, 690], [390, 844]]],
+      ['My agenda', '#view=agenda', 300, false, [[690, 840], [1024, 768], [390, 844]]],
+      ['Participants', '#view=participants', 2500, false, [[690, 840], [840, 690], [390, 844]]],
+    ]){
+      const [c, p] = await open(390, 844, hash, { reducedMotion: 'reduce' }, STARS);
+      try {
+        await p.addStyleTag({ content: '*{overflow-anchor:none!important}' });
+        if (foldIt) await fold(p);
+        await p.evaluate(y => scrollTo({ top: programTop() + y, behavior: 'instant' }), y);
+        await p.waitForTimeout(600);
+        const sel = await atLine(p);
+        if (!sel){ ok(false, `3. ${what}: nothing at the reading line to keep`); continue; }
+        const w0 = await where(p, sel), out = [];
+        let good = true;
+        for (const [w, h] of steps){
+          await p.setViewportSize({ width: w, height: h });
+          await p.waitForTimeout(700);
+          const r = await where(p, sel);
+          out.push(`${w}x${h} ${r.found ? (r.covers ? 'ok' : 'off') + ' ' + r.top + '/' + r.h + (r.on ? ' folded' : '') : 'gone'}`);
+          if (!r.found || !r.covers) good = false;
+        }
+        const back = await where(p, sel);
+        ok(good && Math.abs(back.top - w0.top) <= 12 && !p.errs.length, `3. ${what}: ${sel} (at ${w0.top}/${w0.h}) kept at the top through ${out.join(', ')}; back at 390 ${back.top}px from the line${p.errs.length ? ' errors ' + p.errs : ''}`);
       } finally { await c.close(); }
     }
   } finally { await b.close(); }
