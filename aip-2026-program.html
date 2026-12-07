@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Keep the OS-managed viewport in Safari and in installed Home Screen mode. -->
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=auto">
+<!-- Full bleed (cover) in Safari and in the Home Screen app: the page's backgrounds run to the screen's edges and its content keeps off the notch and the home indicator by the safe-area insets (styles.css, --sa-*). -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>AIP 2026 Schedule — Congress Timetable &amp; Program (unofficial)</title>
 <meta name="description" content="Unofficial schedule and timetable for the AIP Congress 2026 (with ANZCOP and COMMAD), University of Sydney, 7–11 December 2026. Search the program, plan your own agenda, export it to your calendar and see what is on now.">
@@ -322,8 +322,8 @@ button{font:inherit;cursor:pointer}
    page is, and how fresh its program data is) on the left; Now and next on the right. The
    congress's dates, venue and clock are in the footer's About. (The colour key, the spectral
    rule, lives in Display options beside the Colour setting.) */
-header.hero{background:var(--bg);color:var(--ink);padding:24px 0 0}
-.hero-inner{margin:0 auto;padding:0 20px;display:grid;grid-template-columns:minmax(min(23.5rem,100% - 17rem - 32px),1fr) minmax(0,auto);column-gap:32px;align-items:start}
+header.hero{background:var(--bg);color:var(--ink);padding:max(24px,var(--sa-t)) 0 0}
+.hero-inner{margin:0 auto;padding:0 max(20px,var(--sa-r)) 0 max(20px,var(--sa-l));display:grid;grid-template-columns:minmax(min(23.5rem,100% - 17rem - 32px),1fr) minmax(0,auto);column-gap:32px;align-items:start}
 .hero-main{min-width:0}
 .hero h1{margin:0;font-size:2.5rem;line-height:1;font-weight:800;font-stretch:var(--stretch-wide);letter-spacing:-.01em;color:var(--ink)}
 /* the sentence in two or three balanced lines; under it, quieter, the date of its data (the
@@ -547,7 +547,7 @@ header.hero{container:hero / inline-size}
 /* The whole week as a spectrogram: each session a solid line segment in its stream's
    colour, on day columns of the palest grey; now is the sodium doublet. A plate, set
    condensed and tabular. */
-.week-ov{--wh:clamp(30rem, calc(100vh - var(--toolbar-full,150px) - 10rem), 52rem);--wgap:6px;border:1px solid var(--line);border-radius:var(--r-plate);background:var(--card);padding:14px 16px 16px;font-stretch:var(--stretch-cond);font-variant-numeric:tabular-nums}
+.week-ov{--wh:clamp(30rem, calc(var(--app-vh) - var(--toolbar-full,150px) - 10rem), 52rem);--wgap:6px;border:1px solid var(--line);border-radius:var(--r-plate);background:var(--card);padding:14px 16px 16px;font-stretch:var(--stretch-cond);font-variant-numeric:tabular-nums}
 .week-hint{margin:0 0 12px;font-size:.8125rem;font-stretch:100%;color:var(--muted);max-width:72ch}
 .week-rul{position:sticky;top:var(--toolbar-h,150px);z-index:7;overflow:hidden;overflow:clip visible;background:var(--card);padding-bottom:6px}
 .week-sc{overflow:auto hidden;overscroll-behavior-x:contain}
@@ -683,7 +683,7 @@ header.hero{container:hero / inline-size}
   .week-v.week-mine{--vbw:1.6rem}
 }
 @media (max-width:720px){
-  .week-ov{--wh:clamp(26rem, calc(100vh - var(--toolbar-full,150px) - 9rem), 40rem);--wgap:3px;padding:8px 6px 10px}
+  .week-ov{--wh:clamp(26rem, calc(var(--app-vh) - var(--toolbar-full,150px) - 9rem), 40rem);--wgap:3px;padding:8px 6px 10px}
   .week-head,.week-v .week-body{grid-template-columns:2.1rem var(--week-cols-sm)}
   .week-v .week-axis span{font-size:.6875rem}
   .week-dayh{flex-direction:column;align-items:center;gap:0;padding:4px 1px;font-size:.75rem;line-height:1.2;text-align:center}
@@ -931,10 +931,14 @@ html.scroll-lock-gutter{scrollbar-gutter:stable}
    what the page paints with, so nothing waits for the script to set it. The reading stays a
    comfortable measure: the abstracts keep their 72ch, and the title, the speakers and a
    talk's line in a session's list stop at a length of their own. Not on phones, where the
-   details are a sheet across the screen, nor in print. */
-@media screen and (min-width:721px){
-  html:not([data-popw="narrow"]) #eventDialog{width:min(960px,calc(100% - 40px));max-width:none}
-  html[data-popw="full"] #eventDialog{width:calc(100% - 40px);max-width:none}
+   details are a sheet across the screen, nor in print. (Nor a phone on its side, a sheet
+   too: wider than 720px but under 500px tall, where this rule outweighed the sheet's and
+   left it 40px short, at the left.) */
+@media screen and (min-width:721px) and (min-height:501px), screen and (min-width:721px) and (orientation:portrait){
+  /* (out of the usable width, not the screen's: with side insets, 100% less 40px ran the
+     wide details under the right one; max-width:none here overrides the inset-aware cap) */
+  html:not([data-popw="narrow"]) #eventDialog{width:min(960px,calc(var(--app-usable-w) - 40px));max-width:none}
+  html[data-popw="full"] #eventDialog{width:calc(var(--app-usable-w) - 40px);max-width:none}
   html:not([data-popw="narrow"]) #eventDialog h2{max-width:65ch}
   html:not([data-popw="narrow"]) :is(.ed-who,.ed-parent,.ed-conv,#eventDialog .ev-info){max-width:90ch}
   html:not([data-popw="narrow"]) .ed-ttitle{max-width:80ch}
@@ -954,8 +958,8 @@ html.scroll-lock-gutter{scrollbar-gutter:stable}
    on --ease-em (the dialog transitions above; reduced motion shows them at once), and
    their actions sit in two columns with the primary one across both. */
 @media (max-width:720px){
-  dialog#eventDialog,dialog#displayDialog,dialog#moveDialog{margin:auto 0 0;width:100%;max-width:none;max-height:88dvh;border-radius:12px 12px 0 0;border-bottom:0;padding-bottom:env(safe-area-inset-bottom);translate:0 100%}
-  dialog#moveDialog{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+  dialog#eventDialog,dialog#displayDialog,dialog#moveDialog{margin:auto 0 0;width:100%;max-width:none;max-height:88dvh;border-radius:12px 12px 0 0;border-bottom:0;padding-bottom:var(--sa-b);translate:0 100%}
+  dialog#moveDialog{padding-bottom:calc(20px + var(--sa-b))}
   dialog#eventDialog[open],dialog#displayDialog[open],dialog#moveDialog[open]{translate:none}
   @starting-style{dialog#eventDialog[open],dialog#displayDialog[open],dialog#moveDialog[open]{translate:0 100%}}
   #eventDialog .ed-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -1011,10 +1015,13 @@ html.scroll-lock-gutter{scrollbar-gutter:stable}
    dropped what it had painted of the parts of an element with a backdrop-filter (the day
    tabs, the result line, the controls left blank, yet taking clicks) once the bar unfolded
    at the top of the page in one frame (tbCompact without motion), and brought them back
-   the moment the bar's own backdrop-filter went. Here nothing in the bar is inside one. */
-.sticky-wrap{position:sticky;top:0;z-index:50;border-bottom:1px solid var(--line);margin-top:16px}
+   the moment the bar's own backdrop-filter went. Here nothing in the bar is inside one.
+   (stuck at the screen's top, its box runs up under a top inset, its row below it: the bar's
+   height, which --toolbar-h is, then counts it, and what sticks under the bar sits under
+   the row; at rest under the header, its row is where it was, up to a 16px inset) */
+.sticky-wrap{position:sticky;top:0;z-index:50;border-bottom:1px solid var(--line);margin-top:max(0px,16px - var(--sa-t));padding-top:var(--sa-t)}
 .sticky-wrap::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--sticky-bg);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);pointer-events:none}
-.toolbar{margin:0 auto;padding:12px 20px 0}
+.toolbar{margin:0 auto;padding:12px max(20px,var(--sa-r)) 0 max(20px,var(--sa-l))}
 /* Scrolled down past the toolbar, it folds to one slim row: day tabs (or the scope switch
    in a view without them), a search button and Now (tbCompact). */
 .controls .tb-mini{display:none}
@@ -1215,7 +1222,7 @@ html[data-view-tx-tb]::view-transition-group(toolbar){background:none}
 .chip-wrap :focus-visible{outline:2px solid var(--ink);outline-offset:-2px;border-radius:var(--r-seg)}
 .chip-wrap.on :focus-visible{outline-color:var(--fill-ink)}
 /* ---------- participants ---------- */
-.people{margin:0 auto;padding:14px 20px 60px}
+.people{margin:0 auto;padding:14px max(20px,var(--sa-r)) 60px max(20px,var(--sa-l))}
 .people-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:6px 0 2px}
 .people-title{margin:0;font-size:1.5rem;letter-spacing:-.02em}
 
@@ -1270,7 +1277,7 @@ html[data-view-tx-tb]::view-transition-group(toolbar){background:none}
 /* the list and its alphabet rail */
 .pp-body{display:grid;grid-template-columns:minmax(0,1fr) 30px;gap:0 10px;align-items:start}
 .pp-body.pp-norail{grid-template-columns:minmax(0,1fr) 0}
-.pp-rail{position:sticky;top:calc(var(--toolbar-h,150px) + 6px);height:calc(100vh - var(--toolbar-h,150px) - 12px);height:calc(100dvh - var(--toolbar-h,150px) - 12px);display:flex;align-items:center;justify-content:center;z-index:30;pointer-events:none}
+.pp-rail{position:sticky;top:calc(var(--toolbar-h,150px) + 6px);height:calc(100vh - var(--toolbar-h,150px) - 12px - var(--sa-b));height:calc(100dvh - var(--toolbar-h,150px) - 12px - var(--sa-b));display:flex;align-items:center;justify-content:center;z-index:30;pointer-events:none}
 .pp-rail[hidden]{display:none}
 .pp-rail-in{position:relative;pointer-events:auto;height:min(calc(var(--n,26) * 1.375rem),100%);display:flex}
 .pp-letters{list-style:none;margin:0;padding:4px 0;display:flex;flex-direction:column;width:28px;border-radius:var(--r-ctl);background:var(--card);border:1px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none}
@@ -1303,7 +1310,7 @@ html[data-view-tx-tb]::view-transition-group(toolbar){background:none}
 .toast.act{display:flex;align-items:center;gap:8px 14px;width:max-content;padding:6px 6px 6px 16px}
 .toast.act.show{pointer-events:auto}
 /* Share without a clipboard: the link in a selected field to copy, never a blocking prompt */
-.share-box{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:210;width:min(560px,calc(100vw - 24px));padding:14px 16px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-plate);box-shadow:0 12px 28px -8px var(--pop-shadow);font-size:.875rem}
+.share-box{position:fixed;left:50%;bottom:max(16px,var(--sa-b));transform:translateX(-50%);z-index:210;width:min(560px,calc(100vw - 24px));padding:14px 16px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-plate);box-shadow:0 12px 28px -8px var(--pop-shadow);font-size:.875rem}
 .share-box[hidden]{display:none}
 .share-box label{display:block;font-weight:700;margin:0 0 8px}
 .share-box-row{display:flex;gap:8px}
@@ -1311,7 +1318,7 @@ html[data-view-tx-tb]::view-transition-group(toolbar){background:none}
 .share-box .toggle{min-height:40px}
 .share-box-note{margin:6px 0 0;font-size:.8125rem;color:var(--ink-2)}
 .share-box-note:empty{display:none}
-.shared-banner{margin:14px 20px 0;background:var(--card);border:1px solid var(--line);border-radius:var(--r-plate);padding:12px 12px 12px 16px;font-size:.875rem;line-height:1.5;color:var(--ok-strong)}
+.shared-banner{margin:14px max(20px,var(--sa-r)) 0 max(20px,var(--sa-l));background:var(--card);border:1px solid var(--line);border-radius:var(--r-plate);padding:12px 12px 12px 16px;font-size:.875rem;line-height:1.5;color:var(--ok-strong)}
 .shared-banner .sb-row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .shared-banner .fb-actions button{color:var(--ok-btn)}
 .shared-banner ul{margin:8px 0 0;padding-left:18px;font-size:.8125rem;max-height:220px;overflow:auto}
@@ -1386,7 +1393,7 @@ div.vt-card:hover,div.vt-card:has(:focus-visible){border-color:var(--c)}
 @media print{.hz-day .hz-bar.is-now.hz-now-in::before{display:none}.vt-grid div.vt-card.now-in,.vt-agenda div.vt-card.now-in>.vt-hd{background-image:none!important}.vt-list .vt-card.is-now{border-left-color:var(--c);background-image:none}}
 
 /* ---------- agenda ---------- */
-.agenda{margin:0 auto;padding:16px 20px 60px}
+.agenda{margin:0 auto;padding:16px max(20px,var(--sa-r)) 60px max(20px,var(--sa-l))}
 /* The list is set like a line list: a large condensed time down the left, and one plate
    per time slot, its sessions cells divided by hairlines, each with its stream's line. */
 .block{display:grid;grid-template-columns:88px minmax(0,1fr);gap:18px;margin:0 0 20px}
@@ -1540,11 +1547,11 @@ mark.hlm{background:var(--mark-bg);color:var(--mark-ink);border-radius:2px;paddi
 .empty-note.show{display:block}
 .empty-acts{display:block;margin-top:16px}
 
-footer{margin:0 20px;padding:26px 0 50px;color:var(--muted);font-size:.8125rem;border-top:1px solid var(--line)}
+footer{margin:0 max(20px,var(--sa-r)) 0 max(20px,var(--sa-l));padding:26px 0 50px;color:var(--muted);font-size:.8125rem;border-top:1px solid var(--line)}
 footer h2{color:var(--ink);margin:0 0 6px;font-size:.875rem;line-height:1.55;letter-spacing:0}
 footer .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}
 footer p{margin:4px 0}
-footer{padding:28px 0 56px}
+footer{padding:28px 0 max(56px,var(--sa-b))}
 footer h2{font-weight:700;color:var(--ink)}
 /* three columns on the content width (About, with the congress's facts; Tips, the widest;
    then Links, one to a line, the narrowest, so the three end at about the same height; About
@@ -1603,7 +1610,7 @@ footer .foot-issue-btns a.display-btn{flex:1 1 auto;justify-content:center;paddi
 [hidden]{display:none!important}
 
 /* ---------- agenda builder ---------- */
-.builder{margin:0 auto;padding:12px 20px 70px}
+.builder{margin:0 auto;padding:12px max(20px,var(--sa-r)) 70px max(20px,var(--sa-l))}
 /* My agenda's one compact bar: title and counts, a clash indicator, Build and one Export menu,
    so the list or the calendar starts right under it */
 .ag-bar{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 14px;margin:2px 0 0}
@@ -1713,7 +1720,7 @@ footer .foot-issue-btns a.display-btn{flex:1 1 auto;justify-content:center;paddi
 .ag-menu-sep{height:1px;margin:6px -6px;background:var(--line)}
 .toggle.danger:not(:disabled):hover{background:var(--danger-bg);border-color:var(--danger-line);color:var(--danger-ink)}
 /* Undo after a removal: a bar at the foot of the screen, wherever the list is scrolled */
-.undo-bar{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:150;display:flex;align-items:center;gap:8px 14px;width:max-content;max-width:calc(100vw - 32px);padding:6px 6px 6px 16px;background:var(--toast-bg);color:var(--toast-ink);border-radius:var(--r-plate);box-shadow:inset 0 0 0 1px var(--toast-ring),0 12px 28px -8px var(--pop-shadow);font-size:0.875rem}
+.undo-bar{position:fixed;left:50%;bottom:max(16px,var(--sa-b));transform:translateX(-50%);z-index:150;display:flex;align-items:center;gap:8px 14px;width:max-content;max-width:calc(100vw - 32px);padding:6px 6px 6px 16px;background:var(--toast-bg);color:var(--toast-ink);border-radius:var(--r-plate);box-shadow:inset 0 0 0 1px var(--toast-ring),0 12px 28px -8px var(--pop-shadow);font-size:0.875rem}
 .undo-bar[hidden]{display:none}
 /* An open dialog (details, Build, Display, Move) would sit under the bar: the Undo offer
    steps aside while it is open and comes back, its time paused, when it closes. */
@@ -2681,7 +2688,7 @@ button.bd-cxkey:hover{border-color:var(--ink);background:var(--cx-plate-hover,va
   .bd-day{top:-7px;min-height:40px;padding:0 4px;font-size:.7812rem}
   .bd-opts label{min-height:40px}
   .bd-opts input{width:20px;height:20px}
-  .bd-foot{display:grid;grid-template-columns:1fr 1fr 1.4fr;padding:8px 14px calc(8px + env(safe-area-inset-bottom))}
+  .bd-foot{display:grid;grid-template-columns:1fr 1fr 1.4fr;padding:8px 14px calc(8px + var(--sa-b))}
   .bd-foot .toggle{justify-content:center;padding:8px 6px}
 }
 /* Compact Build my agenda, on phones and short (landscape) screens: the header and footer
@@ -2752,7 +2759,7 @@ button.bd-cxkey:hover{border-color:var(--ink);background:var(--cx-plate-hover,va
   .bd-day{top:-6px;min-height:34px}
   .bd-chips{margin-bottom:4px}
   .bd-chip{min-height:32px}
-  .bd-foot{padding:4px 14px calc(4px + env(safe-area-inset-bottom))}
+  .bd-foot{padding:4px 14px calc(4px + var(--sa-b))}
   .bd-foot .toggle{min-height:38px;padding:4px 12px}
 }
 @media (max-width:380px){
@@ -2982,7 +2989,7 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-moti
   .searchbox input{font-size:max(1rem,16px)}
   .chip-wrap .chip,.chip-only{min-height:40px}
   .fp-actions .fp-all{min-height:40px}
-  .people{padding:10px 20px 50px}
+  .people{padding:10px max(20px,var(--sa-r)) 50px max(20px,var(--sa-l))}
   .people-title{font-size:1.3125rem}
   .people-intro{font-size:0.8438rem}
   .pp-people{grid-template-columns:minmax(0,1fr)}
@@ -3426,8 +3433,8 @@ body.participants-view .pp-people{grid-template-columns:repeat(auto-fill,minmax(
 /* Compact header on phones and in landscape on phones: the wordmark, one short line (an
    unofficial timetable, and its data's date), then Now and next */
 @media (max-width:720px),(max-height:500px) and (orientation:landscape){
-  header.hero{padding:14px 0 0}
-  .hero-inner{padding:0 20px;column-gap:12px}
+  header.hero{padding:max(14px,var(--sa-t)) 0 0}
+  .hero-inner{padding:0 max(20px,var(--sa-r)) 0 max(20px,var(--sa-l));column-gap:12px}
   .hero-main,.hero-side{display:contents}
   .hero h1{grid-row:1;grid-column:1;align-self:center;font-size:1.375rem;font-stretch:112%;letter-spacing:-.015em}
   .hero p.sub{grid-row:2;grid-column:1/-1;max-width:none;margin:2px 0 0;font-size:.75rem;line-height:1.25;color:var(--muted)}
@@ -3436,12 +3443,12 @@ body.participants-view .pp-people{grid-template-columns:repeat(auto-fill,minmax(
   .hero-nn{grid-row:3;grid-column:1/-1;width:auto;margin-top:4px}
   .hn-head{justify-content:space-between}
   .hn-note{text-align:left}
-  .sticky-wrap{margin-top:12px}
+  .sticky-wrap{margin-top:max(0px,12px - var(--sa-t))}
 }
 /* landscape phones: Now and next beside the wordmark, and under the wordmark the sentence in
    full (the panel beside it is the taller) */
 @media (max-height:500px) and (orientation:landscape){
-  header.hero{padding-top:10px}
+  header.hero{padding-top:max(10px,var(--sa-t))}
   .hero-nn{grid-row:1/4;grid-column:2;width:22rem;margin:0}
   .hero h1{grid-column:1}
   .hero p.sub{grid-column:1;margin-top:6px;font-size:.8125rem;line-height:1.45;color:var(--ink-2)}
@@ -3488,11 +3495,11 @@ body.participants-view .pp-people{grid-template-columns:repeat(auto-fill,minmax(
 /* ...and under 700px (640x360, 667x375): the four switches of the calendar still share one
    row (side padding and the gaps come in; the labels stay) */
 @media (max-height:500px) and (orientation:landscape) and (max-width:700px){
-  .sticky-wrap:not(.tb-compact) .toolbar{padding-left:10px;padding-right:10px;gap:5px 6px}
+  .sticky-wrap:not(.tb-compact) .toolbar{padding-left:max(10px,var(--sa-l));padding-right:max(10px,var(--sa-r));gap:5px 6px}
   .sticky-wrap:not(.tb-compact) .toolbar>.schedule-nav{gap:3px}
   .schedule-nav .agenda-views button{padding:5px 4px;font-size:.78125rem}
   .schedule-nav .agenda-views{padding:2px 1px}
-  .sticky-wrap.tb-compact .toolbar{padding-left:10px;padding-right:10px}
+  .sticky-wrap.tb-compact .toolbar{padding-left:max(10px,var(--sa-l));padding-right:max(10px,var(--sa-r))}
 }
 /* ---------- accessibility, touch, Streams panel, print (the review fixes; these win over the rules above) ---------- */
 /* Focus is never hidden under the sticky toolbar (WCAG 2.4.11): a focused control scrolls into
@@ -3659,7 +3666,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
   #builder .builder-actions{min-width:0;max-width:100%;flex-wrap:wrap}
   .ag-menu-list{
     position:fixed;min-width:0;max-width:24rem;
-    inset:auto max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+    inset:auto max(12px,var(--sa-r)) max(12px,var(--sa-b)) max(12px,var(--sa-l));
     margin-inline:auto;max-height:min(65vh,24rem);max-height:min(65dvh,24rem);
     overflow:auto;overscroll-behavior:contain
   }
@@ -3685,45 +3692,47 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
   .people-intro{margin-top:4px;margin-bottom:10px}
 }
 
-/* Home Screen app chrome is not a Safari tab's chrome. Keep viewport-fit:auto
-   so WebKit reserves hardware/UI areas; do not add a second top/side gutter
-   to the whole page. Viewport-positioned controls use reported insets when
-   they exist, and are still constrained when WebKit reports all zeroes. */
+/* One full-bleed model, in a Safari tab and in the Home Screen app alike
+   (viewport-fit=cover, page.html): the page's backgrounds run to the screen's edges, under
+   a notch, the home indicator and the rounded corners, and its content keeps off them by
+   the insets WebKit reports for the orientation and fold state at hand: the gutters of the
+   header, toolbar, content and footer (max(20px, inset): the usual 20px where there is
+   none), the stuck toolbar's top, the page's end, and what is fixed to the screen (the
+   toast, Undo, menus, the dialogs, set inside the usable rectangle below). Read once, here;
+   0px where there are none (a Safari tab upright, a desktop browser), where the page is as
+   it was. (It was viewport-fit=auto, which had WebKit letterbox the page in a tab, with the
+   insets applied by hand only in the Home Screen app: the two models moved the page's
+   edges with each turn of the phone and each fold, and could add up.) */
 :root{
-  --app-safe-t:0px;--app-safe-r:0px;--app-safe-b:0px;--app-safe-l:0px;
+  --sa-t:env(safe-area-inset-top,0px);--sa-r:env(safe-area-inset-right,0px);
+  --sa-b:env(safe-area-inset-bottom,0px);--sa-l:env(safe-area-inset-left,0px);
   --app-vh:100vh;
-  --app-usable-h:calc(var(--app-vh) - var(--app-safe-t) - var(--app-safe-b));
-  --app-usable-w:calc(100% - var(--app-safe-l) - var(--app-safe-r));
-  --app-centre-x:calc(50% + (var(--app-safe-l) - var(--app-safe-r)) / 2)
+  --app-usable-h:calc(var(--app-vh) - var(--sa-t) - var(--sa-b));
+  --app-usable-w:calc(100% - var(--sa-l) - var(--sa-r));
+  --app-centre-x:calc(50% + (var(--sa-l) - var(--sa-r)) / 2)
 }
 @supports (height:100dvh){:root{--app-vh:100dvh}}
 /* only in a Home Screen app, which has no reload button of its own (navigator.standalone:
    iOS's flag, set as .standalone on the root by 97-boot) */
 .app-only{display:none}
 .standalone .app-only{display:revert}
-@media (display-mode:standalone){
-  .app-only{display:revert}
-  :root{
-    --app-safe-t:env(safe-area-inset-top,0px);--app-safe-r:env(safe-area-inset-right,0px);
-    --app-safe-b:env(safe-area-inset-bottom,0px);--app-safe-l:env(safe-area-inset-left,0px)
-  }
-}
+@media (display-mode:standalone){.app-only{display:revert}}
 @media screen{
   #eventDialog,#displayDialog,#moveDialog,#buildDialog{
-    inset:var(--app-safe-t) var(--app-safe-r) var(--app-safe-b) var(--app-safe-l);
+    inset:var(--sa-t) var(--sa-r) var(--sa-b) var(--sa-l);
     max-width:var(--app-usable-w);max-height:min(90vh,var(--app-usable-h))
   }
   #buildDialog.bd-full{
     width:var(--app-usable-w);height:var(--app-usable-h);max-height:var(--app-usable-h);
-    inset:var(--app-safe-t) auto auto var(--app-safe-l)
+    inset:var(--sa-t) auto auto var(--sa-l)
   }
   .toast,.share-box,.undo-bar{left:var(--app-centre-x);max-width:calc(var(--app-usable-w) - 24px)}
-  .toast{bottom:max(22px,var(--app-safe-b))}
-  .share-box,.undo-bar{bottom:max(16px,var(--app-safe-b))}
+  .toast{bottom:max(22px,var(--sa-b))}
+  .share-box,.undo-bar{bottom:max(16px,var(--sa-b))}
 }
 @media screen and (max-width:720px), screen and (max-height:500px) and (orientation:landscape){
   .ag-menu-list{
-    inset:auto max(12px,var(--app-safe-r)) max(12px,var(--app-safe-b)) max(12px,var(--app-safe-l));
+    inset:auto max(12px,var(--sa-r)) max(12px,var(--sa-b)) max(12px,var(--sa-l));
     max-height:min(65dvh,24rem,var(--app-usable-h))
   }
   dialog#eventDialog,dialog#displayDialog,dialog#moveDialog{
@@ -3736,7 +3745,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 @media screen and (max-width:720px), screen and (max-height:520px){
   #buildDialog{
     width:var(--app-usable-w);height:var(--app-usable-h);max-height:var(--app-usable-h);
-    inset:var(--app-safe-t) auto auto var(--app-safe-l)
+    inset:var(--sa-t) auto auto var(--sa-l)
   }
   /* The dialog stops before the home indicator. The inner footer needs
      ordinary spacing, not a second copy of the same bottom inset. */
@@ -18797,7 +18806,122 @@ searchMini.addEventListener('click', () => {
 });
 PHONE_MQ.addEventListener('change', () => tbCompact(false));
 if (window.ResizeObserver) new ResizeObserver(syncToolbarHeight).observe(stickyWrap);
+// A resize (a foldable phone opened or closed, Split View, Slide Over, Stage Manager, the
+// visual viewport) brings no click or key to bring the root up to date, and the unfold
+// that crossing the phone width sets off (above) ends at its own new height, which the
+// fold's end keeps back for tbRootSync (TB.foldPx): the root kept the slim bar's 49px
+// over a 210px bar until the next press. So in the frame after (once, however many
+// resize events it brings; after the media query's change, which runs before frames), the
+// bar is measured again and the root told: mid-fold or mid-change, at its end (TB.sync,
+// and foldPx forgotten, so tbShiftEnd's measure counts as a change).
+let tbResizeRaf = 0;
+function tbResized(){
+  if (tbResizeRaf) return;
+  tbResizeRaf = requestAnimationFrame(() => {
+    tbResizeRaf = 0;
+    TB.foldPx = -1;
+    if (TB.anim) TB.sync = true;
+    else syncToolbarHeight();
+  });
+}
+window.addEventListener('resize', tbResized);
+window.visualViewport?.addEventListener('resize', tbResized);
+PHONE_MQ.addEventListener('change', tbResized);
 syncToolbarHeight();
+
+// ---- The reader's place across a resize ----
+// A change of width (a foldable phone opened or closed, turning a phone or tablet, Split
+// View, Slide Over, a Stage Manager window) reflows the whole program: cards wrap
+// differently, a calendar is drawn again, the toolbar folds or unfolds. The scroll stays
+// in pixels, so the page landed somewhere else, a session or a day away. Chromium keeps
+// it still by itself (CSS scroll anchoring); Safari does not. So what was at the top of
+// what you read (a card, a row of My agenda, a calendar's bar, a day, a person in
+// Participants) is kept, with how far it was below the toolbar's edge, and put back there
+// once the page has its new width: in the frame after each burst of resize events, and
+// once more when the calendars' own redraws (120ms after the last one) have been done.
+// Kept as the page settles (a scroll's end, a press's change of view), not at the resize:
+// by the time the resize event comes, any read of the page lays it out at the new width.
+// (Only the width: a height alone moves nothing above the reader, and Safari changes the
+// height as its own bars come and go during a scroll, or as the keyboard opens, where the
+// page must not be moved.)
+// (the width is the layout's, clientWidth: Safari's innerWidth also changes with a pinch
+// zoom, which reflows nothing)
+const rzW = () => document.documentElement.clientWidth;
+const RZ = { a: null, w: -1, y: 0, ly: 0, tm: 0, raf: 0, busy: 0, end: 0 };
+// what can hold the place: items first, then what holds them (a list's time block, a day)
+const RZ_ITEM = '#agenda .card[data-sid], #builderList .ag-row, #peopleList .pp-person[id], #agenda :is(.hz-bar, .vt-card, .week-blk):is([data-sid], [data-tid], [data-week-sid])';
+const RZ_BOX = '#agenda .block[data-start], #agenda :is(.hz-day, .vt-day)[data-date], #peopleList .pp-aff[id]';
+// a selector that finds the same item in a page drawn again
+function rzSel(el){
+  if (el.id) return '#' + CSS.escape(el.id);
+  const root = el.closest('#agenda, #builderList, #peopleList');
+  const at = ['data-sid', 'data-tid', 'data-week-sid', 'data-date', 'data-start'].filter(a => el.hasAttribute(a))
+    .map(a => `[${a}="${CSS.escape(el.getAttribute(a))}"]`).join('');
+  return root && at ? `#${root.id} .${CSS.escape(el.classList[0])}${at}` : null;
+}
+// The toolbar's edge as it will be: mid-fold, where the fold goes (its box holds the old
+// height meanwhile)
+const rzEdge = () => { const r = stickyWrap.getBoundingClientRect(); return TB.anim ? r.top + TB.anim.px : r.bottom; };
+function rzCapture(){
+  const was = RZ.a && RZ.a.el.isConnected ? RZ.a.el : null;
+  RZ.w = rzW(); RZ.y = RZ.ly = window.scrollY; RZ.a = null;
+  if (RZ.busy || document.hidden || window.scrollY <= programTop() + 8) return;
+  const bar = rzEdge(), line = bar + 24;
+  if (line >= innerHeight) return;
+  let el = null;
+  // (the one kept, while it is still at the top of what you read: a wide list sets a time's
+  // sessions side by side, so what is under the middle of the screen there is another of
+  // them, and a narrow-wide-narrow round trip came back a session or two away. Across
+  // only: a calendar's stream may have scrolled out of sight sideways, its time still the
+  // place)
+  const r = was && was.getBoundingClientRect();
+  if (r && r.height && r.top <= line && r.bottom > line) el = was;
+  else {
+    for (const x of [.5, .25, .75]){
+      const all = document.elementsFromPoint(innerWidth * x, line);
+      el = all.find(e => e.matches(RZ_ITEM)) || all.find(e => e.matches(RZ_BOX)) || null;
+      if (el) break;
+    }
+  }
+  const sel = el && rzSel(el);
+  if (!sel) return;
+  // where it is: one that starts above the line (a long session, a day) by how much of it
+  // is above, as its height changes with the width (its top's offset alone put a long
+  // card's line elsewhere, or the whole card under the bar); one below, by its offset
+  const q = el.getBoundingClientRect(), d = q.top - bar;
+  RZ.a = { el, sel, d, f: q.top < line && q.height ? (line - q.top) / q.height : -1 };
+}
+function rzRestore(){
+  const a = RZ.a;
+  if (!a) return;
+  let el = a.el.isConnected ? a.el : document.querySelector(a.sel);
+  if (!el){ const m = /data-sid="([^"]+)"/.exec(a.sel); if (m && a.sel.startsWith('#agenda .card')){ listFill(m[1]); el = document.querySelector(a.sel); } }
+  if (!el || !el.getClientRects().length) return;
+  a.el = el;
+  const q = el.getBoundingClientRect(), bar = rzEdge();
+  const d = q.top - (a.f >= 0 ? bar + 24 - a.f * q.height : bar + a.d);
+  if (Math.abs(d) > 1) window.scrollBy({ top: d, behavior: 'instant' });
+}
+// Kept as the page comes to rest: a scroll's end, and a little after a press or a new
+// address (the view it changes to is drawn by then)
+const rzSoon = ms => { if (RZ.busy) return; clearTimeout(RZ.tm); RZ.tm = setTimeout(rzCapture, ms); };
+window.addEventListener('scroll', () => { if (!RZ.busy){ RZ.ly = window.scrollY; rzSoon(120); } }, { passive: true });
+for (const t of ['click', 'keyup', 'hashchange', 'popstate']) window.addEventListener(t, () => rzSoon(400), { passive: true });
+function rzResized(){
+  // (nothing kept: the page at its top, or not scrolled yet)
+  if (!RZ.busy && (!RZ.a || rzW() === RZ.w)) return;
+  if (!RZ.busy){
+    // (a scroll since the place was kept, and not kept yet: the place moved up by as much)
+    clearTimeout(RZ.tm);
+    if (RZ.a && RZ.ly !== RZ.y){ RZ.a.d -= RZ.ly - RZ.y; RZ.a.f = -1; }
+    RZ.busy = 1;
+  }
+  if (!RZ.raf) RZ.raf = requestAnimationFrame(() => { RZ.raf = 0; rzRestore(); });
+  clearTimeout(RZ.end);
+  RZ.end = setTimeout(() => requestAnimationFrame(() => { rzRestore(); RZ.busy = 0; rzCapture(); }), 200);
+}
+window.addEventListener('resize', rzResized);
+window.visualViewport?.addEventListener('resize', rzResized);
 
 // ---------- segmented controls: the selection slides ----------
 // Each group of options (the toolbar's view switches, the participants' sort, the Display
