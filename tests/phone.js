@@ -105,7 +105,11 @@ const wait = page => page.waitForFunction(() => document.body.classList.contains
         });
         await check(title+' Fade is opacity-only and switching to Reduce settles it',async()=>{
           await page.goto(base+'#day=2026-12-08&layout=calendar&orient=v'); await wait(page);
-          await page.emulateMedia({reducedMotion:'no-preference'});
+          // WebKit's Playwright media override does not update an existing
+          // MediaQueryList. Exercise the app's setting on WebKit, and a live
+          // system preference change on Chromium (both start with Reduce).
+          if (useWebKit) await page.evaluate(()=>setDisplay('motion','full'));
+          else await page.emulateMedia({reducedMotion:'no-preference'});
           assert.deepEqual(await page.evaluate(()=>{
             display.vx='fade'; display.speed='xslow';
             const d=vtDayStep(1); if(d<0)return {ghost:false,transform:true};
@@ -113,7 +117,8 @@ const wait = page => page.waitForFunction(() => document.body.classList.contains
             const src=[...document.querySelectorAll('.vt-day,.vt-ghost')].flatMap(e=>e.getAnimations());
             return {ghost:!!document.querySelector('.vt-ghost'),transform:src.some(a=>a.effect.getKeyframes().some(x=>x.transform))};
           }),{ghost:true,transform:false});
-          await page.emulateMedia({reducedMotion:'reduce'});
+          if (useWebKit) await page.evaluate(()=>setDisplay('motion','reduce'));
+          else await page.emulateMedia({reducedMotion:'reduce'});
           await page.waitForFunction(()=>!document.querySelector('.vt-ghost')&&!document.querySelector('.vt-sliding'),{},{timeout:1000});
         });
       }
