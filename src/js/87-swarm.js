@@ -50,8 +50,10 @@
  *    shows at once, the cursors fly off and fade.
  *  - Reduced motion follows the page's own setting (motionReduced()); the CSS fallback check
  *    for data-swarm-pending is dropped (the page has no such CSS).
- *  - release() also puts the style attribute back as it was written (or removes it), so the DOM
- *    comes back exactly as it was.
+ *  - The swarm writes a block's clip-path and opacity through put(), which remembers what it
+ *    wrote; release() puts back only those, each only while it still has the swarm's value
+ *    (the page may have written its own meanwhile: the toolbar's fold does), and then, if
+ *    nothing else changed, the style attribute as it was written, so the DOM comes back as it was.
  *  - A block with text of its own is typed in place, not dragged out: its cursor flies to the
  *    start of the text, turns into an I-beam and types it (the controls and icons in it fade in
  *    meanwhile). A block with no text is dragged out and swept in as upstream.
@@ -83,9 +85,11 @@ const swarmEgg = (() => {
   const sweep = (e) => `inset(-40px -40px calc(${(1 - e) * 100}% - ${e * 40}px) -40px)`;
   const ABORT = Symbol("swarm-build destroyed");
   // AIP: what is live, for tests/swarm.js (swarmEgg.debug()): observers, listeners and blocks
-  // held, each back to 0 once a swarm has gone; how many blocks were drawn by a cursor or swept
-  // in without one, so far; and the egg's phase (off, first: the first build, on: it stays).
-  const live = { observers: 0, listeners: 0, held: 0, drawn: 0, swept: 0, phase: "off" };
+  // held, each back to 0 once a swarm has gone; how many blocks were drawn by a cursor or came
+  // in without one (swept), so far, and of those how many typed their text (typed: by a
+  // cursor's I-beam, selfTyped: with none); and the egg's phase (off, first: the first build,
+  // on: it stays).
+  const live = { observers: 0, listeners: 0, held: 0, drawn: 0, swept: 0, typed: 0, selfTyped: 0, phase: "off" };
   // AIP: a persistent swarm's blocks measure themselves at most once per stamp; the frame loop
   // and the dispatcher each start a new one.
   let stamp = 0;
@@ -141,15 +145,30 @@ const swarmEgg = (() => {
   const typeHighlight = "swarm-untyped";
   const canHighlight = () => typeof Highlight === "function" && !!CSS.highlights;
   const graphemes = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
-  // AIP: time weights per grapheme: a pause after a sentence or a clause, a run of white space
-  // (the source's indentation, collapsed on screen) as one space.
-  function typingSteps(text) {
-    let end = 0, time = 0, white = false;
-    const steps = [{ end, time }];
+  // AIP: time weights per grapheme, as a person types: each key a little early or late, a
+  // short hesitation before the first, now and then a quick run of a few keys (a word the
+  // fingers know), a pause after a sentence or a clause and, at about one space in six, one
+  // between words. A run of white space (the source's indentation, collapsed on screen) is
+  // one space. Random each time, never a wrong key; the block's whole time is set by the caller
+  // (reveal), so the rhythm moves time about inside it and adds none.
+  function typingSteps(text, rnd = Math.random) {
+    let end = 0, time = 1.5 + rnd(), white = false, run = 0;
+    const steps = [{ end: 0, time: 0 }];
     for (const g of graphemes ? [...graphemes.segment(text)].map(s => s.segment) : Array.from(text)) {
       end += g.length;
       const ws = /\s/u.test(g);
-      time += /[.!?]/u.test(g) ? 4 : /[,;:]/u.test(g) ? 2.3 : ws ? (white ? 0 : 0.5) : 1;
+      if (/[.!?]/u.test(g)) time += 3 + rnd() * 2.5;
+      else if (/[,;:]/u.test(g)) time += 1.6 + rnd() * 1.4;
+      else if (ws) {
+        if (!white) time += 0.4 + rnd() * 0.4 + (rnd() < 0.17 ? 1.2 + rnd() * 1.8 : 0);
+        run = 0;
+      } else if (run > 0) {
+        run--;
+        time += 0.35 + rnd() * 0.3;
+      } else {
+        time += 0.6 + rnd() * 0.9;
+        if (rnd() < 0.08) run = 3 + Math.floor(rnd() * 5);
+      }
       white = ws;
       steps.push({ end, time });
     }
@@ -172,15 +191,19 @@ const swarmEgg = (() => {
   // its first TYPE_MAX characters and shows the rest at once. Null when there is no such text, or
   // no CSS custom highlights to hide it with: then it is dragged out and swept in. A block that
   // is a button itself (a toolbar's) types its own label; one that is a field, or hidden, not.
+  // A control matching `into` (options.typeInto) is no control here: its text types as the
+  // block's own (a talk's row is one button holding its time, title and speakers: skipped,
+  // the row had nothing to type and was dragged out, and after a scroll most blocks are rows).
   const TYPE_SKIP = "button, input, select, textarea, svg, [contenteditable], [role=button], [hidden], .visually-hidden";
   const TYPE_SHOWN = "button, input, select, textarea, svg, img, picture, video, canvas, [contenteditable], [role=button]";
   const TYPE_MAX = 520;
-  function typeable(node, isBlock) {
+  function typeable(node, isBlock, into) {
     if (!canHighlight() || node.matches("input, select, textarea, svg, [contenteditable], [hidden], .visually-hidden")) return null;
     const controls = [];
     const walker = document.createTreeWalker(node, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (n) => {
       if (n.nodeType === Node.TEXT_NODE) return /\S/u.test(n.data) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
       if (isBlock(n)) return NodeFilter.FILTER_REJECT;
+      if (into && n.matches(into)) return NodeFilter.FILTER_SKIP;
       const shown = n.matches(TYPE_SHOWN);
       // (a part not rendered is left out; display: contents has no box but its text shows)
       if (!shown && !n.matches(TYPE_SKIP))
@@ -200,14 +223,27 @@ const swarmEgg = (() => {
 
   /** Each block's own clip-path, kept while any swarm holds it, so overlapping swarms restore it once. */
   const owned = new WeakMap();
+  // AIP: the inline properties the swarm writes on a block, as the style has them (clipPath,
+  // opacity), each with the value it last wrote (`mine`), as the browser reads it back.
+  const PROPS = ["clipPath", "opacity"];
   function hold(node) {
-    // AIP: also remember the style attribute as written (see release), and the opacity (a
-    // persistent swarm hides with it).
-    const entry = owned.get(node) ?? { clip: node.style.clipPath, opacity: node.style.opacity, inert: node.inert, attr: node.getAttribute("style"), css: node.style.cssText, count: 0 };
+    // AIP: also remember the opacity (a persistent swarm hides with it) and the style
+    // attribute as written (see release).
+    const entry = owned.get(node) ?? { clip: node.style.clipPath, opacity: node.style.opacity, inert: node.inert, attr: node.getAttribute("style"), css: node.style.cssText, mine: {}, count: 0 };
     entry.count++;
     live.held++;
     owned.set(node, entry);
     return entry;
+  }
+  // AIP: the swarm's own write of `prop`. `force`: hiding, the first write, always; any later
+  // one only while the value is still the swarm's: a page that set its own meanwhile (the
+  // toolbar's fold, its parts' opacity and clip) keeps it.
+  function put(node, prop, value, force) {
+    const entry = owned.get(node);
+    if (!entry) return;
+    if (!force && prop in entry.mine && node.style[prop] !== entry.mine[prop]) return;
+    node.style[prop] = value;
+    entry.mine[prop] = node.style[prop];
   }
   function release(node) {
     const entry = owned.get(node);
@@ -215,11 +251,15 @@ const swarmEgg = (() => {
     live.held--;
     if (--entry.count > 0) return;
     owned.delete(node);
-    node.style.clipPath = entry.clip;
-    node.style.opacity = entry.opacity; // AIP
+    // AIP: each property the swarm wrote back as it was, but only while it still has the
+    // swarm's value: never the whole style attribute over what the page wrote meanwhile
+    // (Safari: a toolbar part held while it faded in, inline opacity 0, had that put back
+    // after the fold had cleared it, and stayed blank). What the swarm never wrote is left.
+    const was = { clipPath: entry.clip, opacity: entry.opacity };
+    for (const p of PROPS) if (p in entry.mine && node.style[p] === entry.mine[p]) node.style[p] = was[p];
     node.inert = entry.inert;
-    // AIP: unless something else changed its inline style meanwhile, put the style attribute
-    // back as it was written (or take it away), not as the browser writes it out again.
+    // AIP: unless something else changed its inline style meanwhile, the style attribute as it
+    // was written (or none), not as the browser writes it out again.
     if (node.style.cssText === entry.css) {
       if (entry.attr === null) node.removeAttribute("style");
       else node.setAttribute("style", entry.attr);
@@ -232,7 +272,7 @@ const swarmEgg = (() => {
   /**
    * The shared engine: a swarm of cursors works through `tasks`. Each task is a rectangle the
    * cursor drags out, then a `reveal` tween. A task starts once it has scrolled into view and
-   * its `parent` task is built.
+   * its `parent` task is built (AIP: or has started to show).
    */
   function runSwarm(tasks, { prepare, observe, settleAll, onBuilt = () => {}, onFrame = () => {}, options }) {
     const { start = "now", zIndex = 2147483000, onDone } = options;
@@ -242,6 +282,12 @@ const swarmEgg = (() => {
     const persist = !!options.persist;
     const cap = options.cap > 0 ? options.cap : Infinity;
     const STALE = 600; // ms a ready block may wait for a cursor before it comes in by itself
+    // AIP: a block with text of its own waits longer, and more of them may wait: typing is
+    // what the reader sees a cursor do, so after a scroll the blocks that come in are typed
+    // by cursors too, as far as they keep up. Still bounded: past TYPE_STALE, or past
+    // TYPE_QUEUE per cursor waiting, one types itself without a cursor (task.quick).
+    const TYPE_STALE = 2400;
+    const TYPE_QUEUE = 3;
 
     let state = "idle"; // idle, running, leaving (AIP: a persistent swarm's last 300ms), ended
     let done = false; // finish() was called: every tween jumps to its end
@@ -528,11 +574,12 @@ const swarmEgg = (() => {
         try {
           await move(c, { at: () => task.caretAt(typing.first) }, 0.7);
           shape(c, true);
-          await task.reveal(tween, c);
+          await showing(task, task.reveal(tween, c));
         } finally {
           shape(c, false);
         }
         live.drawn++;
+        live.typed++;
         builtOne(task);
         return;
       }
@@ -594,7 +641,7 @@ const swarmEgg = (() => {
           badge.textContent = `${w} × ${h}`;
         });
         c.scale = 1;
-        await task.reveal(tween, c);
+        await showing(task, task.reveal(tween, c));
       } catch (error) {
         // AIP: a swarm that ends mid-drag takes its box away at once.
         boxes.delete(box);
@@ -629,6 +676,14 @@ const swarmEgg = (() => {
       if (error === ABORT) return;
       console.error("swarm-build:", error);
       end(true);
+    };
+    // AIP: a block starts to show (its reveal has begun, the blocks inside it hidden by then):
+    // the blocks inside it may start too, not only once it is built. A card and its talks
+    // type at once, so a scroll's blocks, nested four deep, come in within a bound.
+    const showing = (task, done) => {
+      task.shown = true;
+      wake();
+      return done;
     };
     const builtOne = (task) => {
       task.built = true;
@@ -673,7 +728,8 @@ const swarmEgg = (() => {
         return;
       }
       quick++;
-      task.quick(tween).then(() => {
+      if (task.typing?.()) live.selfTyped++;
+      showing(task, task.quick(tween)).then(() => {
         quick--;
         builtOne(task);
       }, fail);
@@ -689,19 +745,23 @@ const swarmEgg = (() => {
         again = false;
         stamp++;
         const now = performance.now();
-        let waiting = 0;
+        let waiting = 0, waitingTyped = 0;
         for (const task of [...tasks]) {
-          if (task.taken || !(done || task.seen) || (task.parent && !task.parent.built)) continue;
+          if (task.taken || !(done || task.seen) || (task.parent && !task.parent.built && !task.parent.shown)) continue;
           task.readyAt ??= now;
           if (free.size && building < cap) {
             launch(task, nearest(task));
             continue;
           }
           if (!persist || task.first) continue;
-          if (waiting >= count || now - task.readyAt > STALE) quickReveal(task);
+          // (what it types is found once it is ready, near when a cursor would set off)
+          const typed = !!task.typing?.();
+          const wait = typed ? TYPE_STALE : STALE;
+          if ((typed ? waitingTyped >= count * TYPE_QUEUE : waiting >= count) || now - task.readyAt > wait) quickReveal(task);
           else {
-            waiting++;
-            soonest = Math.min(soonest, task.readyAt + STALE);
+            if (typed) waitingTyped++;
+            else waiting++;
+            soonest = Math.min(soonest, task.readyAt + wait);
           }
         }
       } while (again && state === "running");
@@ -979,7 +1039,7 @@ const swarmEgg = (() => {
       // AIP: what it types, found as its cursor sets off (the page may have changed since it was
       // hidden; the blocks inside it are known by then), or null.
       let typing;
-      task.typing = () => (typing === undefined ? (typing = typeable(node, isBlock)) : typing);
+      task.typing = () => (typing === undefined ? (typing = typeable(node, isBlock, options.typeInto)) : typing);
       // AIP: where the I-beam goes to type at `offset` in its text (the bar on the gap before
       // that character, its middle on the line's), kept inside the block's part on screen.
       // Measured at most once per stamp, the last point kept while a gap has no box.
@@ -1001,7 +1061,7 @@ const swarmEgg = (() => {
         }
         return caret;
       };
-      task.reveal = async (tween, cursor) => {
+      task.reveal = async (tween, cursor, fast) => {
         // AIP: the blocks inside it are hidden before it shows (see expand).
         expand(task);
         const text = task.typing();
@@ -1009,8 +1069,8 @@ const swarmEgg = (() => {
         // Focusable again as soon as it starts to show, unless another swarm still hides it.
         if (owned.get(node)?.count <= 1) node.inert = task.inert;
         if (!text) {
-          await tween(0.45, (t) => (node.style.clipPath = sweep(easeOut(t))));
-          node.style.clipPath = task.clip;
+          await tween(0.45, (t) => put(node, "clipPath", sweep(easeOut(t))));
+          put(node, "clipPath", task.clip);
           return;
         }
         // AIP: the controls and icons among the text fade in as it starts (Web Animations, so no
@@ -1045,7 +1105,9 @@ const swarmEgg = (() => {
         try {
           const offset = typingSteps(text.text.slice(0, head));
           let n = -1;
-          await tween(Math.min(typeMax, 0.2 + head * 0.033) / typeSpeed, (t) => {
+          // (about 20 keys a second at typeSpeed 1, before the swarm's own speed; a cursorless
+          // block, `fast`, in a third of that)
+          await tween(Math.min(typeMax, 0.25 + head * 0.05) / typeSpeed / (fast ? 3 : 1), (t) => {
             if (task.restore === null) return;
             const next = offset(t);
             if (next === n) return;
@@ -1060,11 +1122,14 @@ const swarmEgg = (() => {
       };
       // AIP: a block that comes in without a cursor: a short sweep, or at once without a tween.
       task.quick = async (tween) => {
+        // (one with text of its own types it, quickly, with no cursor: the page types as it
+        // scrolls, it does not sweep in)
+        if (tween && task.typing()) return task.reveal(tween, null, true);
         expand(task);
         unveil(task, tween ? sweep(0) : task.clip);
         if (owned.get(node)?.count <= 1) node.inert = task.inert;
-        if (tween) await tween(0.5, (t) => (node.style.clipPath = sweep(easeOut(t))));
-        node.style.clipPath = task.clip;
+        if (tween) await tween(0.5, (t) => put(node, "clipPath", sweep(easeOut(t))));
+        put(node, "clipPath", task.clip);
       };
     };
     tasks.forEach(setup);
@@ -1072,15 +1137,15 @@ const swarmEgg = (() => {
     // swarm hides it with opacity until it starts to show (see below).
     const hide = (t) => {
       ({ clip: t.clip, opacity: t.opacity, inert: t.inert } = hold(t.node));
-      if (persist) t.node.style.opacity = "0";
-      else t.node.style.clipPath = HIDDEN;
+      if (persist) put(t.node, "opacity", "0", true);
+      else put(t.node, "clipPath", HIDDEN, true);
       t.node.inert = true;
     };
     // AIP: from opacity to the clip-path that sweeps it in (the sweep's start, or none).
     const unveil = (t, clip) => {
       if (!persist) return;
-      t.node.style.clipPath = clip;
-      t.node.style.opacity = t.opacity;
+      put(t.node, "clipPath", clip);
+      put(t.node, "opacity", t.opacity);
     };
 
     const prepare = () => {
@@ -1272,6 +1337,15 @@ const swarmEgg = (() => {
 
   // A block the swarm may build: not in a dialog or a hidden part, and showing.
   const swarmOk = (n) => !n.closest("dialog, [hidden], .swarm-egg") && n.checkVisibility?.({ visibilityProperty: true, opacityProperty: true }) !== false;
+  // One that comes later, as the reader scrolls. Its own opacity, not its ancestors': it is
+  // looked at as the block around it starts to show, still hidden by the swarm's opacity 0
+  // (checkVisibility's opacityProperty counted that, and every block inside another was left
+  // as it was: on a phone, after a scroll, nothing but the outermost blocks was built). And
+  // not the toolbar's: its parts that show only as it folds (the search button) come in
+  // while its fold fades them in by inline opacity of its own, which the swarm would take
+  // for theirs and put back once the fold was over.
+  const swarmLater = (n) => !n.closest("dialog, [hidden], .swarm-egg, .sticky-wrap")
+    && n.checkVisibility?.({ visibilityProperty: true }) !== false && getComputedStyle(n).opacity !== "0";
 
   // The blocks of what is on screen now, parents first (document order), within the cap; and
   // all those on screen (the ones past the cap are left as they are, and count as built).
@@ -1408,20 +1482,21 @@ const swarmEgg = (() => {
     const n = nodes.length;
     if (!n) return swarmLand(false);
     // Pace of the first build: about 4s whatever the view (3s at Fast, 5s at Extra slow in
-    // Display options). Then each block that comes in takes well under a second.
+    // Display options), each cursor's block reckoned at 2.2 of the swarm's seconds (most now
+    // type, at a person's pace). Then each block that comes in takes about a second.
     const sp = document.documentElement.dataset.speed;
     const target = { fast: 3, xslow: 5 }[sp] || 4;
     const pace = { fast: 3, xslow: 1.8 }[sp] || 2.4;
     // Enough cursors to keep up with a scroll, fewer on a phone's narrow screen.
     const most = Math.min(SWARM_NAMES.length, SWARM_AT_ONCE, innerWidth < 600 ? 6 : 12);
     const nAgents = Math.min(most, Math.max(5, Math.ceil(n / 3.5)));
-    const est = Math.ceil(n / nAgents) * 1.75 + (nAgents - 1) * 0.2 * 0.5 + 1.2;
+    const est = Math.ceil(n / nAgents) * 2.2 + (nAgents - 1) * 0.2 * 0.5 + 1.2;
     const speed = Math.min(3.4, Math.max(1, est / target));
     const picked = new Set(nodes);
     const swarm = swarmBuildPage(nodes, {
-      agents: swarmAgents(nAgents), speed, typeSpeed: 1.6, typeMax: 2.2, className: "swarm-egg", cap: SWARM_AT_ONCE,
+      agents: swarmAgents(nAgents), speed, typeSpeed: 1.4, typeMax: 2.8, typeInto: ".t-open", className: "swarm-egg", cap: SWARM_AT_ONCE,
       hint: coarse ? "Tap or press any key to stop" : "Press any key or click to stop",
-      persist: { blocks: SWARM_BLOCKS, accept: swarmOk, built: seen.filter((x) => !picked.has(x)) },
+      persist: { blocks: SWARM_BLOCKS, accept: swarmLater, built: seen.filter((x) => !picked.has(x)) },
       onFirstBuilt: () => { swarm.setSpeed(pace); live.phase = "on"; },
     });
     swarmNow = swarm;
@@ -1502,5 +1577,7 @@ const swarmEgg = (() => {
     get running() { return !!swarmNow; },
     // (for tests/swarm.js: what is live now; all 0 once a swarm has gone and its last click is eaten)
     debug: () => ({ ...live, layers: document.querySelectorAll(".swarm-egg").length }),
+    // (for tests/swarm-typing.js: the typing rhythm, with a random source of the test's own)
+    typingSteps,
   };
 })();

@@ -6,7 +6,8 @@
 //     note says the mode is on and how to stop it; a block with text is typed by a cursor that
 //     is an I-beam while it types (never while nothing is typed), an arrow otherwise
 //   - scrolling (a wheel) goes on as usual and does not stop it; blocks that come into view are
-//     built (none left hidden in view once the scroll has stopped for 1.5s); in Horizontal a
+//     built, the blocks inside them too, typed (none left hidden in view within 6s of the
+//     scroll's end: typing at a person's pace, a card and its talks by cursors); in Horizontal a
 //     day scrolled sideways too
 //   - a key stops it and is swallowed (the page never sees it); a click (a tap on a phone) on a
 //     card stops it and is swallowed (no details open); the layer goes within 400ms, focus is on
@@ -205,11 +206,13 @@ async function runView(b, name, w, h, touch) {
     await p.evaluate(() => { const sc = [...document.querySelectorAll('.hz-day *')].find(n => n.scrollWidth > n.clientWidth + 50 && getComputedStyle(n).overflowX !== 'visible' && n.getBoundingClientRect().bottom > 0 && n.getBoundingClientRect().top < innerHeight); if (sc) { window.__side = { sc, left: sc.scrollLeft }; sc.scrollBy({ left: Math.min(600, innerWidth * 0.8), behavior: 'instant' }); } });
   }
   const yScrolled = await p.evaluate(() => scrollY);
-  await p.waitForTimeout(1500);
+  const tEnd = Date.now();
+  let hid = 0;
+  do { await p.waitForTimeout(250); hid = await hiddenInView(p); } while (hid && Date.now() - tEnd < 6000);
+  const took = Date.now() - tEnd;
   const sc = await p.evaluate(() => ({ d: swarmEgg.debug(), running: swarmEgg.running }));
-  const hid = await hiddenInView(p);
   check(sc.running && yScrolled > place, `${tag}: a scroll does not stop it`, `scrolled ${place} -> ${yScrolled}`);
-  check(sc.d.drawn + sc.d.swept > d0 && !hid, `${tag}: blocks that come into view are built`, `${sc.d.drawn - d0} more drawn, ${sc.d.swept} swept in, ${hid} hidden in view after 1.5s`);
+  check(sc.d.drawn + sc.d.swept > d0 && !hid, `${tag}: blocks that come into view are built`, `${sc.d.drawn - d0} more drawn, ${sc.d.swept} swept in, ${hid} hidden in view, after ${(took / 1000).toFixed(1)}s`);
 
   // 4. a key stops it, and the page never sees the key
   // (timed in the page, from just before the key to the layer's removal)

@@ -4,7 +4,12 @@
 //     the typing point; a text block never gets a drag box with its "W × H" tag
 //   - text among controls types too: a card's meta line (its star button in the card) is typed,
 //     and no text inside a button is ever hidden for typing (but a block that is a button, or sits in
-//     one, types its own text)
+//     one, types its own text, and a talk's row button, .t-open, types as its row's own text)
+//   - the rhythm is a person's: each key's time varies, the longest waits come at punctuation
+//     and between words, quick runs of keys, different each time, never a wrong key (offsets only
+//     go forward, to the text's end)
+//   - after a scroll, the blocks that come into view are typed by I-beam cursors too (not swept
+//     in), the screen done within a bound
 //   - a long line (longer than a block types in full) keeps its markup, links and wrapping
 //   - a key (a tap on a phone) stops it: the DOM as it was, no highlight left, nothing held,
 //     observed or listened to, nothing left inert
@@ -38,7 +43,8 @@ const SAMPLE = () => {
       // sits in one, a talk's title, types its own text)
       const b = own(r.startContainer); if (b) s.typed.add(b);
       const btn = r.startContainer.parentElement.closest('button');
-      if (btn && b && b !== btn && b.contains(btn)) { s.inButton++; s.btn = btn.outerHTML.slice(0, 200); }
+      if (btn?.matches('.t-open')) s.rowTyped = true;
+      else if (btn && b && b !== btn && b.contains(btn)) { s.inButton++; s.btn = btn.outerHTML.slice(0, 200); }
       if (card?.querySelector('.meta').contains(r.startContainer)) s.cardTyped = true;
       const c = r.cloneRange(); c.collapse(true);
       const q = c.getBoundingClientRect(); if (q.height) starts.push({ x: q.left, y: q.top + q.height / 2 });
@@ -148,8 +154,55 @@ const stopAndCheck = async (p, width, height, html, sel, inert0) => {
         assert.deepEqual(s.boxedText, [], 'no drag box with a size tag for a block that types');
         assert.equal(s.inButton, 0, `no text in a control hidden for typing: ${s.btn}`);
         assert.ok(s.card && s.cardTyped, 'a card with a star button types its meta line');
+        if (width > 600) assert.ok(s.rowTyped, "a talk's row types its time and speakers");
       } else assert.equal(s.ib, 0, 'no highlights: no typing, no I-beam');
       console.log('PASS', width, `typing with I-beams: ${s.typed} blocks typed, ${s.boxes} boxed, ${s.ibMax} I-beams at most`);
+
+      if (hl && width > 600) {
+        // The rhythm, from the steps themselves (a seeded random source, two seeds).
+        const r = await p.evaluate(() => {
+          const text = 'Hubble images, read star by star, show a history. Billions of years of it: quiet, then not!';
+          const seeded = k => () => ((k = (k * 16807) % 2147483647) - 1) / 2147483646;
+          const run = seed => {
+            const at = swarmEgg.typingSteps(text, seeded(seed)), when = new Array(text.length + 1).fill(-1);
+            let last = 0, back = false;
+            for (let i = 0; i <= 4000; i++) { const n = at(i / 4000); if (n < last) back = true; for (let j = last; j <= n; j++) if (when[j] < 0) when[j] = i; last = n; }
+            const gaps = []; for (let j = 1; j <= text.length; j++) gaps.push({ c: text[j - 1], g: when[j] - when[j - 1] });
+            return { back, end: last, gaps };
+          };
+          const a = run(7), b = run(99);
+          const letters = a.gaps.filter(x => /\w/.test(x.c)).map(x => x.g), mean = letters.reduce((x, y) => x + y, 0) / letters.length;
+          const sd = Math.sqrt(letters.reduce((x, y) => x + (y - mean) ** 2, 0) / letters.length);
+          const punct = a.gaps.filter(x => /[.,:!]/.test(x.c)).map(x => x.g);
+          return { back: a.back || b.back, ends: [a.end, b.end], len: text.length, cv: sd / mean, mean,
+            punct: Math.min(...punct), quick: letters.filter(g => g < mean * 0.6).length,
+            differ: a.gaps.some((x, i) => x.g !== b.gaps[i].g) };
+        });
+        assert.ok(!r.back && r.ends.every(e => e === r.len), `offsets only go forward, to the end: ${JSON.stringify(r.ends)}`);
+        assert.ok(r.cv > 0.25, `each key's time varies (cv ${r.cv.toFixed(2)})`);
+        assert.ok(r.punct > r.mean * 1.4, `a pause at each punctuation mark (${r.punct} vs ${r.mean.toFixed(1)})`);
+        assert.ok(r.quick >= 3, `quick keys among them (${r.quick})`);
+        assert.ok(r.differ, 'different each time');
+        console.log('PASS', width, `typing rhythm: cv ${r.cv.toFixed(2)}, ${r.quick} quick keys, pauses at punctuation`);
+      }
+
+      if (hl) {
+        // After a scroll: what comes into view is typed by I-beams, within a bound.
+        await p.evaluate(() => { const s = window.__sc = { ib: 0, stop: false }; const step = () => { if (s.stop) return; s.ib += document.querySelectorAll('.swarm-egg .swarm-ibeam').length; requestAnimationFrame(step); }; requestAnimationFrame(step); });
+        const d0 = await p.evaluate(() => swarmEgg.debug());
+        for (let i = 0; i < 3; i++) { await p.evaluate(h => scrollBy(0, Math.round(h * 0.4)), height); await p.waitForTimeout(120); }
+        const t0 = Date.now();
+        // (done: nothing in view still hidden by the swarm or left to type)
+        await p.waitForFunction(() => !CSS.highlights.get('swarm-untyped')?.size && ![...document.querySelectorAll('#main [style*="opacity: 0"]')]
+          .some(n => { const r = n.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; }), null, { timeout: 15000, polling: 100 });
+        const took = Date.now() - t0;
+        const d1 = await p.evaluate(() => { window.__sc.stop = true; return { ...swarmEgg.debug(), ib: window.__sc.ib }; });
+        const typed = d1.typed - d0.typed, drawn = d1.drawn - d0.drawn, swept = d1.swept - d0.swept;
+        assert.ok(d1.ib > 0 && typed >= 3, `I-beams type after a scroll (${typed} typed, ${d1.ib} I-beam frames)`);
+        assert.ok(typed >= 0.6 * (drawn + swept), `most blocks after a scroll typed by a cursor (${typed} of ${drawn} drawn, ${swept} without a cursor)`);
+        assert.ok(took < 12000, `the screen done within a bound (${took}ms)`);
+        console.log('PASS', width, `after a scroll: ${typed} typed by I-beams, ${drawn - typed} dragged, ${swept} without a cursor, done in ${took}ms`);
+      }
       await stopAndCheck(p, width, height, before, '#main', inert0);
       assert.deepEqual(errors, []);
       await c.close();
