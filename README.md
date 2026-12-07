@@ -4,9 +4,8 @@ An unofficial, mobile-friendly view of the
 [AIP Congress 2026](https://www.aip.org.au/congress) program (Sydney, 7–11 December 2026),
 built from the official Indico timetable.
 
-Live at **<https://tonyxtyan.github.io/AIP2026>**, a short alias for
-<https://tonyxtyan.github.io/Better-Timetable-for-AIP-2026/> (the alias is a redirect in the
-user site's `404.html` that keeps `?query` and `#hash`).
+Live at **[AIP Congress 2026 timetable](https://tonyxtyan.github.io/Better-Timetable-for-AIP-2026/)**.
+[The short alias](https://tonyxtyan.github.io/AIP2026/) redirects there and keeps the query and view.
 
 ## What it does
 
@@ -180,7 +179,11 @@ and print are designed alongside.
 
 ## Build
 
-`index.html` and `aip-2026-program.html` are generated, self-contained pages; edit the page's
+`index.html` is the hosted edition. It loads the program and app code from
+`program-assets/`, with filenames based on each file's contents. After the first
+online visit completes, the service worker keeps the full program in browser
+Cache Storage, reusing data and code when unchanged. For a single file that opens
+directly without a server, download `aip-2026-program.html`. Edit the page's
 source in `src/` (`page.html`, `styles.css`, `js/*.js`; see `src/README.md`), `build_program.py`
 (the build: data, labels, footer links, dark-theme tokens) or `normalize.py` (data clean-up), then:
 

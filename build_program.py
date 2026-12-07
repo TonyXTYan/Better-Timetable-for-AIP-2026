@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Build a self-contained, user-friendly HTML viewer for the AIP Congress 2026 program.
+"""Build the hosted and standalone HTML viewers for the AIP Congress 2026 program.
 
 Build both HTML entry points from the checked-in aip2026-data.json.
 Pass an exported Indico timetable JSON file to refresh the program data:
 https://indico.global/event/16926/timetable/.
 """
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -346,7 +347,7 @@ def font_faces(root):
 
 # The page's source lives in src/: page.html (the HTML, with the small head scripts), styles.css
 # (the main <style>) and js/*.js (the main <script>, in parts by area). page.html names the others
-# on lines of their own, "@@INCLUDE styles.css@@" and "@@INCLUDE js/*.js@@", and each such line is
+# on lines of their own (for example, "@@INCLUDE styles.css@@"), and each such line is
 # replaced by the text of the file, or of every file the pattern matches in name order, joined
 # with nothing between them, exactly as written (every file ends with a newline). Names that
 # start with a dot are left out (an editor's lock or swap file is no part of the page).
@@ -490,10 +491,55 @@ def main():
             .replace('@@RETRIEVED_ISO@@', retrieved_iso).replace('@@RETRIEVED_SHORT@@', retrieved_short)
             .replace('@@RETRIEVED@@', retrieved)
             .replace('@@TOKENS_TOTAL@@', TOKENS_TOTAL).replace('@@TOKENS_ASOF@@', TOKENS_ASOF))
-    html = page.replace('@@FONTS@@', font_faces(root)).replace('@@DARK_TOKENS@@', DARK_TOKENS).replace('@@DARK_HC_TOKENS@@', DARK_HC_TOKENS).replace('@@VIVID_DARK_TOKENS@@', VIVID_DARK_TOKENS).replace('@@DATA@@', embedded)
-    for name in ('index.html', 'aip-2026-program.html'):
-        (root / name).write_text(html, encoding='utf-8')
-        print(f'wrote {name}')
+    shell = page.replace('@@FONTS@@', font_faces(root)).replace('@@DARK_TOKENS@@', DARK_TOKENS).replace('@@DARK_HC_TOKENS@@', DARK_HC_TOKENS).replace('@@VIVID_DARK_TOKENS@@', VIVID_DARK_TOKENS)
+    scripts = page_sources(root, 'js/*.js')
+    parts = [f.read_text(encoding='utf-8') for f in scripts]
+    for f, part in zip(scripts, parts):
+        if not part.endswith('\n'):
+            sys.exit(f'{f.relative_to(root)}: does not end with a newline')
+    runtime = ''.join(parts)
+    marker = 'const DATA = @@DATA@@;\n'
+    if not runtime.startswith(marker):
+        sys.exit('Expected the program data declaration at the start of src/js/00-data.js')
+    standalone = (shell.replace('@@HOSTED_HEAD@@', '').replace('@@HOSTED_LOADING@@', '')
+                  .replace('@@PROGRAM_SCRIPTS@@', '<script>\n' + runtime.replace('@@DATA@@', embedded) + '</script>'))
+
+    def digest(text):
+        return hashlib.sha256(text.encode('utf-8')).hexdigest()[:16]
+
+    data = 'const DATA = ' + embedded + ';\n'
+    app = runtime[len(marker):] + '\nwindow.aipHostedLoaded?.();\n'
+    assets = {f'program-assets/data-{digest(data)}.js': data, f'program-assets/app-{digest(app)}.js': app}
+    head = '<meta name="aip-program-build" content="@@BUILD_ID@@">\n'
+    head += '<style>\n' + (root / 'src' / 'program-loading.css').read_text(encoding='utf-8') + '</style>\n'
+    head += ''.join(f'<script defer src="{name}"></script>\n' for name in assets)
+    loading = (root / 'src' / 'program-loading.html').read_text(encoding='utf-8')
+    html = (shell.replace('@@HOSTED_HEAD@@', head).replace('@@HOSTED_LOADING@@', loading)
+            .replace('@@PROGRAM_SCRIPTS@@', ''))
+    # Googlebot processes at most the first 2 MB of each uncompressed resource.
+    # Leave margin for headers and reject growth that would silently cut off the app.
+    for name, content in {'index.html': html, **assets}.items():
+        if len(content.encode('utf-8')) >= 1_900_000:
+            sys.exit(f'{name} exceeds the hosted page crawl size budget')
+    worker_template = (root / 'src' / 'service-worker.js').read_text(encoding='utf-8')
+    release = hashlib.sha256((html + worker_template).encode('utf-8'))
+    for asset in ('manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'):
+        release.update((root / asset).read_bytes())
+    version = release.hexdigest()[:16]
+    html = html.replace('@@BUILD_ID@@', version)
+    worker = worker_template.replace('@@VERSION@@', version).replace('@@ASSETS@@', json.dumps([f'./{name}' for name in assets]))
+    outputs = {'index.html': html, 'aip-2026-program.html': standalone, 'sw.js': worker, **assets}
+    asset_dir = root / 'program-assets'
+    asset_dir.mkdir(exist_ok=True)
+    for basename in ('data-*.js', 'app-*.js'):
+        for path in asset_dir.glob(basename):
+            if path.relative_to(root).as_posix() not in assets:
+                path.unlink()
+    for name, content in outputs.items():
+        target = root / name
+        if not target.exists() or target.read_text(encoding='utf-8') != content:
+            target.write_text(content, encoding='utf-8')
+            print(f'wrote {name}')
 
 
 if __name__ == '__main__':

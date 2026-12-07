@@ -1,12 +1,13 @@
 # Page source
 
-`build_program.py` builds `index.html` and `aip-2026-program.html` from these files:
+`build_program.py` builds hosted `index.html` (plus `program-assets/` and `sw.js`) and the self-contained `aip-2026-program.html` from these files:
 
 - `page.html`: the HTML, from `<!DOCTYPE html>` to `</html>`, with the small scripts and
-  styles in `<head>` that must run before the first paint. Two lines in it,
-  `@@INCLUDE styles.css@@` and `@@INCLUDE js/*.js@@`, stand for the other files.
+  styles in `<head>` that must run before the first paint. Its include markers stand for the other files.
 - `styles.css`: the page's main `<style>`.
-- `js/`: the page's main `<script>`, in parts by area (see `js/README.md`).
+- `js/`: the page's main JavaScript, in parts by area (see `js/README.md`).
+- `program-loading.html`: the hosted edition's loading and error messages.
+- `service-worker.js`: the offline worker template, versioned at build time.
 
 `page_template()` in `build_program.py` replaces each `@@INCLUDE name@@` line with that file's
 text exactly as written, or for a pattern (`js/*.js`) with the text of every file it matches,

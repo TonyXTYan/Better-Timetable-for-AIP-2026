@@ -36,6 +36,7 @@ jobs:
         run: |
           mkdir site
           cp index.html aip-2026-program.html aip2026-data.json site/
+          cp -R program-assets site/
           cp sw.js manifest.webmanifest icon-192.png icon-512.png apple-touch-icon.png site/
           # search engines: Google Search Console verification, robots.txt and a sitemap
           cp googled7c618ed72854d0a.html robots.txt sitemap.xml site/

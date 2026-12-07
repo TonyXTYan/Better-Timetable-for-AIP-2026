@@ -5,7 +5,7 @@
 //   node tests/run.js                  build, then every test except pill
 //   node tests/run.js --full           ... and pill (slow: 15 to 25 minutes)
 //   node tests/run.js --only a,b       only these tests (names as listed below)
-//   node tests/run.js --no-build       skip the rebuild and the index.html / aip-2026-program.html cmp
+//   node tests/run.js --no-build       skip the rebuild of both entry points
 //   node tests/run.js --repo <dir>     test another checkout (default: the folder above tests/)
 //
 // Each test's full output is written to tests/out/run/<name>.log.
@@ -65,6 +65,7 @@ const TESTS = [
   { name: 'chipmotion', run: [[T('chipmotion.js'), REPO]], judge: fails },
   { name: 'func29', run: [[T('func29.js'), REPO]], judge: fails },
   { name: 'sw', run: [[T('sw.js'), REPO]], judge: fails },
+  { name: 'program-loading', run: [[T('program-loading.js'), REPO]], judge: (o, _, codes) => ({ ok: codes[0] === 0 && /^ALL PASS$/m.test(o), info: last(o) }) },
   { name: 'swarm', run: [[T('swarm.js'), REPO]], judge: fails },
   { name: 'errors', run: [[T('errors.js'), REPO]], judge: o => {
     const e = count(o, /^(ERR|CONSOLE) /gm), cls = /^class (.*)$/m.exec(o);
@@ -119,8 +120,7 @@ if (!flag('--no-build')) {
   const t0 = Date.now();
   const b = spawnSync('python3', ['build_program.py'], { cwd: REPO, encoding: 'utf8', maxBuffer: 1 << 28 });
   fs.writeFileSync(path.join(LOGS, 'build.log'), (b.stdout || '') + (b.stderr || ''));
-  const same = b.status === 0 && spawnSync('cmp', ['-s', 'index.html', 'aip-2026-program.html'], { cwd: REPO }).status === 0;
-  report(same, 'build', b.status !== 0 ? `build_program.py exited ${b.status}` : same ? 'index.html = aip-2026-program.html' : 'index.html and aip-2026-program.html differ', Date.now() - t0);
+  report(b.status === 0, 'build', b.status === 0 ? 'rebuilt hosted and standalone editions' : `build_program.py exited ${b.status}`, Date.now() - t0);
   if (b.status !== 0) { console.log('build failed; see tests/out/run/build.log'); process.exit(1); }
 }
 
@@ -155,7 +155,7 @@ for (const t of chosen) {
 }
 
 if (!flag('--no-build')) {
-  const st = spawnSync('git', ['status', '--porcelain', '--', 'index.html', 'aip-2026-program.html'], { cwd: REPO, encoding: 'utf8' });
+  const st = spawnSync('git', ['status', '--porcelain', '--', 'index.html', 'aip-2026-program.html', 'sw.js', 'program-assets/'], { cwd: REPO, encoding: 'utf8' });
   if (st.status === 0 && st.stdout.trim()) console.log('note: the rebuild changed the committed page:\n' + st.stdout.trimEnd());
 }
 console.log(bad ? `\n${bad} FAILED (logs in tests/out/run/)` : '\nall passed');

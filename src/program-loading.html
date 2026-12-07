@@ -1,0 +1,31 @@
+<div class="program-load" id="programLoad" hidden>
+  <p id="programLoadWait" role="status" hidden><span class="program-spinner" aria-hidden="true"></span> Loading the timetable…</p>
+  <p id="programLoadError" role="alert" hidden>The timetable couldn’t load. <button type="button" class="linkish" id="programLoadRetry">Try again</button>, or <a href="https://indico.global/event/16926/timetable/">open the official program</a>.</p>
+</div>
+<noscript><p class="program-load">This interactive AIP Congress 2026 timetable needs JavaScript. <a href="https://indico.global/event/16926/timetable/">Browse the official program on Indico</a>.</p></noscript>
+<script>
+(() => {
+  const box = document.getElementById('programLoad'), wait = document.getElementById('programLoadWait');
+  const error = document.getElementById('programLoadError');
+  const nav = document.querySelector('.sticky-wrap');
+  nav.inert = true;
+  let loaded = false;
+  // Cache hits should not flash a spinner. A real wait needs a visible status.
+  const show = setTimeout(() => { box.hidden = wait.hidden = false; }, 240);
+  document.getElementById('programLoadRetry').onclick = () => location.reload();
+  window.aipHostedLoaded = () => {
+    loaded = true;
+    clearTimeout(show);
+    box.hidden = true;
+    nav.inert = false;
+    delete window.aipHostedLoaded;
+  };
+  document.addEventListener('DOMContentLoaded', () => {
+    if (loaded) return;
+    clearTimeout(show);
+    wait.hidden = true;
+    box.hidden = error.hidden = false;
+    document.body.classList.add('ready');
+  }, { once:true });
+})();
+</script>

@@ -1,39 +1,76 @@
-// Offline support for the program explorer.
-// The page is one self-contained file, so keeping a copy of it is enough.
-// Network first, so a new deploy shows on the next visit; the saved copy
-// answers when offline, or when conference wifi takes more than 4 seconds.
-const CACHE = 'aip2026-v2';
+// Generated as sw.js. A cache is a complete offline snapshot, not a network
+// mirror: a new HTML response must never replace an older working snapshot
+// before its matching program data and app code have been downloaded.
+const PREFIX = 'aip2026-bundle-';
+const VERSION = 'db0a8520675833b2';
+const CACHE = PREFIX + VERSION;
+const ASSETS = ["./program-assets/data-6d76d64ab6c755c2.js", "./program-assets/app-47c8026202cfeb0a.js"];
 const CORE = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const here = path => new URL(path, self.registration.scope).href;
+const hashed = /^data-[0-9a-f]{16}\.js$|^app-[0-9a-f]{16}\.js$/;
 
+async function bundled(url){
+  for (const key of (await caches.keys()).filter(key => key.startsWith(PREFIX)).reverse()){
+    const found = await (await caches.open(key)).match(url);
+    if (found) return found;
+  }
+}
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
+  event.waitUntil((async () => {
+    const shell = await fetch(here('./'), { cache:'reload' });
+    const stamp = '<meta name="aip-program-build" content="' + VERSION + '">';
+    // An edge cache can briefly have the old HTML with a new worker. Leave
+    // the working offline snapshot alone until the entire new release agrees.
+    if (!shell.ok || !(await shell.clone().text()).includes(stamp)) throw new Error('Timetable shell is not current yet');
+    const cache = await caches.open(CACHE);
+    const written = await Promise.allSettled([
+      cache.put(here('./'), shell),
+      cache.addAll(CORE.slice(1).map(path => new Request(here(path), { cache:'reload' }))),
+      ...ASSETS.map(async path => {
+        const url = here(path);
+        // Same hash = same contents, even across releases; do not transfer it again.
+        const response = await bundled(url) || await fetch(url);
+        if (!response.ok) throw new Error('Could not install ' + path);
+        await cache.put(url, response);
+      })
+    ]);
+    const failed = written.find(result => result.status === 'rejected');
+    if (failed){
+      await caches.delete(CACHE);
+      throw failed.reason;
+    }
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key))))
-    .then(() => self.clients.claim()));
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    // Keep the previous snapshot for an older tab still starting up. Never
+    // delete caches owned by other projects sharing this GitHub Pages origin.
+    const old = keys.filter(key => key.startsWith(PREFIX) && key !== CACHE);
+    await Promise.all([...old.slice(0, -1), ...keys.filter(key => key === 'aip2026-v2')].map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
-function fromCache(request){
-  return caches.match(request, { ignoreSearch: true })
-    .then(hit => hit || (request.mode === 'navigate' ? caches.match('./') : undefined));
+async function page(request){
+  const snapshot = await (await caches.open(CACHE)).match(here('./'));
+  const network = fetch(request).then(response => response.status >= 500 && snapshot ? snapshot : response, () => snapshot || Response.error());
+  if (!snapshot) return network;
+  let timer;
+  try { return await Promise.race([network, new Promise(resolve => { timer = setTimeout(() => resolve(snapshot), 4000); })]); }
+  finally { clearTimeout(timer); }
 }
-
 self.addEventListener('fetch', event => {
-  const request = event.request;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
-  const network = fetch(request).then(response => {
-    if (response.ok && response.type === 'basic'){
-      const copy = response.clone();
-      caches.open(CACHE).then(cache => cache.put(request, copy));
-    }
-    return response;
-  });
-  event.respondWith(new Promise(resolve => {
-    let settled = false;
-    const finish = response => { if (!settled && response){ settled = true; resolve(response); } };
-    network.then(finish, () => fromCache(request).then(hit => finish(hit || Response.error())));
-    setTimeout(() => fromCache(request).then(finish), 4000);
-  }));
+  const request = event.request, url = new URL(request.url), scope = self.registration.scope;
+  if (request.method !== 'GET' || !url.href.startsWith(scope)) return;
+  const path = url.pathname.slice(new URL(scope).pathname.length);
+  if (request.mode === 'navigate' && ['', 'index.html', 'aip-2026-program.html'].includes(path)){
+    event.respondWith(page(request));
+  } else if (path.startsWith('program-assets/') && hashed.test(path.slice('program-assets/'.length))){
+    event.respondWith(bundled(request.url).then(response => response || fetch(request)));
+  } else if (CORE.includes('./' + path)){
+    event.respondWith(caches.open(CACHE).then(cache => cache.match(request)).then(response => response || fetch(request)));
+  }
 });
