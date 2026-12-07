@@ -93,3 +93,20 @@ if (DLG_JS) for (const d of document.querySelectorAll('dialog')){
 // (the footer stays unseen until the first drawing, so it does not ride down the page as the program fills in)
 try { start(); } finally { document.body.classList.add('ready'); }
 if (standaloneApp() && state.starred.size) askPersist();
+// A Home Screen app keeps its own storage, apart from Safari's: stars saved in Safari are
+// not here. An app holding none says so once (APP_TIP_KEY), a little after the first
+// drawing, with Move to another device (opened at its Bring section) one press away. Not
+// over a shared agenda's banner or an open dialog: then it waits for another launch.
+const APP_TIP_KEY = 'aip2026-app-stars-tip';
+if (standaloneApp() && !state.starred.size){
+  let seen = true;
+  try { seen = localStorage.getItem(APP_TIP_KEY) === '1'; } catch (e) {}
+  if (!seen) setTimeout(() => {
+    if (state.starred.size || document.querySelector('dialog[open]') || !document.getElementById('sharedBanner').hidden) return;
+    try { localStorage.setItem(APP_TIP_KEY, '1'); } catch (e) {}
+    toast('Starred items in Safari? Use Move to bring them here.', { label: 'Move', ms: 12000, run: () => {
+      openMoveDialog(null);
+      document.getElementById('mdGetTitle').scrollIntoView({ block: 'start' });
+    } });
+  }, 1500);
+}

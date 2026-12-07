@@ -1,5 +1,8 @@
-// The Home Screen web app's own needs, in Chromium on file:// (no service worker): a
-// launch with no hash opens on the last view (iOS always launches at start_url, "./").
+// The Home Screen web app's own needs, in Chromium on file:// (no service worker; iOS's
+// navigator.standalone stands in for display-mode, which Playwright cannot emulate): a
+// launch with no hash opens on the last view (iOS always launches at start_url, "./");
+// persistent storage asked for with stars; .ics through the share sheet on a phone; toast
+// offers and Reload timetable; the one-time note that Safari's stars are not in the app.
 // usage: node tests/webapp.js [repoDir]
 const { chromium } = require('./lib/pw');
 const { pageUrl, repo } = require('./lib/paths');
@@ -133,7 +136,7 @@ const view = p => p.evaluate(() => ({ scope: state.scope, layout: state.layout, 
     // 6. A toast with an offer is pressable and runs it; Reload timetable shows in a Home
     // Screen app only (the update toast itself needs a served worker: not on file://).
     {
-      const [c, p] = await ctx(() => Object.defineProperty(navigator, 'standalone', { value: true }), { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      const [c, p] = await ctx(() => { Object.defineProperty(navigator, 'standalone', { value: true }); localStorage.setItem('aip2026-app-stars-tip', '1'); }, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
       await p.goto(BASE + '?now=2026-11-30T10:00#day=2026-12-08'); await ready(p);
       await p.evaluate(() => toast('Timetable updated', { label: 'Reload', run: () => { window.__ran = 1; } }));
       await p.locator('#toast .toast-go').tap();
@@ -150,6 +153,25 @@ const view = p => p.evaluate(() => ({ scope: state.scope, layout: state.layout, 
       await p.locator('#displayBtn').click();
       await p.waitForTimeout(300);
       ok(await p.evaluate(() => getComputedStyle(document.getElementById('dsReload')).display === 'none'), 'Reload timetable hidden in a browser tab');
+      await c.close();
+    }
+    // 7. The Home Screen app without stars says once that Safari's stars are not here, and
+    // its Move opens the Move dialog; never again after, and never in a browser tab.
+    {
+      const [c, p] = await ctx(() => Object.defineProperty(navigator, 'standalone', { value: true }), { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      await p.goto(BASE + '?now=2026-11-30T10:00#day=2026-12-08'); await ready(p);
+      await p.waitForSelector('#toast.show .toast-go', { timeout: 4000 }).catch(() => {});
+      ok(/Safari/.test(await p.locator('#toast').textContent()) && await p.locator('#toast .toast-go').isVisible(), 'stars tip shown in the Home Screen app');
+      await p.locator('#toast .toast-go').tap();
+      ok(await p.evaluate(() => moveDialog.open), 'its Move opens the Move dialog');
+      await p.reload(); await ready(p); await p.waitForTimeout(2200);
+      ok(!/Safari/.test(await p.locator('#toast').textContent() || '') || !(await p.evaluate(() => document.getElementById('toast').classList.contains('show'))), 'stars tip not shown twice');
+      await c.close();
+    }
+    {
+      const [c, p] = await ctx();
+      await p.goto(BASE + '?now=2026-11-30T10:00#day=2026-12-08'); await ready(p); await p.waitForTimeout(2200);
+      ok(!/Safari/.test(await p.locator('#toast').textContent() || ''), 'no stars tip in a browser tab');
       await c.close();
     }
   } finally { await b.close(); }
