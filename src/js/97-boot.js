@@ -67,3 +67,4 @@ if (DLG_JS) for (const d of document.querySelectorAll('dialog')){
 }
 // (the footer stays unseen until the first drawing, so it does not ride down the page as the program fills in)
 try { start(); } finally { document.body.classList.add('ready'); }
+if (standaloneApp() && state.starred.size) askPersist();

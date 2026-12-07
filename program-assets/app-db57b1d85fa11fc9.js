@@ -276,6 +276,23 @@ let viewGen = 0;
 function persistStars(){
   viewGen++;
   try { localStorage.setItem('aip2026-stars', JSON.stringify([...state.starred])); } catch(e){}
+  if (state.starred.size) askPersist();
+}
+// Stars are the one thing here that cannot be fetched again: ask the browser not to evict
+// this site's storage (Safari tabs drop it after 7 days unvisited; iOS 17 and later answer
+// persist() by themselves, without a prompt), once a page: when a star is first saved,
+// and at launch in a Home Screen app that holds stars (97-boot). Already persistent, or
+// no answer: nothing more is asked.
+let persistAsked = false;
+function askPersist(){
+  const s = navigator.storage;
+  if (persistAsked || !s || typeof s.persist !== 'function') return;
+  persistAsked = true;
+  try { Promise.resolve(typeof s.persisted === 'function' ? s.persisted() : false).then(p => p || s.persist()).catch(() => {}); } catch (e) {}
+}
+// A Home Screen app: display-mode standalone, or iOS's own flag (older WebKit)
+function standaloneApp(){
+  try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; }
 }
 // The My agenda badge counts what My agenda lists: a saved session with starred talks
 // in it is one item, as in the day tabs.
@@ -15244,5 +15261,6 @@ if (DLG_JS) for (const d of document.querySelectorAll('dialog')){
 }
 // (the footer stays unseen until the first drawing, so it does not ride down the page as the program fills in)
 try { start(); } finally { document.body.classList.add('ready'); }
+if (standaloneApp() && state.starred.size) askPersist();
 
 window.aipHostedLoaded?.();

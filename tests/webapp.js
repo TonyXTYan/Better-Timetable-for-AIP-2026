@@ -70,6 +70,34 @@ const view = p => p.evaluate(() => ({ scope: state.scope, layout: state.layout, 
       ok(v.scope === 'program' && v.layout === 'list' && v.day === '2026-12-09', 'explicit hash wins over the saved view: ' + JSON.stringify([v.scope, v.layout, v.day]));
       await c.close();
     }
+    // 4. Storage kept from eviction: persist() asked once, after the first star (not at a
+    // browser tab's launch), and at a Home Screen launch that holds stars.
+    const stubPersist = () => {
+      window.__persist = 0;
+      if (navigator.storage) { navigator.storage.persisted = () => Promise.resolve(false); navigator.storage.persist = () => { window.__persist++; return Promise.resolve(true); }; }
+    };
+    {
+      const [c, p] = await ctx(stubPersist);
+      await p.goto(BASE + '?now=2026-11-30T10:00#day=2026-12-08'); await ready(p);
+      ok(await p.evaluate(() => window.__persist) === 0, 'no persist() at launch in a tab without stars');
+      await p.locator('#agenda button.star[data-sstar]').first().click();
+      await p.waitForTimeout(100);
+      await p.locator('#agenda button.star[data-sstar]').nth(1).click();
+      await p.waitForTimeout(100);
+      ok(await p.evaluate(() => window.__persist) === 1, 'persist() once after stars are saved: ' + await p.evaluate(() => window.__persist));
+      await c.close();
+    }
+    {
+      // (display-mode cannot be emulated: iOS's own navigator.standalone stands in for it)
+      const [c, p] = await ctx(() => { Object.defineProperty(navigator, 'standalone', { value: true }); window.__persist = 0;
+        navigator.storage.persisted = () => Promise.resolve(false); navigator.storage.persist = () => { window.__persist++; return Promise.resolve(true); }; });
+      await p.goto(BASE + '?now=2026-11-30T10:00#day=2026-12-08'); await ready(p);
+      ok(await p.evaluate(() => window.__persist) === 0, 'no persist() at a Home Screen launch without stars');
+      await p.evaluate(() => localStorage.setItem('aip2026-stars', JSON.stringify([DATA.days[2].slots[0].id])));
+      await p.reload(); await ready(p);
+      ok(await p.evaluate(() => window.__persist) === 1, 'persist() at a Home Screen launch with stars');
+      await c.close();
+    }
   } finally { await b.close(); }
   console.log(fails ? `${fails} FAILED` : 'ALL PASS');
   process.exit(fails ? 1 : 0);
