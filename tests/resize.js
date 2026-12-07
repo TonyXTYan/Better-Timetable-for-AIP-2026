@@ -9,15 +9,24 @@
 //     a person) is there again after the width changes, there and back, folded or not, in
 //     the list, both day calendars, My agenda and Participants. Chromium's own scroll
 //     anchoring is turned off (overflow-anchor:none), as Safari has none.
+//  4. The full-bleed safe-area model: with no insets the gutters, the toolbar and the hero
+//     are as they were (20px; the bar's top padding 0); with a phone's insets on its side
+//     the content keeps off the notch while the backgrounds run edge to edge, and upright
+//     with a top and bottom inset the stuck bar's row and the page's end keep off them.
+//     RESIZE_BASE=<dir or git revision> also compares the key elements' boxes, with no
+//     insets, against that build (for this change: RESIZE_BASE=7db9aa4).
 // usage: node tests/resize.js [repoDir]   (AIP_PHONE_WEBKIT=1: in WebKit)
 const { chromium, webkit } = require('./lib/pw');
-const { pageUrl, repo } = require('./lib/paths');
+const { pageUrl, repo, outDir, ROOT } = require('./lib/paths');
+const { execSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
 const REPO = repo(process.argv[2]);
 const BASE = pageUrl(REPO) + '?now=2026-12-08T11:40';
 let fails = 0;
 const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('PASS', m); };
 // the safe-area variables the page reads (set inline on the root: they win over env())
-const INSET_VARS = ['--app-safe-t', '--app-safe-r', '--app-safe-b', '--app-safe-l'];
+const INSET_VARS = ['--sa-t', '--sa-r', '--sa-b', '--sa-l'];
 const ready = async p => { await p.waitForFunction(() => document.body.classList.contains('ready')); await p.waitForTimeout(200); };
 
 (async () => {
@@ -162,6 +171,92 @@ const ready = async p => { await p.waitForFunction(() => document.body.classList
         ok(good && Math.abs(back.top - w0.top) <= 12 && !p.errs.length, `3. ${what}: ${sel} (at ${w0.top}/${w0.h}) kept at the top through ${out.join(', ')}; back at 390 ${back.top}px from the line${p.errs.length ? ' errors ' + p.errs : ''}`);
       } finally { await c.close(); }
     }
+    // 4. The safe-area model
+    const gut = p => p.evaluate(() => {
+      const cs = sel => getComputedStyle(document.querySelector(sel)), px = v => Math.round(parseFloat(v) * 10) / 10;
+      return { hero: [px(cs('.hero-inner').paddingLeft), px(cs('.hero-inner').paddingRight)], bar: [px(cs('.toolbar').paddingLeft), px(cs('.toolbar').paddingRight)],
+        main: [px(cs('#agenda').paddingLeft), px(cs('#agenda').paddingRight)], foot: [px(cs('body > footer').marginLeft), px(cs('body > footer').marginRight)],
+        wrapTop: [px(cs('.sticky-wrap').paddingTop), px(cs('.sticky-wrap').marginTop), cs('.sticky-wrap').top] };
+    });
+    for (const [w, h, side] of [[390, 844, 20], [1280, 900, 20], [667, 375, 10]]){
+      const [c, p] = await open(w, h);
+      try {
+        const g = await gut(p);
+        ok(g.hero.concat(g.main, g.foot).every(v => v === 20) && g.bar.every(v => v === side) && g.wrapTop[0] === 0 && [12, 16].includes(g.wrapTop[1]) && g.wrapTop[2] === '0px',
+          `4. no insets, ${w}x${h}: gutters 20px (toolbar ${side}px), the bar's top as it was: ${JSON.stringify(g)}`);
+      } finally { await c.close(); }
+    }
+    // a phone on its side (the notch at the left, the home indicator under it)
+    for (const [w, h, ins, hash] of [[844, 390, [0, 59, 21, 59], ''], [932, 430, [0, 59, 21, 59], '#layout=calendar&orient=h&day=2026-12-08'], [951, 585, [20, 42, 16, 10], '']]){
+      const [c, p] = await open(w, h, hash);
+      try {
+        await p.evaluate(([v, ins]) => v.forEach((n, i) => document.documentElement.style.setProperty(n, ins[i] + 'px')), [INSET_VARS, ins]);
+        await p.evaluate(() => scrollTo({ top: programTop() + 300, behavior: 'instant' }));
+        await p.waitForTimeout(300);
+        const m = await p.evaluate(() => {
+          const R = sel => { const e = document.querySelector(sel); if (!e) return null; const r = e.getBoundingClientRect(); return [r.left, r.right].map(Math.round); };
+          // what shows of the content: the bar's parts, the cards or calendar in sight, the footer's
+          // text (not the day tabs' strip, which runs 4px into the gutter for its focus rings)
+          const parts = [...document.querySelectorAll('.toolbar > :not(#daytabs), #agenda .card[data-sid], #agenda .hz-day, body > footer .cols')].filter(e => { const r = e.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight || e.matches('footer .cols'); });
+          return { wrap: R('.sticky-wrap'), hero: R('header.hero'), sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth,
+            left: Math.round(Math.min(...parts.map(e => e.getBoundingClientRect().left))), right: Math.round(Math.max(...parts.map(e => e.getBoundingClientRect().right))) };
+        });
+        ok(m.wrap[0] === 0 && m.wrap[1] === w && m.hero[0] === 0 && m.hero[1] === w && m.left >= ins[3] && m.right <= w - ins[1] && m.sw <= m.cw,
+          `4. insets ${ins} at ${w}x${h}${hash ? ' ' + hash.slice(1, 16) : ''}: bar and header edge to edge (${m.wrap}, ${m.hero}), content within ${m.left}..${m.right}, no sideways scroll`);
+        ok(!p.errs.length, `4. ${w}x${h}: no page errors ${p.errs}`);
+      } finally { await c.close(); }
+    }
+    // upright with a top and a bottom inset (a Home Screen app under the status bar)
+    {
+      const ins = [47, 0, 34, 0];
+      const [c, p] = await open(390, 844, '#day=2026-12-08&layout=calendar&orient=h');
+      try {
+        const tuck0 = await p.evaluate(() => Math.round(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toolbar-h')) - parseFloat(getComputedStyle(document.querySelector('#agenda .hz-top')).top)));
+        // (insets change with the viewport, which a resize event says: the bar is measured again)
+        await p.evaluate(([v, ins]) => { v.forEach((n, i) => document.documentElement.style.setProperty(n, ins[i] + 'px')); dispatchEvent(new Event('resize')); }, [INSET_VARS, ins]);
+        await p.waitForTimeout(150);
+        const top = await p.evaluate(() => Math.round(document.querySelector('.hero h1').getBoundingClientRect().top));
+        await p.evaluate(() => scrollTo({ top: programTop() + 600, behavior: 'instant' }));
+        await p.waitForTimeout(400);
+        const st = await p.evaluate(() => {
+          const w = stickyWrap.getBoundingClientRect(), t = document.querySelector('.toolbar').getBoundingClientRect();
+          // (the day's ruler, stuck under the bar: its top is the root's --toolbar-h less what it
+          // tucks under the bar's foot, the same with insets as without)
+          const e = document.querySelector('#agenda .hz-top'), root = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--toolbar-h'));
+          return { wrapTop: Math.round(w.top), row: Math.round(t.top), edge: Math.round(w.bottom), root, head: Math.round(e.getBoundingClientRect().top), tuck: Math.round(root - parseFloat(getComputedStyle(e).top)) };
+        });
+        await p.evaluate(() => scrollTo({ top: 1e6, behavior: 'instant' }));
+        await p.waitForTimeout(300);
+        const end = await p.evaluate(() => Math.round(innerHeight - document.querySelector('body > footer').lastElementChild.getBoundingClientRect().bottom));
+        ok(top >= ins[0] && st.wrapTop === 0 && st.row >= ins[0] && st.root === st.edge && st.head === st.edge - st.tuck && st.tuck === tuck0 && end >= ins[2],
+          `4. insets ${ins} upright: title at ${top}px, stuck bar from 0 with its row at ${st.row}px, edge ${st.edge}px = --toolbar-h ${st.root}px, the day's ruler stuck at ${st.head}px (${st.tuck}px under the bar's foot, ${tuck0}px with no insets), the footer's text ${end}px above the bottom`);
+      } finally { await c.close(); }
+    }
+    // with no insets, the key elements' boxes against a build from before the change
+    const baseArg = process.env.RESIZE_BASE;
+    if (baseArg){
+      let dir = path.resolve(baseArg);
+      if (!fs.existsSync(path.join(dir, 'index.html'))){
+        dir = path.join(outDir('resize'), 'base-' + baseArg.replace(/[^\w.-]/g, '_'));
+        if (!fs.existsSync(path.join(dir, 'index.html'))){ fs.mkdirSync(dir, { recursive: true }); execSync(`git -C "${ROOT}" archive ${baseArg} | tar -x -C "${dir}"`); }
+      }
+      const KEY = ['header.hero', '.hero-inner', '.hero h1', '#heroNow', '.sticky-wrap', '.toolbar', '#daytabs', '#displayBtn', '#nowBtn', '#agenda', '#agenda .card[data-sid]', '#agenda .hz-day', '#agenda .vt-day', 'body > footer', 'body > footer .foot-ack'];
+      const boxes = async (url, w, h, scroll) => {
+        const c = await b.newContext({ viewport: { width: w, height: h }, isMobile: w < 1000, hasTouch: w < 1000, reducedMotion: 'reduce' });
+        const p = await c.newPage();
+        await p.goto(url); await ready(p);
+        if (scroll){ await p.evaluate(() => { scrollTo({ top: programTop() + 1500, behavior: 'instant' }); tbCompact(true, false); }); await p.waitForTimeout(400); }
+        const r = await p.evaluate(K => K.map(sel => { const e = document.querySelector(sel); if (!e) return null; const q = e.getBoundingClientRect(); return [q.left, q.top, q.width, q.height].map(v => Math.round(v * 2) / 2); }).concat([[scrollY, document.documentElement.scrollHeight]]), KEY);
+        await c.close();
+        return r;
+      };
+      for (const [w, h] of [[390, 844], [690, 840], [760, 800], [840, 690], [844, 390], [1024, 1366], [1280, 900]])
+        for (const [hash, scroll] of [['', false], ['', true], ['#layout=calendar&orient=h&day=2026-12-08', false], ['#layout=calendar&orient=v&day=2026-12-08', true]]){
+          const a = await boxes(pageUrl(dir) + '?now=2026-12-08T11:40' + hash, w, h, scroll), z = await boxes(BASE + hash, w, h, scroll);
+          const diff = KEY.concat(['scroll']).filter((k, i) => JSON.stringify(a[i]) !== JSON.stringify(z[i])).map(k => `${k} ${JSON.stringify(a[KEY.concat(['scroll']).indexOf(k)])} -> ${JSON.stringify(z[KEY.concat(['scroll']).indexOf(k)])}`);
+          ok(!diff.length, `4. no insets, ${w}x${h}${hash ? ' ' + hash.slice(1, 25) : ''}${scroll ? ' scrolled, bar folded' : ''}: key boxes as in ${baseArg}${diff.length ? ': ' + diff.join('; ') : ''}`);
+        }
+    } else console.log('(RESIZE_BASE not set: no comparison with an earlier build)');
   } finally { await b.close(); }
   console.log('FAILS', fails);
   process.exitCode = fails ? 1 : 0;

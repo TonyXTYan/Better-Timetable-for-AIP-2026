@@ -23,7 +23,7 @@ try{
    try{
     await p.goto(base+'#view=agenda&layout=calendar');
     await p.waitForFunction(()=>document.body.classList.contains('ready'));
-    await p.evaluate(v=>['t','r','b','l'].forEach((side,i)=>document.documentElement.style.setProperty('--app-safe-'+side,v[i]+'px')),inset);
+    await p.evaluate(v=>['t','r','b','l'].forEach((side,i)=>document.documentElement.style.setProperty('--sa-'+side,v[i]+'px')),inset);
     const bounds=async sel=>{
      const l=p.locator(sel);await l.waitFor({state:'visible'});
      assert.ok(await l.evaluate((e,[t,r,b,l])=>{

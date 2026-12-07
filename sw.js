@@ -2,7 +2,7 @@
 // mirror: a new HTML response must never replace an older working snapshot
 // before its matching program data and app code have been downloaded.
 const PREFIX = 'aip2026-bundle-';
-const VERSION = 'be729271e2765faf';
+const VERSION = '177cdd1e9e9a6919';
 const CACHE = PREFIX + VERSION;
 const ASSETS = ["./program-assets/data-ef9a117af1b2091f.js", "./program-assets/app-454a3e51bebef932.js"];
 const CORE = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
