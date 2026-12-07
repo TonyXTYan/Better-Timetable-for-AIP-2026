@@ -16043,6 +16043,9 @@ document.getElementById('sharedBanner').addEventListener('click', e => {
  *  - A block with text of its own is typed in place, not dragged out: its cursor flies to the
  *    start of the text, turns into an I-beam and types it (the controls and icons in it fade in
  *    meanwhile). A block with no text is dragged out and swept in as upstream.
+ *  - Card by card (options.unitOf): the cursors work on a few cards at a time, in reading
+ *    order, a crew on each, and move on together once a card is built; cards that come into
+ *    view queue, and one left waiting too long comes in without cursors.
  *  - The glue at the end (swarmEgg) keeps the reader's last place in the program, goes back
  *    there on a press (the button is in the footer), picks the blocks on screen, sets the pace
  *    and wires the footer button, stopping, focus and the reduced-motion cross-fade.
@@ -16075,7 +16078,8 @@ const swarmEgg = (() => {
   // in without one (swept), so far, and of those how many typed their text (typed: by a
   // cursor's I-beam, selfTyped: with none); and the egg's phase (off, first: the first build,
   // on: it stays).
-  const live = { observers: 0, listeners: 0, held: 0, drawn: 0, swept: 0, typed: 0, selfTyped: 0, phase: "off" };
+  // (cards: the cards being built now, and the most at once so far; options.unitOf)
+  const live = { observers: 0, listeners: 0, held: 0, drawn: 0, swept: 0, typed: 0, selfTyped: 0, cards: 0, cardsMax: 0, phase: "off" };
   // AIP: a persistent swarm's blocks measure themselves at most once per stamp; the frame loop
   // and the dispatcher each start a new one.
   let stamp = 0;
@@ -16274,6 +16278,20 @@ const swarmEgg = (() => {
     // TYPE_QUEUE per cursor waiting, one types itself without a cursor (task.quick).
     const TYPE_STALE = 2400;
     const TYPE_QUEUE = 3;
+    // AIP: card by card (options.unitOf(node): the card a block belongs to, or null: a card of
+    // its own). The cursors work on the blocks of a few cards only (`units`, else 1 to 3 by how
+    // many cursors there are), taken in reading order, and move on, together, once a card's
+    // blocks are all built: a crew building each card, its frame, title and lines at once, not
+    // cursors scattered over the page. Cards that come into view queue in reading order. A
+    // card that waits longer than UNIT_STALE, or past UNIT_QUEUE per card being built, comes
+    // in without cursors (task.quick: typed fast, or swept), so a fast scroll never stalls it;
+    // the first screen's cards always wait for theirs.
+    const unitOf = options.unitOf || null;
+    const unitKey = (t) => t.unit ?? (t.unit = unitOf(t.node) || t.node);
+    const UNIT_STALE = 4000;
+    const UNIT_QUEUE = 3;
+    const activeUnits = new Map(); // card -> when it was taken up
+    const before = (a, b) => (a.node === b.node ? 0 : a.node.compareDocumentPosition(b.node) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1);
 
     let state = "idle"; // idle, running, leaving (AIP: a persistent swarm's last 300ms), ended
     let done = false; // finish() was called: every tween jumps to its end
@@ -16384,6 +16402,8 @@ const swarmEgg = (() => {
 
     // AIP: a persistent swarm keeps every cursor (upstream: no more than there are tasks).
     const count = Math.max(1, persist ? agents.length : Math.min(agents.length, tasks.length));
+    // AIP: cards built at once: a crew of about 4 cursors on each, 3 at most (2 for a phone's 5 or 6)
+    const UNITS = options.units > 0 ? options.units : Math.min(3, Math.max(1, Math.ceil(count / 4)));
     const cursors = Array.from({ length: count }, (_, a) => {
       const agent = { text: "#fff", ...agents[a % agents.length] };
       // AIP: an opacity transition (an idle cursor is dimmed, see goIdle).
@@ -16491,6 +16511,12 @@ const swarmEgg = (() => {
     const spot = (c, from) => {
       const w = innerWidth;
       const h = innerHeight;
+      // AIP: card by card, a free cursor waits by a card being built (its crew), not at the side
+      const near = gatherRect();
+      if (near) {
+        const r = (a, b) => a + Math.random() * (b - a);
+        return { x: Math.min(w - 28, Math.max(12, r(near.left - 24, near.right + 8))), y: Math.min(h * 0.92, Math.max(h * 0.08, r(near.top - 16, near.bottom + 8))) };
+      }
       const band = c.side ? [w * 0.8, w - 28] : [12, Math.max(40, w * 0.2)];
       const inView = from.x > -20 && from.x < w + 20 && from.y > -20 && from.y < h + 20;
       const rnd = (a, b) => a + Math.random() * (b - a);
@@ -16505,7 +16531,8 @@ const swarmEgg = (() => {
         if (!c.idle || paused || state !== "running") return;
         const from = c.to;
         const to = spot(c, from);
-        const dur = 2600 + Math.random() * 1600;
+        // (to a card's crew, briskly)
+        const dur = unitOf && activeUnits.size ? 700 + Math.random() * 600 : 2600 + Math.random() * 1600;
         flipFor(c, to.x);
         c.drift = { from, to, t0: performance.now(), dur };
         c.to = c.from = to;
@@ -16650,6 +16677,15 @@ const swarmEgg = (() => {
     // persistent swarm a ready task past the first `count` waiting, or one waiting longer than
     // STALE, comes in by itself (a short sweep); the blocks given at the start always get a cursor.
     const free = new Set();
+    // AIP: the part on screen of a card being built (the first one in reading order), or null
+    const gatherRect = () => {
+      if (!unitOf) return null;
+      for (const u of activeUnits.keys()) {
+        const r = u.getBoundingClientRect();
+        if (r.width && r.bottom > 0 && r.top < innerHeight) return { left: r.left, right: r.right, top: Math.max(0, r.top), bottom: Math.min(innerHeight, r.bottom) };
+      }
+      return null;
+    };
     let building = 0;
     let quick = 0;
     let firstLeft = persist ? tasks.length : 0;
@@ -16732,9 +16768,34 @@ const swarmEgg = (() => {
         stamp++;
         const now = performance.now();
         let waiting = 0, waitingTyped = 0;
-        for (const task of [...tasks]) {
-          if (task.taken || !(done || task.seen) || (task.parent && !task.parent.built && !task.parent.shown)) continue;
+        const ready = tasks.filter((task) => !task.taken && (done || task.seen) && !(task.parent && !task.parent.built && !task.parent.shown));
+        // AIP: card by card: a card is done once none of its blocks is being built or ready
+        // (one still out of sight does not hold it: it queues again when it comes)
+        const gated = unitOf && !done && !rush;
+        let queued = null;
+        if (gated) {
+          ready.sort(before);
+          for (const u of [...activeUnits.keys()])
+            if (!tasks.some((t) => unitKey(t) === u && !t.built && (t.taken || ready.includes(t)))) activeUnits.delete(u);
+          queued = [];
+        }
+        for (const task of ready) {
+          if (task.taken) continue;
           task.readyAt ??= now;
+          if (gated) {
+            const u = unitKey(task);
+            if (!activeUnits.has(u)) {
+              if (activeUnits.size < UNITS) activeUnits.set(u, now);
+              else {
+                // waiting its turn: in the queue, or in by itself past its bound
+                if (!queued.includes(u)) queued.push(u);
+                if (!persist || task.first) continue;
+                if (queued.indexOf(u) >= UNIT_QUEUE * UNITS || now - task.readyAt > UNIT_STALE) quickReveal(task);
+                else soonest = Math.min(soonest, task.readyAt + UNIT_STALE);
+                continue;
+              }
+            }
+          }
           if (free.size && building < cap) {
             launch(task, nearest(task));
             continue;
@@ -16752,6 +16813,8 @@ const swarmEgg = (() => {
         }
       } while (again && state === "running");
       dispatching = false;
+      live.cards = activeUnits.size;
+      live.cardsMax = Math.max(live.cardsMax, live.cards);
       if (state !== "running") return;
       // (the first blocks all done, some of them taken away by the page before they were)
       if (firstLeft > 0 && !tasks.some((t) => t.first)) {
@@ -16809,6 +16872,7 @@ const swarmEgg = (() => {
     const end = (completed) => {
       if (state === "ended") return;
       state = "ended";
+      live.cards = 0;
       cancelAnimationFrame(frame);
       clearTimeout(exitTimer);
       active.forEach((tw) => tw.reject(ABORT));
@@ -16845,6 +16909,7 @@ const swarmEgg = (() => {
     const begin = () => {
       if (state !== "idle") return;
       state = "running";
+      live.cards = live.cardsMax = 0;
       // AIP: the cursors join one by one (upstream: each pulls tasks after the same delay).
       cursors.forEach((c, a) =>
         tween(a * 0.2).then(() => {
@@ -17304,6 +17369,17 @@ const swarmEgg = (() => {
     "footer .cols > *", "footer h2", "footer .foot-display", "footer .foot-tips > li",
     "footer .foot-links > li", "footer .foot-facts > div", "footer .foot-egg",
   ].join(",");
+  // The cards it builds one at a time (a crew on each: swarmBuildPage's unitOf): a header, the
+  // toolbar, a session's card, a My agenda row or day, a person, a column of the footer; in a
+  // calendar not each bar (one block apiece: a crew of four on a bar left most of them idle,
+  // and Horizontal's first screen took 7s) but what holds a few: a stream's lane in Horizontal,
+  // a slot's group in a day's grid, a day's column in the week. A block in none is a card of
+  // its own (a time block's frame, its time).
+  const SWARM_CARDS = [
+    "header.hero", ".toolbar", ".card", ".ag-row", ".ag-day", ".hz-lane", ".vt-grp", ".vt-ch", ".week-col", ".week-dayh",
+    ".people-list > *", "footer .cols > *",
+  ].join(",");
+  const swarmCard = (n) => n.closest(SWARM_CARDS);
   const SWARM_CAP = 48; // blocks at most in the first build; the smallest leaves past it come in with their parent
   const SWARM_AT_ONCE = 12; // blocks drawn at once, once the swarm stays
   const SWARM_NAMES = ["Curie", "Feynman", "Noether", "Bose", "Meitner", "Dirac", "Bragg", "Wu",
@@ -17480,7 +17556,7 @@ const swarmEgg = (() => {
     const speed = Math.min(3.4, Math.max(1, est / target));
     const picked = new Set(nodes);
     const swarm = swarmBuildPage(nodes, {
-      agents: swarmAgents(nAgents), speed, typeSpeed: 1.4, typeMax: 2.8, typeInto: ".t-open", className: "swarm-egg", cap: SWARM_AT_ONCE,
+      agents: swarmAgents(nAgents), speed, typeSpeed: 1.4, typeMax: 2.8, typeInto: ".t-open", unitOf: swarmCard, className: "swarm-egg", cap: SWARM_AT_ONCE,
       hint: coarse ? "Tap or press any key to stop" : "Press any key or click to stop",
       persist: { blocks: SWARM_BLOCKS, accept: swarmLater, built: seen.filter((x) => !picked.has(x)) },
       onFirstBuilt: () => { swarm.setSpeed(pace); live.phase = "on"; },
@@ -17565,6 +17641,8 @@ const swarmEgg = (() => {
     debug: () => ({ ...live, layers: document.querySelectorAll(".swarm-egg").length }),
     // (for tests/swarm-typing.js: the typing rhythm, with a random source of the test's own)
     typingSteps,
+    // (and the card a block belongs to, null: one of its own)
+    card: swarmCard,
   };
 })();
 // ---------- display options ----------

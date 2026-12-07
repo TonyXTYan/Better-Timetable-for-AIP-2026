@@ -10,6 +10,10 @@
 //     go forward, to the text's end)
 //   - after a scroll, the blocks that come into view are typed by I-beam cursors too (not swept
 //     in), the screen done within a bound
+//   - card by card: at any moment the text being typed is in at most N cards (N: 1 to 3, by the
+//     number of cursors; a frame or two more while one card hands over to the next), never
+//     more cards at once than that by the swarm's own count, and the cards start in reading
+//     order; the first screen within about 6s at 1280
 //   - a long line (longer than a block types in full) keeps its markup, links and wrapping
 //   - a key (a tap on a phone) stops it: the DOM as it was, no highlight left, nothing held,
 //     observed or listened to, nothing left inert
@@ -28,7 +32,8 @@ const SAMPLE = () => {
   const picked = swarmEgg.pick(), set = new Set(picked);
   const own = n => { for (let e = n.parentElement; e; e = e.parentElement) if (set.has(e)) return e; return null; };
   const card = picked.find(c => c.matches('.card') && c.querySelector('.star') && c.querySelector('.meta')?.textContent.trim());
-  const s = window.__ty = { frames: 0, ib: 0, ibMax: 0, ibIdle: 0, near: 0, far: 0, inButton: 0, typed: new Set(), boxes: new Map(), card, cardTyped: false, done: false };
+  const s = window.__ty = { frames: 0, ib: 0, ibMax: 0, ibIdle: 0, near: 0, far: 0, inButton: 0, typed: new Set(), boxes: new Map(), card, cardTyped: false, done: false,
+    t0: performance.now(), tFirst: 0, cardFrames: 0, over: 0, cardsMax: 0, order: [] };
   const xy = n => { const m = /translate3d\(([-\d.]+)px, ([-\d.]+)px/.exec(n.style.transform); return m ? { x: +m[1], y: +m[2] } : null; };
   const step = () => {
     const L = document.querySelector('.swarm-egg');
@@ -68,10 +73,21 @@ const SAMPLE = () => {
       if (starts.some(q => Math.hypot(q.x - pt.x, q.y - pt.y) < 30)) s.near++; else s.far++;
     }
     s.ib += ib; s.ibMax = Math.max(s.ibMax, ib);
+    // the cards with text being typed this frame (a block in no card: one more)
+    const cards = new Set(ranges.map(r => swarmEgg.card(r.startContainer.parentElement) || 'other'));
+    for (const c of cards) if (c !== 'other' && !s.order.includes(c)) s.order.push(c);
+    if (cards.size) { s.cardFrames++; s.cardsMax = Math.max(s.cardsMax, cards.size); s.over += cards.size > s.units ? 1 : 0; }
     if (ib && !ranges.length) s.ibIdle++;
     if (swarmEgg.debug().phase === 'on' && !ranges.length) {
       // the build is over: every box against every block typed
       s.done = true;
+      s.tFirst = performance.now() - s.t0;
+      // (reading order: of each two cards in a row, how often the first comes first in the page)
+      let inOrder = 0;
+      for (let i = 1; i < s.order.length; i++) if (s.order[i - 1].compareDocumentPosition(s.order[i]) & Node.DOCUMENT_POSITION_FOLLOWING) inOrder++;
+      s.orderFrac = s.order.length > 1 ? inOrder / (s.order.length - 1) : 1;
+      s.order = s.order.length;
+      s.dbgCardsMax = swarmEgg.debug().cardsMax;
       const rect = n => n.getBoundingClientRect();
       s.boxedText = [...s.typed].filter(n => [...s.boxes.values()].some(b => {
         const r = rect(n), l = Math.max(0, r.left), t = Math.max(0, r.top);
@@ -83,7 +99,10 @@ const SAMPLE = () => {
     }
     requestAnimationFrame(step);
   };
-  requestAnimationFrame(step);
+  // (cards at once, as the swarm sets them: 1 to 3, by how many cursors it has)
+  const first = () => { const L = document.querySelector('.swarm-egg'); if (!L) return requestAnimationFrame(first);
+    const n = L.querySelectorAll(':scope > div > svg').length; s.units = Math.min(3, Math.max(1, Math.ceil(n / 4))); requestAnimationFrame(step); };
+  requestAnimationFrame(first);
 };
 const result = p => p.evaluate(() => { const s = window.__ty; return { ...s, typed: s.typed.size, boxes: s.boxes.size, card: !!s.card }; });
 
@@ -151,6 +170,13 @@ const stopAndCheck = async (p, width, height, html, sel, inert0) => {
         assert.ok(s.near / (s.near + s.far) >= 0.9, `the I-beam is at the typing point (${s.near} near, ${s.far} away)`);
         assert.ok(s.ibAfter === 0 && s.arrowsAfter >= 3, `arrows once the build is over (${s.arrowsAfter} arrows, ${s.ibAfter} I-beams)`);
         assert.ok(s.typed >= 5, `blocks typed (${s.typed})`);
+        // card by card
+        assert.ok(s.dbgCardsMax <= s.units, `at most ${s.units} cards at once by the swarm's count (${s.dbgCardsMax})`);
+        assert.ok(s.cardsMax <= s.units + 1 && s.over <= Math.max(2, s.cardFrames * 0.05),
+          `text typed in at most ${s.units} cards at a time (${s.cardsMax} at most; ${s.over} of ${s.cardFrames} frames over)`);
+        assert.ok(s.orderFrac >= 0.8, `cards start in reading order (${(s.orderFrac * 100).toFixed(0)}% of ${s.order})`);
+        if (width > 600) assert.ok(s.tFirst < 7000, `the first screen within a bound (${Math.round(s.tFirst)}ms)`);
+        console.log('PASS', width, `card by card: ${s.order} cards, at most ${s.cardsMax} typing at once (${s.units} allowed), ${(s.orderFrac * 100).toFixed(0)}% in reading order, first screen ${Math.round(s.tFirst)}ms`);
         assert.deepEqual(s.boxedText, [], 'no drag box with a size tag for a block that types');
         assert.equal(s.inButton, 0, `no text in a control hidden for typing: ${s.btn}`);
         assert.ok(s.card && s.cardTyped, 'a card with a star button types its meta line');
@@ -188,7 +214,10 @@ const stopAndCheck = async (p, width, height, html, sel, inert0) => {
 
       if (hl) {
         // After a scroll: what comes into view is typed by I-beams, within a bound.
-        await p.evaluate(() => { const s = window.__sc = { ib: 0, stop: false }; const step = () => { if (s.stop) return; s.ib += document.querySelectorAll('.swarm-egg .swarm-ibeam').length; requestAnimationFrame(step); }; requestAnimationFrame(step); });
+        await p.evaluate(units => { const s = window.__sc = { ib: 0, stop: false, frames: 0, over: 0, max: 0 }; const step = () => { if (s.stop) return; s.ib += document.querySelectorAll('.swarm-egg .swarm-ibeam').length;
+          const hl = CSS.highlights.get('swarm-untyped'), cards = new Set([...(hl || [])].map(r => swarmEgg.card(r.startContainer.parentElement) || 'other'));
+          if (cards.size) { s.frames++; s.max = Math.max(s.max, cards.size); if (cards.size > units) s.over++; }
+          requestAnimationFrame(step); }; requestAnimationFrame(step); }, s.units);
         const d0 = await p.evaluate(() => swarmEgg.debug());
         for (let i = 0; i < 3; i++) { await p.evaluate(h => scrollBy(0, Math.round(h * 0.4)), height); await p.waitForTimeout(120); }
         const t0 = Date.now();
@@ -196,11 +225,13 @@ const stopAndCheck = async (p, width, height, html, sel, inert0) => {
         await p.waitForFunction(() => !CSS.highlights.get('swarm-untyped')?.size && ![...document.querySelectorAll('#main [style*="opacity: 0"]')]
           .some(n => { const r = n.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < innerHeight; }), null, { timeout: 15000, polling: 100 });
         const took = Date.now() - t0;
-        const d1 = await p.evaluate(() => { window.__sc.stop = true; return { ...swarmEgg.debug(), ib: window.__sc.ib }; });
+        const d1 = await p.evaluate(() => { window.__sc.stop = true; return { ...swarmEgg.debug(), ...window.__sc }; });
         const typed = d1.typed - d0.typed, drawn = d1.drawn - d0.drawn, swept = d1.swept - d0.swept;
         assert.ok(d1.ib > 0 && typed >= 3, `I-beams type after a scroll (${typed} typed, ${d1.ib} I-beam frames)`);
         assert.ok(typed >= 0.6 * (drawn + swept), `most blocks after a scroll typed by a cursor (${typed} of ${drawn} drawn, ${swept} without a cursor)`);
         assert.ok(took < 12000, `the screen done within a bound (${took}ms)`);
+        // (cards past their wait come in typed fast without a cursor: a few more at once, briefly)
+        assert.ok(d1.over <= Math.max(3, d1.frames * 0.15), `after a scroll, card by card too (${d1.max} at most, ${d1.over} of ${d1.frames} frames over ${s.units})`);
         console.log('PASS', width, `after a scroll: ${typed} typed by I-beams, ${drawn - typed} dragged, ${swept} without a cursor, done in ${took}ms`);
       }
       await stopAndCheck(p, width, height, before, '#main', inert0);
