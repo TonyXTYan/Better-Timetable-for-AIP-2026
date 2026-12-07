@@ -536,7 +536,7 @@ document.getElementById('programOrient').addEventListener('click', e => {
     // toolbar, with the switch in it, stays as it was)
     TB.input = -1e9; TB.last = window.scrollY;
     orientLast = keep && { to, hz: keep.hz, talks: state.programTalks, any: keep.seen > 0, from, at: orientMark() };
-  }, null, { to: { orient: to }, pair: 'orient', dir: to === 'v' ? 'in' : 'out', reshape: true, sight: true, cap: mxOrientCap(), press: b });
+  }, null, { to: { orient: to }, pair: 'orient', dir: to === 'v' ? 'in' : 'out', reshape: true, sight: true, cap: mxOrientBudget(), press: b });
 });
 // Where the reader is in a day's calendar, to keep across Horizontal <-> Vertical: the
 // minute at the start of what shows (Horizontal: the canvas's left edge; Vertical: the

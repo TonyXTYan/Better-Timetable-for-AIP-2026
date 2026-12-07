@@ -205,7 +205,7 @@ function txStart(kind, fn, from, opts){
     txWatch(vt, t + redraw, (freeze, jank) => {
       if (pr) txPairNote(pr, opts.level, freeze, jank);
       if (log) txDbgEnd(log, { redraw, after, freeze, jank, named, mx: Object.entries(mxStat).map(([k, x]) => k + '=' + x).join(' '), plan: mxPlan });
-    });
+    }, opts.pair === 'orient');
   }, () => { shown(); if (sh) tbShiftStart(sh, true); if (log) txDbgEnd(log, { redraw, skipped: true }); if (R){ R.skipped = true; txpAt('ready', R); } });
   vt.updateCallbackDone.catch(e => console.error(e));
   vt.finished.catch(() => {}).then(() => {
@@ -302,6 +302,13 @@ function txGuards(kind, opts, t){
   // of the morph-only kind and the details dialog)
   const tier = vxTier();
   if (tier !== 'morph') return { kind, opts: o, none: true, enter: tier === 'fade' && kind !== 'dlg' && (kind !== 'mx' || !!o.pair), tier, why: ['view changes: ' + tier], v };
+  // The week overview and phone Talks mode create many separate pictures with
+  // little visible correspondence. In Auto, fade the live calendar instead of pausing
+  // to capture both screens. Selecting Morph explicitly keeps the bounded morph.
+  if (o.pair === 'orient' && !display.vx &&
+      (state.day === 'all' || (PHONE_MQ.matches && state.scope === 'program' && state.programTalks))){
+    return { kind, opts: o, none: true, enter: true, why: ['dense calendar'], v };
+  }
   const plain = w => { why.push(w); o.plain = true; if (kind === 'mx') kind = 'xf'; };
   if (o.pair){
     const p = txPairRec(o), lv = txPairLevel(o, p);
@@ -340,7 +347,7 @@ const txAged = (x, t) => x * 0.5 ** Math.max(0, (t - txSeen) / 1000);
 // where it reports them, so watching asks for no frame of its own: a transition that runs
 // on the compositor alone leaves the page's main thread idle; elsewhere, by a frame loop)
 const TX_LOAF = (() => { try { return PerformanceObserver.supportedEntryTypes.includes('long-animation-frame'); } catch (e){ return false; } })();
-function txWatch(vt, t, done){
+function txWatch(vt, t, done, orientation = false){
   const t1 = performance.now();
   let last = t1, worst = 0, on = true, obs = null;
   const freeze = t1 - t;
@@ -352,8 +359,16 @@ function txWatch(vt, t, done){
     try { obs = new PerformanceObserver(l => { if (on) take(l.getEntries()); }); obs.observe({ type: 'long-animation-frame' }); }
     catch (e){ obs = null; }
   }
-  if (!obs){
-    const tick = now => { if (!on) return; worst = Math.max(worst, now - last); last = now; requestAnimationFrame(tick); };
+  if (!obs || orientation){
+    // LoAF only reports frames >=50ms. For orientation, also sample frame gaps
+    // under that threshold; the first callback merely establishes the clock.
+    let frame = null;
+    const tick = now => {
+      if (!on) return;
+      if (!orientation || frame !== null) worst = Math.max(worst, now - (orientation ? frame : last));
+      frame = last = now;
+      requestAnimationFrame(tick);
+    };
     requestAnimationFrame(tick);
   }
   vt.finished.catch(() => {}).then(() => {
@@ -376,13 +391,9 @@ function txWatch(vt, t, done){
 // Some never go below a floor (TX_PAIR_FLOOR): Sessions <-> Talks and My agenda's Show
 // full sessions always fold and unfold, if lighter, since a cross-fade there shows
 // nothing of what changed.
-// Horizontal <-> Vertical ('orient') redraws the same either way, and its items move on
-// the compositor, so it starts at 2 (every item on screen moves: mxOrientCap) whatever
-// the redraw, and steps down only on what its own morphs add: two in a row whose first
-// moving frame came over TX_ORI_DOWN[0] after the redraw, or whose worst frame took over
-// TX_ORI_DOWN[1] (or one over twice either); it steps back up after two within half
-// those. Its level 0, on a phone only (elsewhere it keeps 1 at least: txPairFloor),
-// takes no snapshot, as List <-> Calendar's.
+// Orientation starts lighter on phones in Auto and caps independent snapshots
+// even at full detail. It has a tighter frame budget than other pairs.
+// Explicit Morph keeps at least the light version; Auto can fall back to a fade.
 // Full program <-> My agenda in the calendar ('scope'), List <-> Calendar ('layout') and a
 // change of the streams shown ('filter') are held to the same rules: their items move on the
 // compositor whatever the two views cost to draw (TX_OWN), and the page is redrawn either
@@ -393,17 +404,12 @@ const TX_PAIR_LITE = 180, TX_PAIR_SLOW = 900, TX_PAIR_DOWN = [600, 125], TX_PAIR
 // (the pairs whose level 0 takes no snapshot at all: drawn at once, in place, faded in)
 const TX_PAIR_NOSNAP = new Set(['layout', 'orient', 'scope', 'filter']);
 // Horizontal <-> Vertical: [first moving frame after the redraw, worst frame while it moves]
-const TX_ORI_DOWN = [400, 250];
-// (the pairs held to that budget, each with its own record: Horizontal <-> Vertical, Full
-// program <-> My agenda in the calendar, List <-> Calendar, and the streams shown)
+const TX_ORI_DOWN = [120, 42], TX_OWN_DOWN = [400, 250];
+// Pairs that measure the morph overhead separately from the redraw.
 const TX_OWN = new Set(['orient', 'scope', 'layout', 'filter']);
-// (a pair's lowest level: Horizontal <-> Vertical's is 1 but on a phone, where a slow one
-// with a screen of talks can still go without the morph; its items move on the
-// compositor, so what a slow device pays is the wait before they move, not the motion)
-// (and Full program <-> My agenda in the list, anywhere: on a device too slow for its
-// snapshots, the full list's redraw and the page's own toolbar change and fade (tbShift)
-// show sooner than any morph would, so a slow desktop goes without one too: p.any0)
-const txPairFloor = p => TX_OWN.has(p.pair) ? (PHONE_MQ.matches || p.any0 ? 0 : 1) : TX_PAIR_FLOOR[p.pair] || 0;
+// Orientation in Auto, some phone switches, and scope changes on the list may
+// skip snapshots entirely. Explicit orientation Morph never drops below light.
+const txPairFloor = p => p.pair === 'orient' ? (display.vx === 'morph' ? 1 : 0) : TX_OWN.has(p.pair) ? (PHONE_MQ.matches || p.any0 ? 0 : 1) : TX_PAIR_FLOOR[p.pair] || 0;
 const txPairs = new Map();
 // (List <-> Calendar changes the layout itself: its record is the view's but for that,
 // so both ways share it)
@@ -421,10 +427,14 @@ function txPairRec(o){
   return txPairs.get(k);
 }
 function txPairLevel(o, p){
-  if (p.level !== null) return p.level;
+  if (p.level !== null) return p.pair === 'orient' ? Math.max(txPairFloor(p), p.level) : p.level;
   // (Horizontal <-> Vertical redraws as much either way, morph or not: only what the
   // morph adds counts, as it is measured)
-  if (TX_OWN.has(o.pair)){ p.why = ''; return p.level = 2; }
+  if (TX_OWN.has(o.pair)){
+    const light = o.pair === 'orient' && !display.vx && (PHONE_MQ.matches || state.day === 'all' || state.programTalks);
+    p.why = light ? 'bounded phone morph' : '';
+    return p.level = light ? 1 : 2;
+  }
   const here = txCost.has(txKey()) ? txCost.get(txKey()) : txAvg, cost = Math.max(txGuess(o.to), here);
   p.why = 'redraw ' + Math.round(cost) + 'ms expected';
   return p.level = Math.max(TX_PAIR_FLOOR[p.pair] || 0, cost > TX_PAIR_SLOW ? 0 : cost > TX_PAIR_LITE ? 1 : 2);
@@ -432,17 +442,16 @@ function txPairLevel(o, p){
 function txPairNote(p, lv, freeze, jank){
   p.last = { freeze, jank };
   let down = freeze > TX_PAIR_DOWN[0] || jank > TX_PAIR_DOWN[1];
-  // (Horizontal <-> Vertical: its own budget, TX_ORI_DOWN, and a step down only when a
-  // change was slow twice running (or once, at twice that), so one hiccup (a busy moment
-  // of the device's, a slow frame of some other work) costs it nothing)
+  // A step down on two consecutive slow changes, or one severe stall.
+  const [freezeLimit, frameLimit] = p.pair === 'orient' ? TX_ORI_DOWN : TX_OWN_DOWN;
   if (TX_OWN.has(p.pair)){
-    const bad = freeze > TX_ORI_DOWN[0] || jank > TX_ORI_DOWN[1];
+    const bad = freeze > freezeLimit || jank > frameLimit;
     p.bad = bad ? (p.bad || 0) + 1 : 0;
-    down = p.bad >= 2 || freeze > 2 * TX_ORI_DOWN[0] || jank > 2 * TX_ORI_DOWN[1];
+    down = p.bad >= 2 || freeze > 2 * freezeLimit || jank > 2 * frameLimit;
     if (down) p.bad = 0;
   }
   // (smooth: within TX_FREEZE and TX_JANK; Horizontal <-> Vertical, within half its own)
-  const smooth = TX_OWN.has(p.pair) ? freeze < TX_ORI_DOWN[0] / 2 && jank <= TX_ORI_DOWN[1] / 2 : freeze < TX_FREEZE && jank <= TX_JANK;
+  const smooth = TX_OWN.has(p.pair) ? freeze < freezeLimit / 2 && jank <= frameLimit / 2 : freeze < TX_FREEZE && jank <= TX_JANK;
   p.ok = !down && smooth ? (p.ok || 0) + 1 : 0;
   const up = p.ok >= 2;   // (twice in a row, so it does not flip back and forth)
   if (up) p.ok = 0;

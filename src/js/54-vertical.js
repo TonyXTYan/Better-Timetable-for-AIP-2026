@@ -29,8 +29,29 @@ const vtWbr = h => h.replace(/([^<])\/(?=\S)/g, '$1/<wbr>');
 // My agenda's one column: saved items in time order, side by side where they overlap.
 const VT_MINE = { key:'mine', label:'My agenda', short:'My agenda', col:'var(--accent)', of:() => true };
 
+// Unlike the proportional Horizontal and All week calendars, Vertical day
+// packs rows by content. Keep a sliver of breathing room for actual downtime
+// and around scheduled tea/lunch breaks, but never split an ongoing session.
+function vtBreakBefore(entries){
+  const gaps = new Set(), starts = new Map(), breaks = new Set();
+  for (const e of entries){
+    const a = toMin(e.start), b = toMin(e.end);
+    starts.set(a, Math.max(starts.get(a) || 0, b));
+    if (!e.t && e.cat === 'social' && /\b(tea|lunch|break)\b/i.test((e.s || e).title)){
+      breaks.add(a); breaks.add(b);
+    }
+  }
+  let end = -1;
+  for (const [a, b] of [...starts].sort(([p], [q]) => p - q)){
+    if (end >= 0 && (a > end || (a === end && breaks.has(a)))) gaps.add(a);
+    end = Math.max(end, b);
+  }
+  return gaps;
+}
+
 function vtDayView(day){
   const slots = dayEntries(day), agenda = dvAgenda();
+  const gaps = vtBreakBefore(agenda ? slots : day.slots);
   const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   const who = t => t.sp.map(p => p.n).join(', ');
   // My agenda opens a saved session on its talks when some are starred (starred
@@ -118,7 +139,7 @@ function vtDayView(day){
     slots.filter(shown).forEach(s => { const k = toMin(s.start); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); });
     html += `<section class="vt-list" aria-label="Timetable by time">`;
     for (const [m, g] of groups){
-      html += `<div class="vt-lh">${hhmm(m)}<small>${g.length} session${g.length > 1 ? 's' : ''} starting</small></div><div class="vt-lb" data-m="${m}">${g.map(s => card(s, { band: bands.includes(s) })).join('')}</div>`;
+      html += `<div class="vt-lh${gaps.has(m) ? ' vt-after-break' : ''}">${hhmm(m)}<small>${g.length} session${g.length > 1 ? 's' : ''} starting</small></div><div class="vt-lb" data-m="${m}">${g.map(s => card(s, { band: bands.includes(s) })).join('')}</div>`;
     }
     if (!groups.size) html += '<p class="vt-none">Nothing in this stream today.</p>';
     return html + '</section></div>';
@@ -156,15 +177,20 @@ function vtDayView(day){
     mark(toMin(s.start), 'h');
     if (isOpen(s) && !listOnly(s)) talksOf(s).forEach(t => mark(Math.max(toMin(t.s), toMin(s.start)), 'r'));
   }
-  const rows = [], lineH = new Map(), lineR = new Map();
+  const rows = [], lineH = new Map(), lineR = new Map(), gapLines = new Map();
+  const heights = [scroll ? '4px' : 'minmax(1.75rem,auto)'];
   let line = 2;
   for (const m of [...marks.keys()].sort((a,b) => a - b)){
     const k = marks.get(m);
-    if (k.h){ lineH.set(m, line); rows.push({ m, line, k:'h' }); line++; }
-    if (k.r){ lineR.set(m, line); rows.push({ m, line, k:'r', also: !!k.h }); line++; }
+    if (gaps.has(m)){ gapLines.set(m, line++); heights.push('var(--vt-break-gap)'); }
+    if (k.h){ lineH.set(m, line); rows.push({ m, line, k:'h' }); line++; heights.push('minmax(1.75rem,auto)'); }
+    if (k.r){ lineR.set(m, line); rows.push({ m, line, k:'r', also: !!k.h }); line++; heights.push('minmax(1.75rem,auto)'); }
   }
   const endLine = line, lastEnd = Math.max(...slots.map(s => toMin(s.end)));
-  const lineAt = m => (rows.find(r => r.m >= m) || { line:endLine }).line;
+  const lineAt = m => {
+    const next = rows.find(r => r.m >= m);
+    return next ? gapLines.get(next.m) || next.line : endLine;
+  };
   const span = s => { const a = lineH.get(toMin(s.start)); return { a, b: Math.max(a + 1, lineAt(toMin(s.end))) }; };
 
   const talksCls = state.programTalks && !agenda ? ' talks' : '';
@@ -182,7 +208,7 @@ function vtDayView(day){
   // heads bar (sxEdges).
   const more = d => `<button type="button" class="sx-more ${d < 0 ? 'l' : 'r'}" data-sxmore="${d}" tabindex="-1" aria-hidden="true">${d < 0 ? '<svg class="vt-ch" viewBox="0 0 8 12" width="8" height="12" aria-hidden="true"><path d="M6 1 2 6l4 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>More' : 'More<svg class="vt-ch" viewBox="0 0 8 12" width="8" height="12" aria-hidden="true"><path d="M2 1l4 5-4 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</button>`;
   let html = head + (scroll ? `<div class="vt-sx sx-box"><div class="vt-hbar"><div class="vt-hsc"><div class="vt-hgrid" style="${colsCss}" aria-hidden="true">${heads}</div></div>${agenda ? DV_KEY_BTN : ''}${more(-1)}${more(1)}</div>` : '')
-    + `<div class="vt-wrap${scroll ? ' scroll sx-sc' : ''}"><section class="vt-grid${talksCls}" data-date="${day.date}" style="${colsCss}" aria-label="${agenda ? 'My agenda by time' : 'Timetable by stream'}">`;
+    + `<div class="vt-wrap${scroll ? ' scroll sx-sc' : ''}"><section class="vt-grid${talksCls}" data-date="${day.date}" style="${colsCss}${gaps.size ? ';grid-template-rows:' + heights.join(' ') : ''}" aria-label="${agenda ? 'My agenda by time' : 'Timetable by stream'}">`;
   html += `${scroll ? '' : heads}<div class="vt-tcol" style="grid-row:1 / ${endLine + 1}"></div><div class="vt-nowl" hidden></div><div class="vt-nowd" aria-hidden="true" hidden></div>`;
   // Each time has a solid line and label on its first row; a talk row under a
   // heading row of the same time gets a dashed line and a lighter label.

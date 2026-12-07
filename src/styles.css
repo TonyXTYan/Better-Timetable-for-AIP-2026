@@ -1839,6 +1839,7 @@ button.hz-gl{padding:0 2px 0 3px;gap:3px;font-size:.75rem}
 .hz-pre button{padding:4px 10px}
 .hz-ctl{gap:6px}
 }
+.vt-day{--vt-break-gap:8px}
 .vt-grid{--vtw:3.1rem;display:grid;grid-template-columns:var(--vtw) var(--vtcols);grid-auto-rows:minmax(1.75rem,auto);column-gap:6px;margin:0 0 14px;position:relative}
 /* the vertical day reads as one set of condensed, tabular calendar data */
 :is(.vt-grid,.vt-hbar,.vt-picker,.vt-lh,.vt-lb,.vt-go,#vtPop){font-stretch:var(--stretch-cond);font-variant-numeric:tabular-nums}
@@ -2183,6 +2184,7 @@ button.hz-gl{padding:0 2px 0 3px;gap:3px;font-size:.75rem}
 .vt-picker button[aria-pressed="true"][style]::before{outline:1px solid var(--accent-ink);outline-offset:0}
 .vt-picker button small{font-weight:520;opacity:.85;margin-left:0}
 .vt-lh{position:sticky;top:calc(var(--toolbar-h,150px) + 50px);z-index:4;display:flex;align-items:baseline;gap:8px;background:var(--bg);border-top:1px solid var(--line);padding:5px 0 3px;font-weight:700;font-size:1rem;font-stretch:75%}
+.vt-lh.vt-after-break{margin-block-start:var(--vt-break-gap)}
 .vt-lh small{color:var(--muted);font-weight:520;font-size:.75rem;font-stretch:var(--stretch-cond)}
 .vt-lb{display:flex;flex-direction:column;gap:5px;padding:0 0 8px}
 .vt-lb .vt-card{margin:0;scroll-margin-top:calc(var(--toolbar-h,150px) + 5.5rem)}

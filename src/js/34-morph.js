@@ -14,6 +14,8 @@ const mxCap = () => PHONE_MQ.matches ? 28 : 56, mxNearCap = () => PHONE_MQ.match
 // Horizontal <-> Vertical names every item on screen (opts.sight), up to these: more than a
 // phone or a desktop screen holds even in Talks (at most about 30 and 80 seen)
 const mxOrientCap = () => PHONE_MQ.matches ? 60 : 150;
+// Orientation only: bound independent snapshots, not layout-switch animations.
+const mxOrientBudget = () => PHONE_MQ.matches ? 14 : 32;
 const MX_NOOP = { after(){}, animate(){}, done(){} };
 let txLast = -1e9, txSlow = 0;
 // Motion tokens (as in the CSS: --dur-s, --dur-l, --ease, --ease-em): a short and a long

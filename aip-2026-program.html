@@ -2011,6 +2011,7 @@ button.hz-gl{padding:0 2px 0 3px;gap:3px;font-size:.75rem}
 .hz-pre button{padding:4px 10px}
 .hz-ctl{gap:6px}
 }
+.vt-day{--vt-break-gap:8px}
 .vt-grid{--vtw:3.1rem;display:grid;grid-template-columns:var(--vtw) var(--vtcols);grid-auto-rows:minmax(1.75rem,auto);column-gap:6px;margin:0 0 14px;position:relative}
 /* the vertical day reads as one set of condensed, tabular calendar data */
 :is(.vt-grid,.vt-hbar,.vt-picker,.vt-lh,.vt-lb,.vt-go,#vtPop){font-stretch:var(--stretch-cond);font-variant-numeric:tabular-nums}
@@ -2355,6 +2356,7 @@ button.hz-gl{padding:0 2px 0 3px;gap:3px;font-size:.75rem}
 .vt-picker button[aria-pressed="true"][style]::before{outline:1px solid var(--accent-ink);outline-offset:0}
 .vt-picker button small{font-weight:520;opacity:.85;margin-left:0}
 .vt-lh{position:sticky;top:calc(var(--toolbar-h,150px) + 50px);z-index:4;display:flex;align-items:baseline;gap:8px;background:var(--bg);border-top:1px solid var(--line);padding:5px 0 3px;font-weight:700;font-size:1rem;font-stretch:75%}
+.vt-lh.vt-after-break{margin-block-start:var(--vt-break-gap)}
 .vt-lh small{color:var(--muted);font-weight:520;font-size:.75rem;font-stretch:var(--stretch-cond)}
 .vt-lb{display:flex;flex-direction:column;gap:5px;padding:0 0 8px}
 .vt-lb .vt-card{margin:0;scroll-margin-top:calc(var(--toolbar-h,150px) + 5.5rem)}
@@ -7225,6 +7227,8 @@ const mxCap = () => PHONE_MQ.matches ? 28 : 56, mxNearCap = () => PHONE_MQ.match
 // Horizontal <-> Vertical names every item on screen (opts.sight), up to these: more than a
 // phone or a desktop screen holds even in Talks (at most about 30 and 80 seen)
 const mxOrientCap = () => PHONE_MQ.matches ? 60 : 150;
+// Orientation only: bound independent snapshots, not layout-switch animations.
+const mxOrientBudget = () => PHONE_MQ.matches ? 14 : 32;
 const MX_NOOP = { after(){}, animate(){}, done(){} };
 let txLast = -1e9, txSlow = 0;
 // Motion tokens (as in the CSS: --dur-s, --dur-l, --ease, --ease-em): a short and a long
@@ -8449,7 +8453,7 @@ function txStart(kind, fn, from, opts){
     txWatch(vt, t + redraw, (freeze, jank) => {
       if (pr) txPairNote(pr, opts.level, freeze, jank);
       if (log) txDbgEnd(log, { redraw, after, freeze, jank, named, mx: Object.entries(mxStat).map(([k, x]) => k + '=' + x).join(' '), plan: mxPlan });
-    });
+    }, opts.pair === 'orient');
   }, () => { shown(); if (sh) tbShiftStart(sh, true); if (log) txDbgEnd(log, { redraw, skipped: true }); if (R){ R.skipped = true; txpAt('ready', R); } });
   vt.updateCallbackDone.catch(e => console.error(e));
   vt.finished.catch(() => {}).then(() => {
@@ -8546,6 +8550,13 @@ function txGuards(kind, opts, t){
   // of the morph-only kind and the details dialog)
   const tier = vxTier();
   if (tier !== 'morph') return { kind, opts: o, none: true, enter: tier === 'fade' && kind !== 'dlg' && (kind !== 'mx' || !!o.pair), tier, why: ['view changes: ' + tier], v };
+  // The week overview and phone Talks mode create many separate pictures with
+  // little visible correspondence. In Auto, fade the live calendar instead of pausing
+  // to capture both screens. Selecting Morph explicitly keeps the bounded morph.
+  if (o.pair === 'orient' && !display.vx &&
+      (state.day === 'all' || (PHONE_MQ.matches && state.scope === 'program' && state.programTalks))){
+    return { kind, opts: o, none: true, enter: true, why: ['dense calendar'], v };
+  }
   const plain = w => { why.push(w); o.plain = true; if (kind === 'mx') kind = 'xf'; };
   if (o.pair){
     const p = txPairRec(o), lv = txPairLevel(o, p);
@@ -8584,7 +8595,7 @@ const txAged = (x, t) => x * 0.5 ** Math.max(0, (t - txSeen) / 1000);
 // where it reports them, so watching asks for no frame of its own: a transition that runs
 // on the compositor alone leaves the page's main thread idle; elsewhere, by a frame loop)
 const TX_LOAF = (() => { try { return PerformanceObserver.supportedEntryTypes.includes('long-animation-frame'); } catch (e){ return false; } })();
-function txWatch(vt, t, done){
+function txWatch(vt, t, done, orientation = false){
   const t1 = performance.now();
   let last = t1, worst = 0, on = true, obs = null;
   const freeze = t1 - t;
@@ -8596,8 +8607,16 @@ function txWatch(vt, t, done){
     try { obs = new PerformanceObserver(l => { if (on) take(l.getEntries()); }); obs.observe({ type: 'long-animation-frame' }); }
     catch (e){ obs = null; }
   }
-  if (!obs){
-    const tick = now => { if (!on) return; worst = Math.max(worst, now - last); last = now; requestAnimationFrame(tick); };
+  if (!obs || orientation){
+    // LoAF only reports frames >=50ms. For orientation, also sample frame gaps
+    // under that threshold; the first callback merely establishes the clock.
+    let frame = null;
+    const tick = now => {
+      if (!on) return;
+      if (!orientation || frame !== null) worst = Math.max(worst, now - (orientation ? frame : last));
+      frame = last = now;
+      requestAnimationFrame(tick);
+    };
     requestAnimationFrame(tick);
   }
   vt.finished.catch(() => {}).then(() => {
@@ -8620,13 +8639,9 @@ function txWatch(vt, t, done){
 // Some never go below a floor (TX_PAIR_FLOOR): Sessions <-> Talks and My agenda's Show
 // full sessions always fold and unfold, if lighter, since a cross-fade there shows
 // nothing of what changed.
-// Horizontal <-> Vertical ('orient') redraws the same either way, and its items move on
-// the compositor, so it starts at 2 (every item on screen moves: mxOrientCap) whatever
-// the redraw, and steps down only on what its own morphs add: two in a row whose first
-// moving frame came over TX_ORI_DOWN[0] after the redraw, or whose worst frame took over
-// TX_ORI_DOWN[1] (or one over twice either); it steps back up after two within half
-// those. Its level 0, on a phone only (elsewhere it keeps 1 at least: txPairFloor),
-// takes no snapshot, as List <-> Calendar's.
+// Orientation starts lighter on phones in Auto and caps independent snapshots
+// even at full detail. It has a tighter frame budget than other pairs.
+// Explicit Morph keeps at least the light version; Auto can fall back to a fade.
 // Full program <-> My agenda in the calendar ('scope'), List <-> Calendar ('layout') and a
 // change of the streams shown ('filter') are held to the same rules: their items move on the
 // compositor whatever the two views cost to draw (TX_OWN), and the page is redrawn either
@@ -8637,17 +8652,12 @@ const TX_PAIR_LITE = 180, TX_PAIR_SLOW = 900, TX_PAIR_DOWN = [600, 125], TX_PAIR
 // (the pairs whose level 0 takes no snapshot at all: drawn at once, in place, faded in)
 const TX_PAIR_NOSNAP = new Set(['layout', 'orient', 'scope', 'filter']);
 // Horizontal <-> Vertical: [first moving frame after the redraw, worst frame while it moves]
-const TX_ORI_DOWN = [400, 250];
-// (the pairs held to that budget, each with its own record: Horizontal <-> Vertical, Full
-// program <-> My agenda in the calendar, List <-> Calendar, and the streams shown)
+const TX_ORI_DOWN = [120, 42], TX_OWN_DOWN = [400, 250];
+// Pairs that measure the morph overhead separately from the redraw.
 const TX_OWN = new Set(['orient', 'scope', 'layout', 'filter']);
-// (a pair's lowest level: Horizontal <-> Vertical's is 1 but on a phone, where a slow one
-// with a screen of talks can still go without the morph; its items move on the
-// compositor, so what a slow device pays is the wait before they move, not the motion)
-// (and Full program <-> My agenda in the list, anywhere: on a device too slow for its
-// snapshots, the full list's redraw and the page's own toolbar change and fade (tbShift)
-// show sooner than any morph would, so a slow desktop goes without one too: p.any0)
-const txPairFloor = p => TX_OWN.has(p.pair) ? (PHONE_MQ.matches || p.any0 ? 0 : 1) : TX_PAIR_FLOOR[p.pair] || 0;
+// Orientation in Auto, some phone switches, and scope changes on the list may
+// skip snapshots entirely. Explicit orientation Morph never drops below light.
+const txPairFloor = p => p.pair === 'orient' ? (display.vx === 'morph' ? 1 : 0) : TX_OWN.has(p.pair) ? (PHONE_MQ.matches || p.any0 ? 0 : 1) : TX_PAIR_FLOOR[p.pair] || 0;
 const txPairs = new Map();
 // (List <-> Calendar changes the layout itself: its record is the view's but for that,
 // so both ways share it)
@@ -8665,10 +8675,14 @@ function txPairRec(o){
   return txPairs.get(k);
 }
 function txPairLevel(o, p){
-  if (p.level !== null) return p.level;
+  if (p.level !== null) return p.pair === 'orient' ? Math.max(txPairFloor(p), p.level) : p.level;
   // (Horizontal <-> Vertical redraws as much either way, morph or not: only what the
   // morph adds counts, as it is measured)
-  if (TX_OWN.has(o.pair)){ p.why = ''; return p.level = 2; }
+  if (TX_OWN.has(o.pair)){
+    const light = o.pair === 'orient' && !display.vx && (PHONE_MQ.matches || state.day === 'all' || state.programTalks);
+    p.why = light ? 'bounded phone morph' : '';
+    return p.level = light ? 1 : 2;
+  }
   const here = txCost.has(txKey()) ? txCost.get(txKey()) : txAvg, cost = Math.max(txGuess(o.to), here);
   p.why = 'redraw ' + Math.round(cost) + 'ms expected';
   return p.level = Math.max(TX_PAIR_FLOOR[p.pair] || 0, cost > TX_PAIR_SLOW ? 0 : cost > TX_PAIR_LITE ? 1 : 2);
@@ -8676,17 +8690,16 @@ function txPairLevel(o, p){
 function txPairNote(p, lv, freeze, jank){
   p.last = { freeze, jank };
   let down = freeze > TX_PAIR_DOWN[0] || jank > TX_PAIR_DOWN[1];
-  // (Horizontal <-> Vertical: its own budget, TX_ORI_DOWN, and a step down only when a
-  // change was slow twice running (or once, at twice that), so one hiccup (a busy moment
-  // of the device's, a slow frame of some other work) costs it nothing)
+  // A step down on two consecutive slow changes, or one severe stall.
+  const [freezeLimit, frameLimit] = p.pair === 'orient' ? TX_ORI_DOWN : TX_OWN_DOWN;
   if (TX_OWN.has(p.pair)){
-    const bad = freeze > TX_ORI_DOWN[0] || jank > TX_ORI_DOWN[1];
+    const bad = freeze > freezeLimit || jank > frameLimit;
     p.bad = bad ? (p.bad || 0) + 1 : 0;
-    down = p.bad >= 2 || freeze > 2 * TX_ORI_DOWN[0] || jank > 2 * TX_ORI_DOWN[1];
+    down = p.bad >= 2 || freeze > 2 * freezeLimit || jank > 2 * frameLimit;
     if (down) p.bad = 0;
   }
   // (smooth: within TX_FREEZE and TX_JANK; Horizontal <-> Vertical, within half its own)
-  const smooth = TX_OWN.has(p.pair) ? freeze < TX_ORI_DOWN[0] / 2 && jank <= TX_ORI_DOWN[1] / 2 : freeze < TX_FREEZE && jank <= TX_JANK;
+  const smooth = TX_OWN.has(p.pair) ? freeze < freezeLimit / 2 && jank <= frameLimit / 2 : freeze < TX_FREEZE && jank <= TX_JANK;
   p.ok = !down && smooth ? (p.ok || 0) + 1 : 0;
   const up = p.ok >= 2;   // (twice in a row, so it does not flip back and forth)
   if (up) p.ok = 0;
@@ -10720,8 +10733,29 @@ const vtWbr = h => h.replace(/([^<])\/(?=\S)/g, '$1/<wbr>');
 // My agenda's one column: saved items in time order, side by side where they overlap.
 const VT_MINE = { key:'mine', label:'My agenda', short:'My agenda', col:'var(--accent)', of:() => true };
 
+// Unlike the proportional Horizontal and All week calendars, Vertical day
+// packs rows by content. Keep a sliver of breathing room for actual downtime
+// and around scheduled tea/lunch breaks, but never split an ongoing session.
+function vtBreakBefore(entries){
+  const gaps = new Set(), starts = new Map(), breaks = new Set();
+  for (const e of entries){
+    const a = toMin(e.start), b = toMin(e.end);
+    starts.set(a, Math.max(starts.get(a) || 0, b));
+    if (!e.t && e.cat === 'social' && /\b(tea|lunch|break)\b/i.test((e.s || e).title)){
+      breaks.add(a); breaks.add(b);
+    }
+  }
+  let end = -1;
+  for (const [a, b] of [...starts].sort(([p], [q]) => p - q)){
+    if (end >= 0 && (a > end || (a === end && breaks.has(a)))) gaps.add(a);
+    end = Math.max(end, b);
+  }
+  return gaps;
+}
+
 function vtDayView(day){
   const slots = dayEntries(day), agenda = dvAgenda();
+  const gaps = vtBreakBefore(agenda ? slots : day.slots);
   const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   const who = t => t.sp.map(p => p.n).join(', ');
   // My agenda opens a saved session on its talks when some are starred (starred
@@ -10809,7 +10843,7 @@ function vtDayView(day){
     slots.filter(shown).forEach(s => { const k = toMin(s.start); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(s); });
     html += `<section class="vt-list" aria-label="Timetable by time">`;
     for (const [m, g] of groups){
-      html += `<div class="vt-lh">${hhmm(m)}<small>${g.length} session${g.length > 1 ? 's' : ''} starting</small></div><div class="vt-lb" data-m="${m}">${g.map(s => card(s, { band: bands.includes(s) })).join('')}</div>`;
+      html += `<div class="vt-lh${gaps.has(m) ? ' vt-after-break' : ''}">${hhmm(m)}<small>${g.length} session${g.length > 1 ? 's' : ''} starting</small></div><div class="vt-lb" data-m="${m}">${g.map(s => card(s, { band: bands.includes(s) })).join('')}</div>`;
     }
     if (!groups.size) html += '<p class="vt-none">Nothing in this stream today.</p>';
     return html + '</section></div>';
@@ -10847,15 +10881,20 @@ function vtDayView(day){
     mark(toMin(s.start), 'h');
     if (isOpen(s) && !listOnly(s)) talksOf(s).forEach(t => mark(Math.max(toMin(t.s), toMin(s.start)), 'r'));
   }
-  const rows = [], lineH = new Map(), lineR = new Map();
+  const rows = [], lineH = new Map(), lineR = new Map(), gapLines = new Map();
+  const heights = [scroll ? '4px' : 'minmax(1.75rem,auto)'];
   let line = 2;
   for (const m of [...marks.keys()].sort((a,b) => a - b)){
     const k = marks.get(m);
-    if (k.h){ lineH.set(m, line); rows.push({ m, line, k:'h' }); line++; }
-    if (k.r){ lineR.set(m, line); rows.push({ m, line, k:'r', also: !!k.h }); line++; }
+    if (gaps.has(m)){ gapLines.set(m, line++); heights.push('var(--vt-break-gap)'); }
+    if (k.h){ lineH.set(m, line); rows.push({ m, line, k:'h' }); line++; heights.push('minmax(1.75rem,auto)'); }
+    if (k.r){ lineR.set(m, line); rows.push({ m, line, k:'r', also: !!k.h }); line++; heights.push('minmax(1.75rem,auto)'); }
   }
   const endLine = line, lastEnd = Math.max(...slots.map(s => toMin(s.end)));
-  const lineAt = m => (rows.find(r => r.m >= m) || { line:endLine }).line;
+  const lineAt = m => {
+    const next = rows.find(r => r.m >= m);
+    return next ? gapLines.get(next.m) || next.line : endLine;
+  };
   const span = s => { const a = lineH.get(toMin(s.start)); return { a, b: Math.max(a + 1, lineAt(toMin(s.end))) }; };
 
   const talksCls = state.programTalks && !agenda ? ' talks' : '';
@@ -10873,7 +10912,7 @@ function vtDayView(day){
   // heads bar (sxEdges).
   const more = d => `<button type="button" class="sx-more ${d < 0 ? 'l' : 'r'}" data-sxmore="${d}" tabindex="-1" aria-hidden="true">${d < 0 ? '<svg class="vt-ch" viewBox="0 0 8 12" width="8" height="12" aria-hidden="true"><path d="M6 1 2 6l4 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>More' : 'More<svg class="vt-ch" viewBox="0 0 8 12" width="8" height="12" aria-hidden="true"><path d="M2 1l4 5-4 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'}</button>`;
   let html = head + (scroll ? `<div class="vt-sx sx-box"><div class="vt-hbar"><div class="vt-hsc"><div class="vt-hgrid" style="${colsCss}" aria-hidden="true">${heads}</div></div>${agenda ? DV_KEY_BTN : ''}${more(-1)}${more(1)}</div>` : '')
-    + `<div class="vt-wrap${scroll ? ' scroll sx-sc' : ''}"><section class="vt-grid${talksCls}" data-date="${day.date}" style="${colsCss}" aria-label="${agenda ? 'My agenda by time' : 'Timetable by stream'}">`;
+    + `<div class="vt-wrap${scroll ? ' scroll sx-sc' : ''}"><section class="vt-grid${talksCls}" data-date="${day.date}" style="${colsCss}${gaps.size ? ';grid-template-rows:' + heights.join(' ') : ''}" aria-label="${agenda ? 'My agenda by time' : 'Timetable by stream'}">`;
   html += `${scroll ? '' : heads}<div class="vt-tcol" style="grid-row:1 / ${endLine + 1}"></div><div class="vt-nowl" hidden></div><div class="vt-nowd" aria-hidden="true" hidden></div>`;
   // Each time has a solid line and label on its first row; a talk row under a
   // heading row of the same time gets a dashed line and a lighter label.
@@ -11879,7 +11918,7 @@ document.getElementById('programOrient').addEventListener('click', e => {
     // toolbar, with the switch in it, stays as it was)
     TB.input = -1e9; TB.last = window.scrollY;
     orientLast = keep && { to, hz: keep.hz, talks: state.programTalks, any: keep.seen > 0, from, at: orientMark() };
-  }, null, { to: { orient: to }, pair: 'orient', dir: to === 'v' ? 'in' : 'out', reshape: true, sight: true, cap: mxOrientCap(), press: b });
+  }, null, { to: { orient: to }, pair: 'orient', dir: to === 'v' ? 'in' : 'out', reshape: true, sight: true, cap: mxOrientBudget(), press: b });
 });
 // Where the reader is in a day's calendar, to keep across Horizontal <-> Vertical: the
 // minute at the start of what shows (Horizontal: the canvas's left edge; Vertical: the
