@@ -16,7 +16,7 @@
 // (the width is the layout's, clientWidth: Safari's innerWidth also changes with a pinch
 // zoom, which reflows nothing)
 const rzW = () => document.documentElement.clientWidth;
-const RZ = { a: null, w: -1, y: 0, ly: 0, tm: 0, raf: 0, busy: 0, end: 0 };
+const RZ = { a: null, w: -1, y: 0, ly: 0, own: NaN, tm: 0, raf: 0, busy: 0, end: 0, cap: 0 };
 // what can hold the place: items first, then what holds them (a list's time block, a day)
 const RZ_ITEM = '#agenda .card[data-sid], #builderList .ag-row, #peopleList .pp-person[id], #agenda :is(.hz-bar, .vt-card, .week-blk):is([data-sid], [data-tid], [data-week-sid])';
 const RZ_BOX = '#agenda .block[data-start], #agenda :is(.hz-day, .vt-day)[data-date], #peopleList .pp-aff[id]';
@@ -72,10 +72,48 @@ function rzRestore(){
   if (Math.abs(d) > 1) window.scrollBy({ top: d, behavior: 'instant' });
 }
 // Kept as the page comes to rest: a scroll's end, and a little after a press or a new
-// address (the view it changes to is drawn by then)
+// address (the view it changes to is drawn by then). Not from a scroll the page made in
+// putting the place back (RZ.own: where that left it), and not while it is held below.
 const rzSoon = ms => { if (RZ.busy) return; clearTimeout(RZ.tm); RZ.tm = setTimeout(rzCapture, ms); };
-window.addEventListener('scroll', () => { if (!RZ.busy){ RZ.ly = window.scrollY; rzSoon(120); } }, { passive: true });
+window.addEventListener('scroll', () => {
+  if (RZ.busy || window.scrollY === RZ.own) return;
+  RZ.own = NaN; RZ.ly = window.scrollY; rzSoon(120);
+}, { passive: true });
 for (const t of ['click', 'keyup', 'hashchange', 'popstate']) window.addEventListener(t, () => rzSoon(400), { passive: true });
+const rzPut = () => { rzRestore(); RZ.own = window.scrollY; };
+// After the resize the page goes on settling by itself for a while: a list's blocks away
+// from the screen keep the height they had at the old width until drawn, the idle pass
+// measures them again (blockHeightsSoon), a calendar is drawn again 120ms on; each moves
+// what is above the reader. So once the resizes stop (RZ.busy 1) the place is held (2),
+// not put back once: whenever the program's box changes size it is put back in the next
+// frame, until the reader scrolls, touches, clicks or presses a key, or nothing has moved
+// for a second (four at most). And the place is not kept again from the page as it
+// settles: it stays the one the reader had. (Put back once and kept again from the
+// scroll that made, 120ms on, a block that had grown meanwhile went into the place: on a
+// slow CI runner a narrow-wide-narrow round trip came back 35px off, and stayed off.)
+let rzRO = null;
+function rzHold(){
+  RZ.busy = 2;
+  rzPut();
+  if (!rzRO && window.ResizeObserver){
+    rzRO = new ResizeObserver(() => {
+      if (!RZ.raf) RZ.raf = requestAnimationFrame(() => { RZ.raf = 0; rzPut(); });
+      clearTimeout(RZ.end); RZ.end = setTimeout(rzRelease, 1000);
+    });
+    rzRO.observe(document.getElementById('main'));
+  }
+  clearTimeout(RZ.end); RZ.end = setTimeout(rzRelease, 1000);
+  clearTimeout(RZ.cap); RZ.cap = setTimeout(rzRelease, 4000);
+}
+// (keep: a resize again while it is held, which holds it afresh after)
+function rzRelease(keep){
+  clearTimeout(RZ.end); clearTimeout(RZ.cap);
+  if (rzRO){ rzRO.disconnect(); rzRO = null; }
+  if (keep || !RZ.busy) return;
+  cancelAnimationFrame(RZ.raf); RZ.raf = 0;
+  RZ.busy = 0; RZ.w = rzW(); RZ.y = RZ.ly = window.scrollY;
+}
+for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) window.addEventListener(t, () => { if (RZ.busy === 2) rzRelease(); }, { capture: true, passive: true });
 function rzResized(){
   // (nothing kept: the page at its top, or not scrolled yet)
   if (!RZ.busy && (!RZ.a || rzW() === RZ.w)) return;
@@ -83,11 +121,12 @@ function rzResized(){
     // (a scroll since the place was kept, and not kept yet: the place moved up by as much)
     clearTimeout(RZ.tm);
     if (RZ.a && RZ.ly !== RZ.y){ RZ.a.d -= RZ.ly - RZ.y; RZ.a.f = -1; }
-    RZ.busy = 1;
   }
-  if (!RZ.raf) RZ.raf = requestAnimationFrame(() => { RZ.raf = 0; rzRestore(); });
+  if (RZ.busy === 2) rzRelease(true);
+  RZ.busy = 1;
+  if (!RZ.raf) RZ.raf = requestAnimationFrame(() => { RZ.raf = 0; rzPut(); });
   clearTimeout(RZ.end);
-  RZ.end = setTimeout(() => requestAnimationFrame(() => { rzRestore(); RZ.busy = 0; rzCapture(); }), 200);
+  RZ.end = setTimeout(() => requestAnimationFrame(rzHold), 200);
 }
 window.addEventListener('resize', rzResized);
 window.visualViewport?.addEventListener('resize', rzResized);
