@@ -36,6 +36,13 @@ function settleReducedMotion(){
   document.querySelectorAll('.hz-day').forEach(h => { hzMorphStop(h); hzGlideStop(h); });
   if (TB.shift) tbShiftEnd(TB.shift);
   if (TB.anim?.a) TB.anim.a.finish();
+  const hero = document.getElementById('heroNow');
+  if (hero) heroSwapEnd(hero);
+  if (buildDialog.open){
+    bdMoveEnd(); bdFlipEnd(); bdScFxEnd();
+    bdThumbTo(bdFrac(bd.i));
+    buildDialog.querySelectorAll('.bd-tlist.bd-run').forEach(el => el.__bd?.finish());
+  }
 }
 function syncDisplayForm(){
   displayDialog.querySelectorAll('input[name="dsText"]').forEach(r => r.checked = r.value === (display.text || ''));
@@ -230,7 +237,7 @@ displayDialog.addEventListener('click', e => {
   } else if (e.target.closest('#dsReset')){
     // (motion and speed go back too, so the fade is decided by the settings being left)
     const hadText = !!display.text, hadFont = !!display.font;
-    displayFade(() => {
+    const reset = () => {
       display = {};
       vxForget();
       window.applyDisplay(display);
@@ -238,7 +245,9 @@ displayDialog.addEventListener('click', e => {
       syncDisplayForm();
       fitPlaceholder();
       if (hadText || hadFont) refitCalendars();
-    }, hadText);
+      settleReducedMotion();
+    };
+    if (motionQuery.matches) reset(); else displayFade(reset, hadText);
     toast('Display options reset');
   }
 });

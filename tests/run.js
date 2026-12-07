@@ -53,6 +53,7 @@ const TESTS = [
       info: r.map(x => `${x.nm}: errors=${x.errors} named=${x.named} anims=${x.anims}`).join(', ') || 'no results' };
   } },
   { name: 'phone', run: [[T('phone.js'), REPO]], judge: fails },
+  { name: 'phone-scroll', run: [[T('phone-scroll.js'), REPO]], judge: fails },
   { name: 'func', run: [[T('func.js'), REPO]], judge: fails },
   { name: 'press', run: [[T('press.js'), REPO]], judge: fails },
   { name: 'roommap', run: [[T('roommap.js'), REPO]], judge: fails },

@@ -1981,7 +1981,7 @@ button.hz-bar:focus-visible,.hz-head:focus-visible,.hz-talk:focus-visible{outlin
 .hz-pts{font-style:italic;font-weight:480}
 .hz-pop.tk .hz-pts{color:var(--muted)}
 .hz-pnote{color:var(--clash-ink);font-weight:700;font-size:.6875rem}
-@media (prefers-reduced-motion:reduce){.hz-pop{transition:none}}
+@media (prefers-reduced-motion:reduce){html:not([data-motion="full"]) .hz-pop{transition:none}}
 @media print{.hz-pop{display:none!important}}
 @media print{.hz-ctl,.hz-map{display:none!important}.hz-top{position:static;box-shadow:none}.hz-vp{overflow:visible}.hz-nowl,.hz-nowpill{display:none!important}.hz-day,.hz-label,.hz-grp,.hz-grp .hz-label{background:none}.hz-day .hz-bar,.hz-day .hz-talk{background:none!important}
   /* the canvas prints from the day's start, so the ruler does too */
@@ -2811,7 +2811,7 @@ button.bd-cxkey:hover{border-color:var(--ink);background:var(--cx-plate-hover,va
   .bd-mc.cx::after,.bd-mc.sx::after{content:"";position:absolute;left:0;right:0;top:-5px;height:4px;border-radius:0;background:var(--cx-gap,transparent) repeating-linear-gradient(90deg,var(--cx-line,var(--warn-ink)) 0 1px,var(--cx-gap,transparent) 1px 3px)}
   .bd-mc.sx::after{height:3px;box-sizing:border-box;background:var(--card);border:1px dashed var(--cxs-line,var(--ink-2))}
 }
-@media (forced-colors:none) and (prefers-reduced-motion:reduce){.bd-mc>i{transition:none}}
+@media (forced-colors:none) and (prefers-reduced-motion:reduce){html:not([data-motion="full"]) .bd-mc>i{transition:none}}
 /* the other dialogs on touch: 40px targets whatever the width */
 @media (pointer:coarse){
   .toggle.dlg-x{width:40px;height:40px}
@@ -3650,6 +3650,17 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 }
 .hz-map{touch-action:pan-y pinch-zoom}
 .vt-wrap.scroll{overscroll-behavior-x:contain}
+
+/* Give the schedule more of the first screen, and give primary navigation
+   more visual weight than the calendar's secondary switches. */
+@media screen and (max-width:720px){
+  .hn-body{position:relative}
+  .hn-body .hn-pane{align-self:start}
+  .hn-body .hn-pane:not(.is-on){position:absolute;inset:0 0 auto}
+  .hn-body.hn-anim{overflow:clip}
+  :is(#programLevel,#programOrient){--accent:var(--surface-3);--accent-ink:var(--ink)}
+  .people-intro{margin-top:4px;margin-bottom:10px}
+}
 </style>
 </head>
 <body>
@@ -3779,7 +3790,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
   <div class="people-head">
     <h2 id="peopleTitle" class="people-title" tabindex="-1">Participants</h2>
   </div>
-  <p class="people-intro">Every speaker and convener. Sort by institution or by name, narrow to a category, or search a name or an institution, short forms such as <i>unsw</i>, <i>anu</i> or <i>usyd</i> included. Select a talk or session for its details.</p>
+  <p class="people-intro">Find speakers and conveners by name, affiliation (try <i>ANU</i>), or category. Select a talk or session for details.</p>
   <div class="pp-controls">
     <span class="pp-ctl"><span id="ppSortLabel">Sort</span>
       <span id="peopleSort" class="agenda-views pp-sort" role="group" aria-labelledby="ppSortLabel">
@@ -13798,7 +13809,7 @@ function bdFullSwitch(on){
     bdRelayout();
   };
   settleTransition();
-  if (!d.open || !document.startViewTransition || (vxTier() === 'instant' && !motionReduced())){ go(); return; }
+  if (!d.open || !document.startViewTransition || vxTier() === 'instant'){ go(); return; }
   const root = document.documentElement, still = motionReduced() || vxTier() !== 'morph';
   root.dataset.viewTx = still ? 'bdfade' : 'bdfull';
   if (!still){ d.style.viewTransitionName = 'bdlg'; d.style.viewTransitionClass = 'mx'; }
@@ -13880,9 +13891,10 @@ function listMeasureAbove(card){
 function markJumpTarget(el){
   document.querySelectorAll('.jump-target').forEach(x => x.classList.remove('jump-target'));
   el.classList.add('jump-target');
-  const off = () => { el.classList.remove('jump-target'); window.removeEventListener('keydown', off, true); };
-  window.addEventListener('keydown', off, true);
 }
+window.addEventListener('keydown', () => {
+  document.querySelector('.jump-target')?.classList.remove('jump-target');
+}, true);
 // Scroll a session card to just under the sticky toolbar, so its header shows above
 // the talk; a talk far down a long session goes a quarter of the way down the screen.
 function revealInCard(card, summary){
@@ -14886,6 +14898,7 @@ function heroSwapEnd(box){
   }
   for (const el of body.querySelectorAll('[data-hn-hide]')){ el.style.removeProperty('opacity'); el.removeAttribute('data-hn-hide'); }
   for (const el of body.querySelectorAll('.hn-ghost')) el.classList.remove('hn-ghost');
+  if (box._hnSize){ box._hnSize.cancel(); box._hnSize = null; }
   body.style.removeProperty('height');
   body.classList.remove('hn-anim');
 }
@@ -14894,6 +14907,7 @@ function heroSwap(box, from, to){
   const O = body.querySelector(`.hn-pane[data-hn-pane="${from}"]`), I = body.querySelector(`.hn-pane[data-hn-pane="${to}"]`);
   if (!O || !I || motionReduced() || !body.animate){ heroSwapEnd(box); heroPanes(box, to); return; }
   const k = motionK(), dir = to === 'all' ? 1 : -1;
+  const compact = PHONE_MQ.matches, fromHeight = body.getBoundingClientRect().height;
   const uO = hnUnits(O), uI = hnUnits(I), pO = O.querySelector(':scope > .hn-plate'), pI = I.querySelector(':scope > .hn-plate');
   // 1. what shows now (a unit being animated shows its own opacity and place; one at rest
   // in the pane shown shows as it is; one in the other pane does not show)
@@ -14910,13 +14924,21 @@ function heroSwap(box, from, to){
   // (its height, not a least one: a pane whose plate starts at the other's size can be the
   // taller for a moment, a note above it counted; that overflow is only in the layout, as
   // the plate is moved up over the note by as much while its frame shrinks)
-  body.style.height = body.getBoundingClientRect().height + 'px';
+  body.style.height = fromHeight + 'px';
   body.classList.add('hn-anim');
   heroPanes(box, to);
   const lay = new Map();
   for (const u of [...uO, ...uI, pO, pI]) if (u) lay.set(u, u.getBoundingClientRect());
   const anims = [], D = 'both';
   const go = (el, kf, o) => { const a = el.animate(kf, { fill: D, ...o }); anims.push(a); return a; };
+  // On a phone the hidden pane reserves no space. Match the height of the
+  // active pane while it crossfades, rather than leaving a blank block below it.
+  if (compact){
+    const toHeight = I.getBoundingClientRect().height;
+    if (Math.abs(toHeight - fromHeight) > .5) box._hnSize = go(body, [
+      { height: fromHeight + 'px' }, { height: toHeight + 'px' }
+    ], { duration: Math.max(MO_L,HN_IN + HN_IN_DELAY) * k, easing: EASE });
+  }
   const outO = { duration: HN_OUT * k, easing: 'cubic-bezier(.2,0,.5,1)' }, inO = d => ({ duration: HN_IN * k, delay: d, easing: EASE });
   const tx = x => `translateX(${x}px)`;
   // 3. the rows in both lists: the one in the pane picked glides from where the other shows
@@ -15185,7 +15207,8 @@ function stateHash(){
     return p.toString();
   }
   if (state.layout !== 'list') p.set('layout', state.layout);
-  if (state.day !== 'all') p.set('day', DATA.days[state.day].date);
+  // An explicit week stays the week when a shared URL is opened during the congress.
+  p.set('day', state.day === 'all' ? 'all' : DATA.days[state.day].date);
   // q and streams are the view's own: My agenda's (view=agenda) or the Full program's
   const q = viewQ(), cats = viewCats();
   if (q) p.set('q', q);
@@ -15480,7 +15503,7 @@ function readHash(){
   state.orient = ['h', 'v'].includes(p.get('orient')) ? p.get('orient') : savedOrient();
   paintOrient();
   if (state.scope === 'agenda') document.getElementById('includeParents').checked = p.get('full') === '1' || (p.get('layout') !== 'calendar' && savedFull());
-  return { session: p.get('s'), talk: p.get('t'), agenda: p.get('agenda'), hasDay: di >= 0 };
+  return { session: p.get('s'), talk: p.get('t'), agenda: p.get('agenda'), hasDay: di >= 0 || p.get('day') === 'all' };
 }
 function followHashTargets(r, pop){
   const hit = r.talk ? talkById(r.talk) : null;
@@ -17061,6 +17084,13 @@ function settleReducedMotion(){
   document.querySelectorAll('.hz-day').forEach(h => { hzMorphStop(h); hzGlideStop(h); });
   if (TB.shift) tbShiftEnd(TB.shift);
   if (TB.anim?.a) TB.anim.a.finish();
+  const hero = document.getElementById('heroNow');
+  if (hero) heroSwapEnd(hero);
+  if (buildDialog.open){
+    bdMoveEnd(); bdFlipEnd(); bdScFxEnd();
+    bdThumbTo(bdFrac(bd.i));
+    buildDialog.querySelectorAll('.bd-tlist.bd-run').forEach(el => el.__bd?.finish());
+  }
 }
 function syncDisplayForm(){
   displayDialog.querySelectorAll('input[name="dsText"]').forEach(r => r.checked = r.value === (display.text || ''));
@@ -17255,7 +17285,7 @@ displayDialog.addEventListener('click', e => {
   } else if (e.target.closest('#dsReset')){
     // (motion and speed go back too, so the fade is decided by the settings being left)
     const hadText = !!display.text, hadFont = !!display.font;
-    displayFade(() => {
+    const reset = () => {
       display = {};
       vxForget();
       window.applyDisplay(display);
@@ -17263,7 +17293,9 @@ displayDialog.addEventListener('click', e => {
       syncDisplayForm();
       fitPlaceholder();
       if (hadText || hadFont) refitCalendars();
-    }, hadText);
+      settleReducedMotion();
+    };
+    if (motionQuery.matches) reset(); else displayFade(reset, hadText);
     toast('Display options reset');
   }
 });
@@ -17752,14 +17784,14 @@ function tbMorph(P0, P1, late){
 }
 // the bar's height in its own pixels, fractions kept (so holding it moves nothing below)
 const tbBoxH = () => parseFloat(getComputedStyle(stickyWrap).height) || stickyWrap.offsetHeight;
-function tbCompact(on){
+function tbCompact(on, animate = true){
   if (on === TB.on) return;
   if (TB.shift) tbShiftEnd(TB.shift);
   // Mid-way through a fold or unfold: the edge it had reached (the new one starts there),
   // and the heads where they had got to.
   const run = TB.anim, follow = tbFollowers(), tabs = document.getElementById('daytabs');
   const notabs = on && (tabs.hidden || getComputedStyle(tabs).display === 'none');
-  const motion = !motionReduced() && !!stickyWrap.animate;
+  const motion = animate && !motionReduced() && !!stickyWrap.animate;
   // (the bar's parts where they show, in the same pass of reads: mid-fold, where they had
   // got to)
   const leaving = tbLeaving(on);
@@ -18079,7 +18111,23 @@ function tbMayFold(){
     && !stickyWrap.querySelector(':focus-visible:not(#displayBtn)');
 }
 const tbUserScroll = () => TB.drag || performance.now() - TB.input < 1200;
-for (const type of ['wheel', 'touchmove', 'touchstart']) window.addEventListener(type, () => { TB.input = performance.now(); }, { passive:true });
+const tbCoarse = matchMedia('(pointer:coarse)');
+const TB_COAST_MS = 120;
+let tbFingers = 0, tbScrollAt = 0, tbDir = 0, tbCoastTimer = 0;
+for (const type of ['wheel','touchmove','touchstart','touchend','touchcancel']) window.addEventListener(type, e => {
+  TB.input = performance.now();
+  if (e.touches) tbFingers = e.touches.length;
+  if (tbCoarse.matches && e.touches && !tbFingers && TB.acc) tbCoast();
+}, { passive:true });
+function tbCoast(){
+  clearTimeout(tbCoastTimer);
+  if (tbFingers) return;
+  const delay = Math.max(16, tbScrollAt + TB_COAST_MS - performance.now(), TB.anim ? tbLock()+16 : 0);
+  tbCoastTimer = setTimeout(() => {
+    tbCoastTimer = 0;
+    if (tbCoarse.matches && tbUserScroll() && !document.hidden) tbScrolled(tbDir);
+  }, delay);
+}
 // (a tap's click: its touch was no scroll, and what the page scrolls as it answers it (a new
 // view, which may also scroll a little before it settles) leaves the toolbar as it is)
 window.addEventListener('click', () => { if (!TB.drag) TB.input = -1e9; }, { capture: true, passive: true });
@@ -18103,6 +18151,12 @@ window.addEventListener('pointerup', () => { if (TB.drag){ TB.drag = false; TB.i
 const TB_UP = 48;
 const tbLock = () => TB.flipT + MO_L * motionK() - performance.now();
 function tbScrolled(dy){
+  // On touch, wait for the finger and its inertial scroll to settle. Then
+  // animate once, instead of reversing a clipped toolbar over a moving page.
+  if (tbCoarse.matches && (tbFingers || TB.anim || performance.now()-tbScrollAt<TB_COAST_MS)){
+    tbCoast();
+    return;
+  }
   if (TB.acc > 10 && !TB.on && tbMayFold()){
     if (tbLock() > 0){ tbRecheck(); return; }
     const hs = tbHeadState(tbSlimH(), stickyWrap.getBoundingClientRect().height);
@@ -18126,9 +18180,22 @@ window.addEventListener('scroll', () => {
   TB.raf = requestAnimationFrame(() => {
     TB.raf = 0;
     const y = window.scrollY, dy = y - TB.last, last = TB.last;
+    if (dy){ tbScrollAt = performance.now(); tbDir = dy; }
     TB.last = y;
     const past = programTop() + (TB.on ? TB.fullPx : stickyWrap.getBoundingClientRect().height);
-    if (y < past){ TB.acc = 0; tbCompact(false); return; }
+    if (y < past){
+      // Keep the controls visible as their own place comes into view. Snap
+      // only at that boundary on touch, so no clipped strip chases the finger.
+      if (!tbCoarse.matches || y <= programTop()+8){
+        clearTimeout(tbCoastTimer);
+        TB.acc = 0;
+        tbCompact(false,!tbCoarse.matches);
+      } else if (TB.on && dy < 0 && tbUserScroll()){
+        TB.acc = -TB_UP-1;
+        tbScrolled(dy);
+      } else TB.acc = 0;
+      return;
+    }
     const end = document.documentElement.scrollHeight - innerHeight + 1;
     if (y > end || last > end) return;
     if (!tbUserScroll() || !dy){ TB.acc = 0; return; }

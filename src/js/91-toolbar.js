@@ -250,14 +250,14 @@ function tbMorph(P0, P1, late){
 }
 // the bar's height in its own pixels, fractions kept (so holding it moves nothing below)
 const tbBoxH = () => parseFloat(getComputedStyle(stickyWrap).height) || stickyWrap.offsetHeight;
-function tbCompact(on){
+function tbCompact(on, animate = true){
   if (on === TB.on) return;
   if (TB.shift) tbShiftEnd(TB.shift);
   // Mid-way through a fold or unfold: the edge it had reached (the new one starts there),
   // and the heads where they had got to.
   const run = TB.anim, follow = tbFollowers(), tabs = document.getElementById('daytabs');
   const notabs = on && (tabs.hidden || getComputedStyle(tabs).display === 'none');
-  const motion = !motionReduced() && !!stickyWrap.animate;
+  const motion = animate && !motionReduced() && !!stickyWrap.animate;
   // (the bar's parts where they show, in the same pass of reads: mid-fold, where they had
   // got to)
   const leaving = tbLeaving(on);
@@ -577,7 +577,23 @@ function tbMayFold(){
     && !stickyWrap.querySelector(':focus-visible:not(#displayBtn)');
 }
 const tbUserScroll = () => TB.drag || performance.now() - TB.input < 1200;
-for (const type of ['wheel', 'touchmove', 'touchstart']) window.addEventListener(type, () => { TB.input = performance.now(); }, { passive:true });
+const tbCoarse = matchMedia('(pointer:coarse)');
+const TB_COAST_MS = 120;
+let tbFingers = 0, tbScrollAt = 0, tbDir = 0, tbCoastTimer = 0;
+for (const type of ['wheel','touchmove','touchstart','touchend','touchcancel']) window.addEventListener(type, e => {
+  TB.input = performance.now();
+  if (e.touches) tbFingers = e.touches.length;
+  if (tbCoarse.matches && e.touches && !tbFingers && TB.acc) tbCoast();
+}, { passive:true });
+function tbCoast(){
+  clearTimeout(tbCoastTimer);
+  if (tbFingers) return;
+  const delay = Math.max(16, tbScrollAt + TB_COAST_MS - performance.now(), TB.anim ? tbLock()+16 : 0);
+  tbCoastTimer = setTimeout(() => {
+    tbCoastTimer = 0;
+    if (tbCoarse.matches && tbUserScroll() && !document.hidden) tbScrolled(tbDir);
+  }, delay);
+}
 // (a tap's click: its touch was no scroll, and what the page scrolls as it answers it (a new
 // view, which may also scroll a little before it settles) leaves the toolbar as it is)
 window.addEventListener('click', () => { if (!TB.drag) TB.input = -1e9; }, { capture: true, passive: true });
@@ -601,6 +617,12 @@ window.addEventListener('pointerup', () => { if (TB.drag){ TB.drag = false; TB.i
 const TB_UP = 48;
 const tbLock = () => TB.flipT + MO_L * motionK() - performance.now();
 function tbScrolled(dy){
+  // On touch, wait for the finger and its inertial scroll to settle. Then
+  // animate once, instead of reversing a clipped toolbar over a moving page.
+  if (tbCoarse.matches && (tbFingers || TB.anim || performance.now()-tbScrollAt<TB_COAST_MS)){
+    tbCoast();
+    return;
+  }
   if (TB.acc > 10 && !TB.on && tbMayFold()){
     if (tbLock() > 0){ tbRecheck(); return; }
     const hs = tbHeadState(tbSlimH(), stickyWrap.getBoundingClientRect().height);
@@ -624,9 +646,22 @@ window.addEventListener('scroll', () => {
   TB.raf = requestAnimationFrame(() => {
     TB.raf = 0;
     const y = window.scrollY, dy = y - TB.last, last = TB.last;
+    if (dy){ tbScrollAt = performance.now(); tbDir = dy; }
     TB.last = y;
     const past = programTop() + (TB.on ? TB.fullPx : stickyWrap.getBoundingClientRect().height);
-    if (y < past){ TB.acc = 0; tbCompact(false); return; }
+    if (y < past){
+      // Keep the controls visible as their own place comes into view. Snap
+      // only at that boundary on touch, so no clipped strip chases the finger.
+      if (!tbCoarse.matches || y <= programTop()+8){
+        clearTimeout(tbCoastTimer);
+        TB.acc = 0;
+        tbCompact(false,!tbCoarse.matches);
+      } else if (TB.on && dy < 0 && tbUserScroll()){
+        TB.acc = -TB_UP-1;
+        tbScrolled(dy);
+      } else TB.acc = 0;
+      return;
+    }
     const end = document.documentElement.scrollHeight - innerHeight + 1;
     if (y > end || last > end) return;
     if (!tbUserScroll() || !dy){ TB.acc = 0; return; }

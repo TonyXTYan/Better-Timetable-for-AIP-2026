@@ -243,6 +243,7 @@ function heroSwapEnd(box){
   }
   for (const el of body.querySelectorAll('[data-hn-hide]')){ el.style.removeProperty('opacity'); el.removeAttribute('data-hn-hide'); }
   for (const el of body.querySelectorAll('.hn-ghost')) el.classList.remove('hn-ghost');
+  if (box._hnSize){ box._hnSize.cancel(); box._hnSize = null; }
   body.style.removeProperty('height');
   body.classList.remove('hn-anim');
 }
@@ -251,6 +252,7 @@ function heroSwap(box, from, to){
   const O = body.querySelector(`.hn-pane[data-hn-pane="${from}"]`), I = body.querySelector(`.hn-pane[data-hn-pane="${to}"]`);
   if (!O || !I || motionReduced() || !body.animate){ heroSwapEnd(box); heroPanes(box, to); return; }
   const k = motionK(), dir = to === 'all' ? 1 : -1;
+  const compact = PHONE_MQ.matches, fromHeight = body.getBoundingClientRect().height;
   const uO = hnUnits(O), uI = hnUnits(I), pO = O.querySelector(':scope > .hn-plate'), pI = I.querySelector(':scope > .hn-plate');
   // 1. what shows now (a unit being animated shows its own opacity and place; one at rest
   // in the pane shown shows as it is; one in the other pane does not show)
@@ -267,13 +269,21 @@ function heroSwap(box, from, to){
   // (its height, not a least one: a pane whose plate starts at the other's size can be the
   // taller for a moment, a note above it counted; that overflow is only in the layout, as
   // the plate is moved up over the note by as much while its frame shrinks)
-  body.style.height = body.getBoundingClientRect().height + 'px';
+  body.style.height = fromHeight + 'px';
   body.classList.add('hn-anim');
   heroPanes(box, to);
   const lay = new Map();
   for (const u of [...uO, ...uI, pO, pI]) if (u) lay.set(u, u.getBoundingClientRect());
   const anims = [], D = 'both';
   const go = (el, kf, o) => { const a = el.animate(kf, { fill: D, ...o }); anims.push(a); return a; };
+  // On a phone the hidden pane reserves no space. Match the height of the
+  // active pane while it crossfades, rather than leaving a blank block below it.
+  if (compact){
+    const toHeight = I.getBoundingClientRect().height;
+    if (Math.abs(toHeight - fromHeight) > .5) box._hnSize = go(body, [
+      { height: fromHeight + 'px' }, { height: toHeight + 'px' }
+    ], { duration: Math.max(MO_L,HN_IN + HN_IN_DELAY) * k, easing: EASE });
+  }
   const outO = { duration: HN_OUT * k, easing: 'cubic-bezier(.2,0,.5,1)' }, inO = d => ({ duration: HN_IN * k, delay: d, easing: EASE });
   const tx = x => `translateX(${x}px)`;
   // 3. the rows in both lists: the one in the pane picked glides from where the other shows

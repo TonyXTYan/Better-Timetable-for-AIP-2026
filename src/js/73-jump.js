@@ -62,9 +62,10 @@ function listMeasureAbove(card){
 function markJumpTarget(el){
   document.querySelectorAll('.jump-target').forEach(x => x.classList.remove('jump-target'));
   el.classList.add('jump-target');
-  const off = () => { el.classList.remove('jump-target'); window.removeEventListener('keydown', off, true); };
-  window.addEventListener('keydown', off, true);
 }
+window.addEventListener('keydown', () => {
+  document.querySelector('.jump-target')?.classList.remove('jump-target');
+}, true);
 // Scroll a session card to just under the sticky toolbar, so its header shows above
 // the talk; a talk far down a long session goes a quarter of the way down the screen.
 function revealInCard(card, summary){

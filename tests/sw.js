@@ -1,4 +1,4 @@
-// The hero's Now & next panel switch (Everything / My agenda): default, no layout shift,
+// The hero's Now & next panel switch (Everything / My agenda): default and measured height,
 // focus, memory across reloads, keyboard.
 // usage: node tests/sw.js [repoDir]   (or REPO=<dir>)
 const { chromium } = require('./lib/pw');
@@ -17,6 +17,8 @@ const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console
     await p.reload(); await p.waitForTimeout(300);
     const st = () => p.evaluate(() => ({
       bottom: document.querySelector('header.hero').getBoundingClientRect().bottom, y: scrollY,
+      pane: document.querySelector('.hn-pane.is-on')?.getBoundingClientRect().height,
+      body: document.querySelector('.hn-body').getBoundingClientRect().height,
       pressed: [...document.querySelectorAll('.hn-src button')].map(x => x.getAttribute('aria-pressed')).join(','),
       on: document.querySelector('.hn-pane.is-on')?.dataset.hnPane, stored: localStorage.getItem('aip2026-hero-src'),
       focus: document.activeElement?.dataset?.hnSrc || document.activeElement?.tagName,
@@ -32,9 +34,10 @@ const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console
     s = await st();
     await p.evaluate(() => document.querySelector('[data-hn-src="agenda"]').focus({preventScroll:true}));
     await p.keyboard.press('Enter'); await p.waitForTimeout(100);
+    if (w<=720) await p.waitForTimeout(550);
     let s2 = await st();
     ok(s2.on === 'agenda' && s2.pressed === 'true,false' && s2.stored === 'agenda', tag + ' switch to agenda');
-    ok(Math.abs(s2.bottom - s.bottom) < 0.6, tag + ' no move on switch ' + s.bottom + ' -> ' + s2.bottom);
+    ok(w<=720 ? Math.abs(s2.body - s2.pane) < 1 : Math.abs(s2.bottom - s.bottom) < .6, tag + ' right header height after switch');
     ok(s2.focus === 'agenda', tag + ' focus kept ' + s2.focus);
     const txt = await p.evaluate(() => document.querySelector('.hn-pane.is-on').innerText);
     ok(/Nothing saved yet/.test(txt), tag + ' empty line');
@@ -51,8 +54,9 @@ const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console
     ok(!/Nothing saved yet/.test(txt2), tag + ' rows once saved: ' + txt2.replace(/\n/g, ' | ').slice(0, 120));
     await p.evaluate(() => scrollTo(0, 60)); await p.waitForTimeout(100); s = await st();
     await p.evaluate(() => document.querySelector('[data-hn-src="all"]').click()); await p.waitForTimeout(100);
+    if (w<=720) await p.waitForTimeout(550);
     s2 = await st();
-    ok(Math.abs(s2.bottom - s.bottom) < 0.6, tag + ' no move agenda->all ' + s.bottom + ' -> ' + s2.bottom);
+    ok(w<=720 ? Math.abs(s2.body - s2.pane) < 1 : Math.abs(s2.bottom - s.bottom) < .6, tag + ' right header height after agenda->all');
     ok(s2.stored === 'all', tag + ' remembered all');
     await p.reload(); await p.waitForTimeout(300);
     s2 = await st();

@@ -11,7 +11,8 @@ function stateHash(){
     return p.toString();
   }
   if (state.layout !== 'list') p.set('layout', state.layout);
-  if (state.day !== 'all') p.set('day', DATA.days[state.day].date);
+  // An explicit week stays the week when a shared URL is opened during the congress.
+  p.set('day', state.day === 'all' ? 'all' : DATA.days[state.day].date);
   // q and streams are the view's own: My agenda's (view=agenda) or the Full program's
   const q = viewQ(), cats = viewCats();
   if (q) p.set('q', q);
@@ -306,7 +307,7 @@ function readHash(){
   state.orient = ['h', 'v'].includes(p.get('orient')) ? p.get('orient') : savedOrient();
   paintOrient();
   if (state.scope === 'agenda') document.getElementById('includeParents').checked = p.get('full') === '1' || (p.get('layout') !== 'calendar' && savedFull());
-  return { session: p.get('s'), talk: p.get('t'), agenda: p.get('agenda'), hasDay: di >= 0 };
+  return { session: p.get('s'), talk: p.get('t'), agenda: p.get('agenda'), hasDay: di >= 0 || p.get('day') === 'all' };
 }
 function followHashTargets(r, pop){
   const hit = r.talk ? talkById(r.talk) : null;

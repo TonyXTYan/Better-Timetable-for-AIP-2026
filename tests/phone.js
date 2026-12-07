@@ -46,6 +46,7 @@ const wait = page => page.waitForFunction(() => document.body.classList.contains
           const actual=await page.evaluate(()=> ({
             scope:document.querySelector('#scheduleScope [aria-pressed="true"]')?.dataset.scope,
             layout:document.querySelector('#scheduleLayout [aria-pressed="true"]')?.dataset.layout,
+            day:document.querySelector('#daytabs [aria-pressed="true"]')?.dataset.day,
             width:document.documentElement.clientWidth,
             scroll:document.documentElement.scrollWidth,
             off:[...document.querySelectorAll('.schedule-nav button,.controls button,#buildAgenda,#exportBtn')]
@@ -55,6 +56,7 @@ const wait = page => page.waitForFunction(() => document.body.classList.contains
           if(actual.scope!=='participants')assert.equal(actual.layout,view.includes('calendar')?'calendar':'list');
           assert.ok(actual.scroll<=actual.width+1,JSON.stringify(actual));
           assert.deepEqual(actual.off,[]);
+          if(view.includes('day=all')) assert.equal(actual.day,'all');
         });
       }
       if (text && width<=667) {

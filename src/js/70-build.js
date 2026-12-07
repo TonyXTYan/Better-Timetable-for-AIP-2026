@@ -1203,7 +1203,7 @@ function bdFullSwitch(on){
     bdRelayout();
   };
   settleTransition();
-  if (!d.open || !document.startViewTransition || (vxTier() === 'instant' && !motionReduced())){ go(); return; }
+  if (!d.open || !document.startViewTransition || vxTier() === 'instant'){ go(); return; }
   const root = document.documentElement, still = motionReduced() || vxTier() !== 'morph';
   root.dataset.viewTx = still ? 'bdfade' : 'bdfull';
   if (!still){ d.style.viewTransitionName = 'bdlg'; d.style.viewTransitionClass = 'mx'; }

@@ -55,7 +55,7 @@ const R = repoOf(process.argv[2]);
     await ctx.close();
   }
   // the change is animated: by default the named dialog (bdlg) is carried from its old box to its new
-  // one (a group animation); with reduced motion only the whole page fades (no group animation),
+  // one (a group animation); with reduced motion nothing moves,
   // and the name is gone once it is over
   for (const rm of ['no-preference', 'reduce']){
     const ctx = await b.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: rm });
@@ -84,7 +84,7 @@ const R = repoOf(process.argv[2]);
     await p.waitForTimeout(700);
     const left = await p.evaluate(() => ({ name: buildDialog.style.viewTransitionName, kind: document.documentElement.dataset.viewTx || '' }));
     const group = x => x.anims.some(n => n.includes('(bdlg)') && n.startsWith('::view-transition-group'));
-    if (rm === 'reduce') ok('reduced motion: expand and collapse only fade the page', a.kind === 'bdfade' && c.kind === 'bdfade' && !group(a) && !group(c) && a.anims.some(n => n.includes('(root)')), JSON.stringify([a, c]));
+    if (rm === 'reduce') ok('reduced motion: no fullscreen animation', !a.kind && !c.kind && !a.anims.length && !c.anims.length, JSON.stringify([a, c]));
     else ok('expand and collapse morph the dialog (group bdlg animates)', a.kind === 'bdfull' && c.kind === 'bdfull' && group(a) && group(c), JSON.stringify([a, c]));
     ok(rm + ': the name and the kind are cleared afterwards', !left.name && !left.kind, JSON.stringify(left));
     ok(rm + ': no page errors from the change', errs.length === 0, errs.join('|'));

@@ -1810,7 +1810,7 @@ button.hz-bar:focus-visible,.hz-head:focus-visible,.hz-talk:focus-visible{outlin
 .hz-pts{font-style:italic;font-weight:480}
 .hz-pop.tk .hz-pts{color:var(--muted)}
 .hz-pnote{color:var(--clash-ink);font-weight:700;font-size:.6875rem}
-@media (prefers-reduced-motion:reduce){.hz-pop{transition:none}}
+@media (prefers-reduced-motion:reduce){html:not([data-motion="full"]) .hz-pop{transition:none}}
 @media print{.hz-pop{display:none!important}}
 @media print{.hz-ctl,.hz-map{display:none!important}.hz-top{position:static;box-shadow:none}.hz-vp{overflow:visible}.hz-nowl,.hz-nowpill{display:none!important}.hz-day,.hz-label,.hz-grp,.hz-grp .hz-label{background:none}.hz-day .hz-bar,.hz-day .hz-talk{background:none!important}
   /* the canvas prints from the day's start, so the ruler does too */
@@ -2640,7 +2640,7 @@ button.bd-cxkey:hover{border-color:var(--ink);background:var(--cx-plate-hover,va
   .bd-mc.cx::after,.bd-mc.sx::after{content:"";position:absolute;left:0;right:0;top:-5px;height:4px;border-radius:0;background:var(--cx-gap,transparent) repeating-linear-gradient(90deg,var(--cx-line,var(--warn-ink)) 0 1px,var(--cx-gap,transparent) 1px 3px)}
   .bd-mc.sx::after{height:3px;box-sizing:border-box;background:var(--card);border:1px dashed var(--cxs-line,var(--ink-2))}
 }
-@media (forced-colors:none) and (prefers-reduced-motion:reduce){.bd-mc>i{transition:none}}
+@media (forced-colors:none) and (prefers-reduced-motion:reduce){html:not([data-motion="full"]) .bd-mc>i{transition:none}}
 /* the other dialogs on touch: 40px targets whatever the width */
 @media (pointer:coarse){
   .toggle.dlg-x{width:40px;height:40px}
@@ -3479,3 +3479,14 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 }
 .hz-map{touch-action:pan-y pinch-zoom}
 .vt-wrap.scroll{overscroll-behavior-x:contain}
+
+/* Give the schedule more of the first screen, and give primary navigation
+   more visual weight than the calendar's secondary switches. */
+@media screen and (max-width:720px){
+  .hn-body{position:relative}
+  .hn-body .hn-pane{align-self:start}
+  .hn-body .hn-pane:not(.is-on){position:absolute;inset:0 0 auto}
+  .hn-body.hn-anim{overflow:clip}
+  :is(#programLevel,#programOrient){--accent:var(--surface-3);--accent-ink:var(--ink)}
+  .people-intro{margin-top:4px;margin-bottom:10px}
+}
