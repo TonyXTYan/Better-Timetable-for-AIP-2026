@@ -11929,8 +11929,8 @@ document.getElementById('sharedBanner').addEventListener('click', e => {
  *  - Card by card (options.unitOf): the cursors work on a few cards at a time, in reading
  *    order, a crew on each, and move on together once a card is built; cards that come into
  *    view queue, and one left waiting too long comes in without cursors.
- *  - The glue at the end (swarmEgg) keeps the reader's last place in the program, goes back
- *    there on a press (the button is in the footer), picks the blocks on screen, sets the pace
+ *  - The glue at the end (swarmEgg) goes to the top of the page on a press (the button is in
+ *    the footer), so the swarm builds from the header down, picks the blocks on screen, sets the pace
  *    and wires the footer button, stopping, focus and the reduced-motion cross-fade.
  */
 const swarmEgg = (() => {
@@ -13317,28 +13317,8 @@ const swarmEgg = (() => {
     setTimeout(() => (live.textContent = msg), 60);
   }
 
-  // The reader's last place in the program: the scroll, whenever the program (#main) fills at
-  // least half the screen. In memory only. The button is in the footer, so a press first goes
-  // back there, and the swarm rebuilds the program, not the footer.
+  // The program (#main): the focus goes there at the end.
   const swarmMain = () => document.getElementById("main");
-  const programFills = () => {
-    const r = swarmMain()?.getBoundingClientRect();
-    return !!r && Math.min(innerHeight, r.bottom) - Math.max(0, r.top) >= innerHeight / 2;
-  };
-  let swarmPlace = null, swarmPending = 0;
-  addEventListener("scroll", () => {
-    if (swarmPending) return;
-    swarmPending = requestAnimationFrame(() => { swarmPending = 0; if (programFills()) swarmPlace = scrollY; });
-  }, { passive: true });
-
-  // Where a press goes: the last place, else the top of the program (the toolbar stuck, the
-  // day's first block just under it).
-  function swarmTarget() {
-    if (swarmPlace !== null) return swarmPlace;
-    const agenda = document.getElementById("agenda") || swarmMain();
-    const bar = document.querySelector(".sticky-wrap");
-    return agenda.getBoundingClientRect().top + scrollY - (bar ? bar.getBoundingClientRect().height : 0);
-  }
 
   // About 500ms, eased (instant under reduced motion), then until the page holds still: two
   // frames with the same scroll and height, 800ms at most (the list lays out more as it shows).
@@ -13385,7 +13365,7 @@ const swarmEgg = (() => {
       main.focus({ preventScroll: true });
     }
     swarmSay((persisted ? "Swarm mode is off. " : "Rebuilt by the swarm. ") +
-      (programFills() ? "You're at the program. " : "") + "(The button that did it is in the footer, under Tips.)");
+      (scrollY < 8 ? "You're at the top of the page. " : "") + "(The button that did it is in the footer, under Tips.)");
   }
 
   // Reduced motion: no cursors, just a short dip to the page's ground and back.
@@ -13408,18 +13388,21 @@ const swarmEgg = (() => {
   async function swarmPlay() {
     if (swarmNow) return swarmNow.finish();
     const reduced = typeof motionReduced === "function" && motionReduced();
-    // The press is the reader's go-ahead to move: back to the program when it is not on screen.
-    if (!programFills()) {
-      swarmNow = { finish() {} }; // (a second press while it moves does nothing)
-      await swarmGo(swarmTarget(), reduced);
-      swarmNow = null;
-    }
+    // The press is the reader's go-ahead to move: to the very top of the page, so the swarm
+    // builds it from the header down (the owner's wish; it went back to the reader's last
+    // place in the program before). A hold of the reader's place from a resize just before
+    // (92-resize.js, which a press's pointerdown or keydown also ends) is let go first, so
+    // it cannot put the page back where it was.
+    if (typeof rzRelease === "function" && RZ.busy) rzRelease();
+    swarmNow = { finish() {} }; // (a second press while it moves does nothing)
+    await swarmGo(0, reduced);
+    swarmNow = null;
     const coarse = matchMedia("(pointer: coarse)").matches;
     const stop = coarse ? "Tap anywhere, or press any key, to stop." : "Press any key, or click anywhere, to stop.";
     swarmSay(reduced
-      ? "Just for fun: the program fades out and back. Nothing on it changes."
-      : "Just for fun: swarm mode is on. A swarm of cursors redraws the program, and keeps redrawing what comes into view as you scroll. Nothing on it changes. " + stop);
-    // (for tests/swarm.js: the page as it is here, at the place, is what comes back)
+      ? "Just for fun: the page fades out and back. Nothing on it changes."
+      : "Just for fun: swarm mode is on. A swarm of cursors redraws the page from the top, and keeps redrawing what comes into view as you scroll. Nothing on it changes. " + stop);
+    // (for tests/swarm.js: the page as it is here, at the top, is what comes back)
     document.dispatchEvent(new CustomEvent("swarm-egg-start"));
     // Reduced motion: no swarm mode, the short fade only.
     if (reduced) return swarmFade();

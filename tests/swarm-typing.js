@@ -44,15 +44,20 @@ const SAMPLE = () => {
     const ranges = hl ? [...hl] : [];
     const starts = [];
     for (const r of ranges) {
+      // (credited only on screen: what the swarm picked is what was in view, and a line below
+      // the fold is a block that comes in later by itself, not the boxed card around it)
+      const c = r.cloneRange(); c.collapse(true);
+      const q = c.getBoundingClientRect();
+      const b = own(r.startContainer); if (b && q.top < innerHeight) s.typed.add(b);
       // A button inside the block typing (a block that is a button itself, a toolbar's, or
       // sits in one, a talk's title, types its own text)
-      const b = own(r.startContainer); if (b) s.typed.add(b);
       const btn = r.startContainer.parentElement.closest('button');
       if (btn?.matches('.t-open')) s.rowTyped = true;
       else if (btn && b && b !== btn && b.contains(btn)) { s.inButton++; s.btn = btn.outerHTML.slice(0, 200); }
       if (card?.querySelector('.meta').contains(r.startContainer)) s.cardTyped = true;
-      const c = r.cloneRange(); c.collapse(true);
-      const q = c.getBoundingClientRect(); if (q.height) starts.push({ x: q.left, y: q.top + q.height / 2 });
+      // (kept on screen, as the swarm keeps its I-beam: a line typed below the fold, in a card
+      // the screen's edge cuts, has it riding that edge; from the top of a short phone it does)
+      if (q.height) starts.push({ x: q.left, y: Math.max(0, Math.min(innerHeight, q.top + q.height / 2)) });
     }
     let ib = 0;
     for (const d of L.querySelectorAll(':scope > div')) {
@@ -156,8 +161,9 @@ const stopAndCheck = async (p, width, height, html, sel, inert0) => {
       assert.equal(await p.locator('.sub-full').innerHTML(), plain);
       console.log('PASS', width, 'long text keeps its markup, clean stop');
 
-      // At the program: the first build watched frame by frame.
-      await p.evaluate(() => scrollTo({ left: 0, top: document.getElementById('agenda').getBoundingClientRect().top + scrollY - 60, behavior: 'instant' }));
+      // The first build watched frame by frame, from the top: a press goes there before the
+      // swarm starts, so the sample (which picks what is on screen) is taken there too.
+      await p.evaluate(() => scrollTo({ left: 0, top: 0, behavior: 'instant' }));
       await p.waitForTimeout(900);
       const before = await p.evaluate(() => document.getElementById('main').innerHTML);
       await p.evaluate(SAMPLE);

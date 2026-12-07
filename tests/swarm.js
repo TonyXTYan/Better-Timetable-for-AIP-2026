@@ -1,7 +1,7 @@
 // The footer's Easter egg ("Hey, what does this button do?", 87-swarm.js), swarm mode: in List,
 // Calendar (day), All week (Calendar) and the Horizontal calendar, at desktop and phone width:
-//   - a press in the footer first goes back to the program (the top of it, or the reader's last
-//     place there), then the swarm rebuilds the program on screen (a cursor layer, aria-hidden
+//   - a press in the footer, or anywhere down the page, first goes to the very top (y 0), then
+//     the swarm rebuilds the page on screen from the header down (a cursor layer, aria-hidden
 //     and inert, with a hint to stop it) in 3-6.5s, card by card (never more cards at once
 //     than it allows, 3 at most), and stays: the cursors idle, the polite live
 //     note says the mode is on and how to stop it; a block with text is typed by a cursor that
@@ -167,7 +167,7 @@ async function runView(b, name, w, h, touch) {
   const secs = (sw.tOn - sw.t0) / 1000;
   const stays = await p.evaluate(() => ({ layer: !!document.querySelector('.swarm-egg'), cursors: document.querySelectorAll('.swarm-egg > div > svg').length, running: swarmEgg.running }));
   check(st && sw.layer && sw.max >= 3, `${tag}: a swarm plays`, `${sw.max} cursors, ${mid.held} blocks hidden at 0.3s`);
-  check(sw.fill >= 0.5, `${tag}: it plays on the program`, `program fills ${Math.round(sw.fill * 100)}% of the screen at y ${sw.y}`);
+  check(sw.y === 0, `${tag}: it plays from the top of the page`, `at y ${sw.y}`);
   check(sw.inert === true && sw.hidden === 'true' && /key/.test(sw.hint), `${tag}: the layer is inert and aria-hidden, with a hint`, sw.hint);
   check(/swarm mode is on/.test(mid.live) && /to stop/.test(mid.live), `${tag}: a polite live note says the mode is on, and how to stop`, mid.live.slice(0, 60));
   check(on && secs >= 2.5 && secs <= 6.5, `${tag}: the first build takes 3-6.5s`, `${secs.toFixed(2)}s`);
@@ -189,16 +189,25 @@ async function runView(b, name, w, h, touch) {
   let after = await steady(p), s = await state(p), lo = await leftover(p);
   const clicks = await p.evaluate(() => window.__seen.clicks);
   check(g2 && clicks === 0 && same(before, after), `${tag}: a ${touch ? 'tap' : 'click'} stops it, swallowed, DOM as before`, same(before, after) ? `the page saw ${clicks} clicks` : diff(before, after));
-  check(s.y === place && s.focus === 'main' && /mode is off/.test(s.live) && /footer/.test(s.live), `${tag}: stays at the program, focus on #main, a note says it is off`, `y ${s.y}, ${s.focus}: ${s.live}`);
+  check(s.y === place && s.focus === 'main' && /mode is off/.test(s.live) && /at the top/.test(s.live) && /footer/.test(s.live), `${tag}: stays where it was (the top), focus on #main, a note says it is off`, `y ${s.y}, ${s.focus}: ${s.live}`);
   check(clean(lo) && lo.styled === styled0, `${tag}: nothing left held, observed or listened to (${touch ? 'tap' : 'click'})`, JSON.stringify(lo));
 
-  // 3. with the program on screen: no scroll; then scrolling goes on as usual, and what comes
-  // into view is built
+  // 3. a press from inside the program goes to the top too; then scrolling goes on as usual,
+  // and what comes into view is built
   before = after; await watch(p);
   const toolbarWasFolded = await p.evaluate(() => TB.on);
+  // (the program's top under the toolbar, where a press used to go)
+  const from = await p.evaluate(() => { scrollTo({ left: 0, top: document.getElementById('agenda').getBoundingClientRect().top + scrollY - (document.querySelector('.sticky-wrap')?.getBoundingClientRect().height || 0), behavior: 'instant' }); return scrollY; });
+  await p.waitForTimeout(300);
   await p.evaluate(() => swarmEgg.play()); await started(p); await settled(p);
   sw = await p.evaluate(() => window.__sw);
-  check(sw.y === place, `${tag}: no scroll when the program is on screen`, `played at ${sw.y}, from ${place}`);
+  check(from > 100 && sw.y === 0, `${tag}: a press in the program goes to the top too`, `played at ${sw.y}, from ${from}`);
+  // (back to the program, as before the press, and that screen built: the timed scroll is from
+  // there, the stretch its bound was set on; from the top, the header and the program's first
+  // screen would come in within it too)
+  await p.evaluate(y => scrollTo({ left: 0, top: y, behavior: 'instant' }), from);
+  await p.waitForTimeout(500); // (its observer hides what came in a frame or two later)
+  for (let t = Date.now(); Date.now() - t < 8000 && await hiddenInView(p);) await p.waitForTimeout(250);
   const d0 = (await p.evaluate(() => swarmEgg.debug())).drawn;
   await p.mouse.move(w / 2, h / 2);
   for (let i = 0; i < 8; i++) { await p.mouse.wheel(0, Math.round(h * 0.35)); await p.waitForTimeout(110); }
@@ -212,13 +221,14 @@ async function runView(b, name, w, h, touch) {
   do { await p.waitForTimeout(250); hid = await hiddenInView(p); } while (hid && Date.now() - tEnd < 6000);
   const took = Date.now() - tEnd;
   const sc = await p.evaluate(() => ({ d: swarmEgg.debug(), running: swarmEgg.running }));
-  check(sc.running && yScrolled > place, `${tag}: a scroll does not stop it`, `scrolled ${place} -> ${yScrolled}`);
+  check(sc.running && yScrolled > from, `${tag}: a scroll does not stop it`, `scrolled ${from} -> ${yScrolled}`);
   check(sc.d.drawn + sc.d.swept > d0 && !hid, `${tag}: blocks that come into view are built`, `${sc.d.drawn - d0} more drawn, ${sc.d.swept} swept in, ${hid} hidden in view, after ${(took / 1000).toFixed(1)}s`);
   // (card by card through it all: the first build and the scroll, a long queue included)
   check(sc.d.cardsMax >= 1 && sc.d.cardsMax <= 3, `${tag}: card by card, at most 3 cards at once`, `${sc.d.cardsMax} at most`);
 
-  // 4. a key stops it, and the page never sees the key
+  // 4. a key stops it, and the page never sees the key; it stays where the reader scrolled
   // (timed in the page, from just before the key to the layer's removal)
+  const yKey = await p.evaluate(() => scrollY);
   await p.evaluate(() => { window.__seen.keys = 0; window.__sw.k = performance.now(); });
   await p.keyboard.press('x');
   const g = await gone(p);
@@ -229,6 +239,7 @@ async function runView(b, name, w, h, touch) {
   s = await state(p); lo = await leftover(p);
   check(g && ms < 400 && keys === 0, `${tag}: a key stops it within 400ms, swallowed`, `${ms}ms, the page saw ${keys} keys`);
   check(s.focus === 'main' && /mode is off/.test(s.live), `${tag}: focus on #main, a note says it is off (key)`, `${s.focus}: ${s.live}`);
+  check(s.y === yKey, `${tag}: stopped, it stays where the reader scrolled`, `y ${yKey} -> ${s.y}`);
   check(clean(lo) && lo.styled === styled0, `${tag}: nothing left held, observed or listened to (key)`, JSON.stringify(lo));
   // the reader's own scroll undone, the page is as it was (but for what the toolbar does when
   // scrolled: see bare)
@@ -260,7 +271,7 @@ async function reduced(b) {
   const mode = await p.evaluate(() => ({ running: swarmEgg.running, phase: swarmEgg.debug().phase }));
   check(st && !sw.layer && sw.fade && g, 'reduced motion: a fade, no swarm');
   check(!mode.running && mode.phase === 'off' && clean(lo), 'reduced motion: no swarm mode, nothing left behind', JSON.stringify({ ...mode, ...lo }));
-  check(sw.fill >= 0.5 && s.y === sw.y, 'reduced motion: at the program, and stays', `fill ${Math.round(sw.fill * 100)}%, y ${sw.y} -> ${s.y}`);
+  check(sw.y === 0 && s.y === 0, 'reduced motion: at the top (an instant move), and stays', `y ${sw.y} -> ${s.y}`);
   check(same(before, after) && s.focus === 'main', 'reduced motion: DOM as before, focus on #main', same(before, after) ? s.focus : diff(before, after));
   check(!errs.length, 'reduced motion: no errors', errs.join(' | '));
   await ctx.close();
@@ -274,7 +285,7 @@ async function toggles(b) {
   p.on('pageerror', e => errs.push(e.message));
   p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
   await p.goto(URL); await p.waitForTimeout(1500);
-  await p.evaluate(() => scrollTo({ left: 0, top: document.getElementById('agenda').getBoundingClientRect().top + scrollY - 60, behavior: 'instant' }));
+  // (at the top, where each press goes)
   await p.waitForTimeout(1500);
   const before = await snap(p), y0 = await p.evaluate(() => scrollY);
   for (const wait of [300, 1500, 700, 5000, 400]) {
