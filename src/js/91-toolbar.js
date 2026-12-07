@@ -726,5 +726,26 @@ searchMini.addEventListener('click', () => {
 });
 PHONE_MQ.addEventListener('change', () => tbCompact(false));
 if (window.ResizeObserver) new ResizeObserver(syncToolbarHeight).observe(stickyWrap);
+// A resize (a foldable phone opened or closed, Split View, Slide Over, Stage Manager, the
+// visual viewport) brings no click or key to bring the root up to date, and the unfold
+// that crossing the phone width sets off (above) ends at its own new height, which the
+// fold's end keeps back for tbRootSync (TB.foldPx): the root kept the slim bar's 49px
+// over a 210px bar until the next press. So in the frame after (once, however many
+// resize events it brings; after the media query's change, which runs before frames), the
+// bar is measured again and the root told: mid-fold or mid-change, at its end (TB.sync,
+// and foldPx forgotten, so tbShiftEnd's measure counts as a change).
+let tbResizeRaf = 0;
+function tbResized(){
+  if (tbResizeRaf) return;
+  tbResizeRaf = requestAnimationFrame(() => {
+    tbResizeRaf = 0;
+    TB.foldPx = -1;
+    if (TB.anim) TB.sync = true;
+    else syncToolbarHeight();
+  });
+}
+window.addEventListener('resize', tbResized);
+window.visualViewport?.addEventListener('resize', tbResized);
+PHONE_MQ.addEventListener('change', tbResized);
 syncToolbarHeight();
 
