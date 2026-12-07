@@ -52,6 +52,7 @@
  *    for data-swarm-pending is dropped (the page has no such CSS).
  *  - release() also puts the style attribute back as it was written (or removes it), so the DOM
  *    comes back exactly as it was.
+ *  - A free cursor types a field note once the first build finishes.
  *  - The glue at the end (swarmEgg) keeps the reader's last place in the program, goes back
  *    there on a press (the button is in the footer), picks the blocks on screen, sets the pace
  *    and wires the footer button, stopping, focus and the reduced-motion cross-fade.
@@ -113,11 +114,42 @@ const swarmEgg = (() => {
     return svg;
   }
 
-  /** Plain text a block can type in, or null when it holds elements or too much text. */
+  const typeHighlight = "swarm-untyped";
+  const canHighlight = () => typeof Highlight === "function" && !!CSS.highlights;
+  const graphemes = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+  function typingSteps(text) {
+    let end = 0, time = 0;
+    const steps = [{ end, time }];
+    for (const g of graphemes ? [...graphemes.segment(text)].map(s => s.segment) : Array.from(text)) {
+      end += g.length;
+      time += /[.!?]/u.test(g) ? 4 : /[,;:]/u.test(g) ? 2.3 : /\s/u.test(g) ? 0.5 : 1;
+      steps.push({ end, time });
+    }
+    const last = steps.at(-1);
+    return (t) => {
+      let lo = 0, hi = steps.length;
+      while (lo + 1 < hi) {
+        const i = (lo + hi) >> 1;
+        if (steps[i].time <= t * last.time) lo = i; else hi = i;
+      }
+      return steps[lo].end;
+    };
+  }
+
+  // Keep the real formatting and wrapping: hide an untyped range rather than
+  // replacing text or links. Skip very long abstracts so the swarm can keep up.
   function typeable(node) {
-    if (![...node.childNodes].every((n) => n.nodeType === Node.TEXT_NODE)) return null;
-    const text = node.textContent;
-    return text.trim().length > 0 && text.length <= 240 ? text : null;
+    if (!canHighlight() || node.querySelector("button, input, img, svg, [contenteditable], [role=button]")) return null;
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    const parts = [];
+    let text = "", part;
+    while ((part = walker.nextNode())) {
+      if (!part.length || part.parentElement.closest("[hidden], .visually-hidden")) continue;
+      parts.push({ node: part, start: text.length });
+      text += part.data;
+      if (text.length > 520) return null;
+    }
+    return text.trim() && parts.length ? { text, parts } : null;
   }
 
   /** Each block's own clip-path, kept while any swarm holds it, so overlapping swarms restore it once. */
@@ -562,6 +594,56 @@ const swarmEgg = (() => {
         if (free.has(c)) goIdle(c);
       }, fail);
     };
+    let noteStarted = false;
+    async function writeNote(c) {
+      free.delete(c);
+      stopIdle(c);
+      const note = el("aside", {}, stage);
+      note.className = "swarm-field-note";
+      note.style.setProperty("--note-ink", c.agent.color);
+      const heading = el("div", {}, note);
+      heading.className = "swarm-field-kicker";
+      heading.textContent = "Swarm field note";
+      const body = el("p", {}, note);
+      const space = el("span", { visibility: "hidden" }, body);
+      space.textContent = options.note;
+      const line = el("span", {}, body);
+      line.className = "swarm-field-line";
+      const typed = document.createTextNode("");
+      const caret = el("i", {});
+      caret.className = "swarm-field-caret";
+      line.append(typed, caret);
+      const pos = () => {
+        const r = caret.getBoundingClientRect();
+        return { x: Math.min(innerWidth - 14, r.right + 4), y: r.top + 2 };
+      };
+      const offset = typingSteps(options.note);
+      const seconds = Math.min(4, Math.max(2.4, options.note.length / 45));
+      c.node.classList.add("swarm-field-writer");
+      try {
+        await move(c, pos(), speed * 0.34);
+        let n = -1;
+        await tween(seconds * speed, (t) => {
+          const next = offset(t);
+          if (n === next) return;
+          typed.data = options.note.slice(0, n = next);
+          c.from = c.to = pos();
+        });
+        caret.remove();
+        c.node.classList.remove("swarm-field-writer");
+        options.onNote?.(options.note);
+        free.add(c);
+        dispatch();
+        if (free.has(c)) goIdle(c);
+        await tween(3.6 * speed);
+        note.classList.add("swarm-field-out");
+        await tween(0.24 * speed);
+      } finally {
+        c.node.classList.remove("swarm-field-writer");
+        note.remove();
+      }
+    }
+
     const quickReveal = (task, instant) => {
       task.taken = true;
       live.swept++;
@@ -609,6 +691,10 @@ const swarmEgg = (() => {
       if (firstLeft > 0 && !tasks.some((t) => t.first)) {
         firstLeft = 0;
         options.onFirstBuilt?.();
+      }
+      if (persist && options.note && !noteStarted && firstLeft === 0 && free.size) {
+        noteStarted = true;
+        writeNote([...free].at(-1)).catch(fail);
       }
       if (soonest < Infinity) staleTimer = setTimeout(dispatch, Math.max(16, soonest - performance.now() + 5));
       // A one-off swarm: once every task is taken, each free cursor leaves.
@@ -865,7 +951,7 @@ const swarmEgg = (() => {
       }
       task.radius = getComputedStyle(node).borderRadius;
       task.text = typeable(node);
-      task.reveal = async (tween) => {
+      task.reveal = async (tween, cursor) => {
         // AIP: the blocks inside it are hidden before it shows (see expand).
         expand(task);
         unveil(task, task.text ? task.clip : sweep(0));
@@ -876,25 +962,43 @@ const swarmEgg = (() => {
           node.style.clipPath = task.clip;
           return;
         }
-        // Type into one span holding a transparent copy of the rest, so the block keeps its size
-        // and a flex block still has a single child.
-        const original = [...node.childNodes];
-        const typed = document.createTextNode("");
-        const rest = el("span", { color: "transparent" });
-        const line = el("span");
-        line.append(typed, rest);
-        node.replaceChildren(line);
-        node.style.clipPath = task.clip;
-        const text = task.text;
-        const restore = () => node.replaceChildren(...original);
-        task.restore = restore;
-        await tween(Math.min(1.6, 0.15 + text.length * 0.03) / typeSpeed, (t) => {
-          const n = Math.round(t * text.length);
-          typed.data = text.slice(0, n);
-          rest.textContent = text.slice(n);
-        });
-        restore();
-        task.restore = null;
+        const { text, parts } = task.text;
+        const range = document.createRange();
+        const locate = (offset) => {
+          let item = parts[0];
+          for (const p of parts) { if (p.start > offset) break; item = p; }
+          return [item.node, offset - item.start];
+        };
+        range.setStart(...locate(0));
+        range.setEnd(...locate(text.length));
+        let highlight = CSS.highlights.get(typeHighlight);
+        if (!highlight) CSS.highlights.set(typeHighlight, highlight = new Highlight());
+        highlight.add(range);
+        task.restore = () => {
+          highlight.delete(range);
+          if (!highlight.size) CSS.highlights.delete(typeHighlight);
+        };
+        try {
+          const offset = typingSteps(text);
+          let n = -1;
+          await tween(Math.min(4.5, 0.2 + text.length * 0.033) / typeSpeed, (t) => {
+            if (task.restore === null) return;
+            const next = offset(t);
+            if (next === n) return;
+            range.setStart(...locate(n = next));
+            const point = range.cloneRange();
+            point.collapse(true);
+            const r = point.getBoundingClientRect();
+            if (r.height && cursor) {
+              const box = task.rect();
+              cursor.from = cursor.to = { x: Math.max(box.left, Math.min(box.right, r.left + 3)),
+                y: Math.max(box.top, Math.min(box.bottom, r.top + 1)) };
+            }
+          });
+        } finally {
+          task.restore?.();
+          task.restore = null;
+        }
       };
       // AIP: a block that comes in without a cursor: a short sweep, or at once without a tween.
       task.quick = async (tween) => {
@@ -1081,10 +1185,11 @@ const swarmEgg = (() => {
 
   // What gets rebuilt, from the outside in (the engine nests them: a card waits for its block).
   const SWARM_BLOCKS = [
-    "header.hero", ".hero-main > h1", ".hero-main > .sub", ".hero-nn",
+    "header.hero", ".hero-main > h1", ".hero-main .sub-full", ".hero-main .sub-short", ".hero-nn",
     ".toolbar", ".schedule-nav > *", ".searchbox", ".controls > button", ".result-row",
     "#agenda > *", ".week-ov > *", ".hz-day > *", ".vt-wrap > *",
-    ".block-time", ".day-head", ".card", ".card-head", ".talks > li", ".hz-label", ".hz-bar", ".week-dayh", ".week-blk",
+    ".block-time", ".day-head", ".card", ".card-head", ".card-head > h3", ".talks > li", ".t-title",
+    "#agenda .abstract > p", "#agenda .desc > p", ".hz-label", ".hz-bar", ".week-dayh", ".week-blk",
     ".vt-ch", ".vt-card", ".ag-day", ".ag-row", ".people-list > *",
     "footer .cols > *", "footer h2", "footer .foot-display", "footer .foot-tips > li",
     "footer .foot-links > li", "footer .foot-facts > div", "footer .foot-egg",
@@ -1125,6 +1230,12 @@ const swarmEgg = (() => {
   }
   const swarmPick = () => swarmPickAll().pick;
 
+  const fieldNotes = [
+    "We tried being in two sessions at once. The timetable kept showing a clash, so we left the superposition to the physicists.",
+    "The timetable is back in one piece. Your stars are right where you left them. Even the swarm knows better than to touch someone else’s lunch plans.",
+    "A good conference has room for the talk you came for, the one you found by accident, and the person you meet in the coffee queue.",
+  ];
+  let nextNote = 0;
   let swarmNow = null; // the running swarm, if any
 
   function swarmSay(msg) {
@@ -1256,6 +1367,8 @@ const swarmEgg = (() => {
     const picked = new Set(nodes);
     const swarm = swarmBuildPage(nodes, {
       agents: swarmAgents(nAgents), speed, typeSpeed: 1.6, className: "swarm-egg", cap: SWARM_AT_ONCE,
+      note: fieldNotes[nextNote++ % fieldNotes.length],
+      onNote: (text) => swarmSay("Swarm mode is on. Field note: " + text + " " + stop),
       hint: coarse ? "Tap or press any key to stop" : "Press any key or click to stop",
       persist: { blocks: SWARM_BLOCKS, accept: swarmOk, built: seen.filter((x) => !picked.has(x)) },
       onFirstBuilt: () => { swarm.setSpeed(pace); live.phase = "on"; },

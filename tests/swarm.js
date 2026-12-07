@@ -186,6 +186,7 @@ async function runView(b, name, w, h, touch) {
   // 3. with the program on screen: no scroll; then scrolling goes on as usual, and what comes
   // into view is built
   before = after; await watch(p);
+  const toolbarWasFolded = await p.evaluate(() => TB.on);
   await p.evaluate(() => swarmEgg.play()); await started(p); await settled(p);
   sw = await p.evaluate(() => window.__sw);
   check(sw.y === place, `${tag}: no scroll when the program is on screen`, `played at ${sw.y}, from ${place}`);
@@ -218,7 +219,12 @@ async function runView(b, name, w, h, touch) {
   check(clean(lo) && lo.styled === styled0, `${tag}: nothing left held, observed or listened to (key)`, JSON.stringify(lo));
   // the reader's own scroll undone, the page is as it was (but for what the toolbar does when
   // scrolled: see bare)
-  await p.evaluate(y => scrollTo({ left: 0, top: y, behavior: 'instant' }), place);
+  await p.evaluate(([y, wasFolded]) => {
+    scrollTo({left:0,top:y,behavior:'instant'});
+    // The phone branch deliberately preserves a folded toolbar on a plain
+    // scrollTo. Restore what this test changed before comparing the swarm DOM.
+    tbCompact(wasFolded,false);
+  }, [place, toolbarWasFolded]);
   await p.evaluate(() => { if (window.__side) window.__side.sc.scrollLeft = window.__side.left; });
   after = await steady(p);
   check(same(bare(before), bare(after)), `${tag}: DOM as before (key, the scroll undone)`, same(bare(before), bare(after)) ? '' : diff(bare(before), bare(after)));

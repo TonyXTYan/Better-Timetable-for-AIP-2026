@@ -3717,8 +3717,26 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
      ordinary spacing, not a second copy of the same bottom inset. */
   #buildDialog .bd-foot{padding-bottom:8px}
 }
+
+/* The swarm is the only owner of this temporary, geometry-neutral highlight. */
+::highlight(swarm-untyped){color:transparent;text-decoration-color:transparent;text-shadow:none}
+.swarm-field-note{
+  position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(48px + env(safe-area-inset-bottom,0px));
+  width:min(26rem,calc(100% - max(12px,env(safe-area-inset-left,0px)) - max(12px,env(safe-area-inset-right,0px))));
+  box-sizing:border-box;padding:11px 13px;border:1px solid var(--line);border-left:3px solid var(--note-ink);
+  border-radius:var(--r-plate);background:var(--card);color:var(--ink);box-shadow:var(--shadow);
+  font:500 .875rem/1.4 var(--font,system-ui),sans-serif;opacity:1;transition:opacity .22s ease-out
+}
+.swarm-field-note.swarm-field-out{opacity:0}
+.swarm-field-writer{z-index:1}
+/* Other cursors drift behind the note; the writer's badge must not cover its text. */
+.swarm-field-writer > span{visibility:hidden}
+.swarm-field-kicker{color:var(--muted);font-size:.6875rem;font-weight:750;letter-spacing:.09em;text-transform:uppercase}
+.swarm-field-note p{display:grid;margin:5px 0 0;white-space:normal}
+.swarm-field-note p>span{grid-area:1/1;overflow-wrap:anywhere}
+.swarm-field-caret{display:inline-block;width:2px;height:.95em;vertical-align:-.08em;margin-right:-2px;background:var(--note-ink)}
 </style>
-<meta name="aip-program-build" content="ba162e79cc825ca9">
+<meta name="aip-program-build" content="f64249833e35759e">
 <style>
   .program-load{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-plate);background:var(--card);color:var(--ink-2)}
   .program-load p{margin:0}
@@ -3727,7 +3745,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
   @keyframes program-spin{to{transform:rotate(1turn)}}
 </style>
 <script defer src="program-assets/data-ef9a117af1b2091f.js"></script>
-<script defer src="program-assets/app-f19b36a9fca363ca.js"></script>
+<script defer src="program-assets/app-2d33e85feff3b209.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" id="skipLink">Skip to program</a>
