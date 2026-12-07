@@ -182,6 +182,30 @@ eventDialog.addEventListener('click', e => {
 // Runs once per opening, whichever comes first: closeEventDialog (the close event can wait
 // until a transition ends) or the close event (any other way of closing).
 eventDialog.addEventListener('close', eventDialogDone);
+// While the details are open the page under them holds still: a wheel or a swipe beside
+// them, or one that runs past the end of a long abstract, moved the page (and could fold
+// the toolbar) under a modal. The root's overflow is hidden (html.scroll-lock): the page
+// keeps its scroll, so nothing scrolls and nothing is redrawn (a body fixed at -scrollY
+// would scroll the page to 0 and back, and the toolbar would unfold at the top and fold
+// again); iOS Safari keeps a hidden root still since 16. The dialog scrolls on its own, its
+// overscroll contained (styles.css). Where the page had a scrollbar, its gutter is kept
+// (scroll-lock-gutter), so nothing moves sideways. Driven by the open attribute, so every
+// way of opening and closing counts, and the page stays held through the closing animation.
+// On release the scroll is put back where it was, should anything have moved it.
+const dlgLock = { y: 0, on: false };
+new MutationObserver(() => {
+  const open = eventDialog.open, root = document.documentElement;
+  if (open === dlgLock.on) return;
+  dlgLock.on = open;
+  if (open){
+    dlgLock.y = scrollY;
+    root.classList.toggle('scroll-lock-gutter', innerWidth - root.clientWidth > 0);
+    root.classList.add('scroll-lock');
+  } else {
+    root.classList.remove('scroll-lock', 'scroll-lock-gutter');
+    if (Math.abs(scrollY - dlgLock.y) > 0.5) scrollTo({ left: scrollX, top: dlgLock.y, behavior: 'instant' });
+  }
+}).observe(eventDialog, { attributes: true, attributeFilter: ['open'] });
 function eventDialogDone(){
   if (!eventDialog.open) dlgClosing = false;
   if (dlgDoneSeq === dlgSeq) return;

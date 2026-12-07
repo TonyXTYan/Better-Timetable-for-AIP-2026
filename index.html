@@ -863,6 +863,10 @@ html[data-view-tx="bdfade"]::view-transition-new(root){animation:var(--dur-s) va
 .toggle.dlg-x{flex:none;width:36px;height:36px;min-height:0;padding:0;justify-content:center;border-radius:var(--r-ctl)}
 .dlg-x svg{display:block;flex:none;width:16px;height:16px}
 #eventDialog::backdrop,#moveDialog::backdrop{background:var(--backdrop)}
+/* The page held still while the details are open (62-details.js); the scrollbar's gutter
+   kept where there was one, so nothing moves sideways */
+html.scroll-lock{overflow:hidden}
+html.scroll-lock-gutter{scrollbar-gutter:stable}
 #eventDialog>form,#moveDialog>form{position:sticky;top:0;z-index:3;height:0;margin:0;text-align:right;pointer-events:none}
 #eventDialog>form .dlg-x,#moveDialog>form .dlg-x{position:relative;top:14px;margin-right:14px}
 #eventDialog>form button,#moveDialog>form button{pointer-events:auto}
@@ -3740,7 +3744,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 /* The swarm is the only owner of this temporary, geometry-neutral highlight. */
 ::highlight(swarm-untyped){color:transparent;text-decoration-color:transparent;text-shadow:none}
 </style>
-<meta name="aip-program-build" content="74f568cbf939c74c">
+<meta name="aip-program-build" content="c7e3f6d5126dfd2c">
 <style>
   .program-load{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-plate);background:var(--card);color:var(--ink-2)}
   .program-load p{margin:0}
@@ -3749,7 +3753,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
   @keyframes program-spin{to{transform:rotate(1turn)}}
 </style>
 <script defer src="program-assets/data-ef9a117af1b2091f.js"></script>
-<script defer src="program-assets/app-d47be0209ab72c05.js"></script>
+<script defer src="program-assets/app-43c8084edb9e1136.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" id="skipLink">Skip to program</a>

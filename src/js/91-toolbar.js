@@ -703,6 +703,8 @@ window.addEventListener('scroll', () => {
     TB.raf = 0;
     const y = window.scrollY, dy = y - TB.last, last = TB.last;
     TB.last = y;
+    // (the page held still under the details, 62-details.js: the bar stays as it is)
+    if (document.documentElement.classList.contains('scroll-lock')){ tbResetScroll(); return; }
     const at = performance.now(), top = programTop(), user = tbUserScroll(at);
     if (dy) tbScrollAt = at;
     if (y <= top + 8){
