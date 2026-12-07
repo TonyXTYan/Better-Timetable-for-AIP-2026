@@ -3490,3 +3490,56 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
   :is(#programLevel,#programOrient){--accent:var(--surface-3);--accent-ink:var(--ink)}
   .people-intro{margin-top:4px;margin-bottom:10px}
 }
+
+/* Home Screen app chrome is not a Safari tab's chrome. Keep viewport-fit:auto
+   so WebKit reserves hardware/UI areas; do not add a second top/side gutter
+   to the whole page. Viewport-positioned controls use reported insets when
+   they exist, and are still constrained when WebKit reports all zeroes. */
+:root{
+  --app-safe-t:0px;--app-safe-r:0px;--app-safe-b:0px;--app-safe-l:0px;
+  --app-vh:100vh;
+  --app-usable-h:calc(var(--app-vh) - var(--app-safe-t) - var(--app-safe-b));
+  --app-usable-w:calc(100% - var(--app-safe-l) - var(--app-safe-r));
+  --app-centre-x:calc(50% + (var(--app-safe-l) - var(--app-safe-r)) / 2)
+}
+@supports (height:100dvh){:root{--app-vh:100dvh}}
+@media (display-mode:standalone){
+  :root{
+    --app-safe-t:env(safe-area-inset-top,0px);--app-safe-r:env(safe-area-inset-right,0px);
+    --app-safe-b:env(safe-area-inset-bottom,0px);--app-safe-l:env(safe-area-inset-left,0px)
+  }
+}
+@media screen{
+  #eventDialog,#displayDialog,#moveDialog,#buildDialog{
+    inset:var(--app-safe-t) var(--app-safe-r) var(--app-safe-b) var(--app-safe-l);
+    max-width:var(--app-usable-w);max-height:min(90vh,var(--app-usable-h))
+  }
+  #buildDialog.bd-full{
+    width:var(--app-usable-w);height:var(--app-usable-h);max-height:var(--app-usable-h);
+    inset:var(--app-safe-t) auto auto var(--app-safe-l)
+  }
+  .toast,.share-box,.undo-bar{left:var(--app-centre-x);max-width:calc(var(--app-usable-w) - 24px)}
+  .toast{bottom:max(22px,var(--app-safe-b))}
+  .share-box,.undo-bar{bottom:max(16px,var(--app-safe-b))}
+}
+@media screen and (max-width:720px), screen and (max-height:500px) and (orientation:landscape){
+  .ag-menu-list{
+    inset:auto max(12px,var(--app-safe-r)) max(12px,var(--app-safe-b)) max(12px,var(--app-safe-l));
+    max-height:min(65dvh,24rem,var(--app-usable-h))
+  }
+  dialog#eventDialog,dialog#displayDialog,dialog#moveDialog{
+    width:var(--app-usable-w);max-width:var(--app-usable-w);
+    max-height:min(88dvh,var(--app-usable-h));
+    margin-inline:0;margin-bottom:0;padding-bottom:0
+  }
+  dialog#moveDialog{padding-bottom:20px}
+}
+@media screen and (max-width:720px), screen and (max-height:520px){
+  #buildDialog{
+    width:var(--app-usable-w);height:var(--app-usable-h);max-height:var(--app-usable-h);
+    inset:var(--app-safe-t) auto auto var(--app-safe-l)
+  }
+  /* The dialog stops before the home indicator. The inner footer needs
+     ordinary spacing, not a second copy of the same bottom inset. */
+  #buildDialog .bd-foot{padding-bottom:8px}
+}
