@@ -377,16 +377,34 @@ function linkTo(hash){
   return base + '#' + hash;
 }
 let toastTimer;
-function toast(msg){
+// act ({ label, run, ms }): an offer in the toast, a button that runs it and one that
+// dismisses it; the toast then takes presses while shown and stays longer (ms, else 10 s)
+function toast(msg, act){
   const el = document.getElementById('toast');
   // (moved only to another parent, over an open dialog: a move restyles it from nothing, so
   // its hidden style is taken then, before .show, for its fade and rise in to run)
   const to = document.querySelector('dialog[open]') || document.body;
   if (el.parentElement !== to){ to.appendChild(el); void getComputedStyle(el).opacity; }
   el.textContent = msg;
+  el.classList.toggle('act', !!act);
+  if (act){
+    const go = document.createElement('button'), x = document.createElement('button');
+    go.type = x.type = 'button';
+    go.className = 'toggle toast-go';
+    go.textContent = act.label;
+    go.addEventListener('click', () => { hideToast(); act.run(); });
+    x.className = 'toggle toast-x';
+    x.setAttribute('aria-label', 'Dismiss');
+    x.textContent = '\u2715';
+    x.addEventListener('click', hideToast);
+    const row = document.createElement('span');
+    row.className = 'undo-actions';
+    row.append(go, x);
+    el.append(row);
+  }
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  toastTimer = setTimeout(() => el.classList.remove('show'), act ? act.ms || 10000 : 2600);
 }
 // A dialog that opens clears the toast first: it would sit over the dialog. (The Undo
 // bar is kept, hidden by CSS while a dialog is open, so the offer survives the dialog.)

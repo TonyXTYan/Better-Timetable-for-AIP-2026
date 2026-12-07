@@ -53,9 +53,34 @@ setInterval(paintNow, 30000);
 // the web fonts can settle after the first paint and grow the vertical grid's rows: redraw the now line then
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => paintNow());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) paintNow(); });
+// Updates. A Home Screen app has no reload button or pull-to-refresh, and one resumed
+// from the background (rather than launched again) never checks sw.js: each return to the
+// screen asks for it, at most every 30 minutes. A new worker taking over a page that
+// already had one (skipWaiting, clients.claim) means a new release is cached, while the
+// page still runs the old one: a toast offers the reload.
+let swReg = null;
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  const hadWorker = !!navigator.serviceWorker.controller;
+  let swAsked = Date.now(), swToast = false;
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {}));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !swReg || Date.now() - swAsked < 30 * 60e3) return;
+    swAsked = Date.now();
+    swReg.update().catch(() => {});
+  });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadWorker || swToast) return;
+    swToast = true;
+    toast('Timetable updated', { label: 'Reload', run: () => location.reload(), ms: 15000 });
+  });
 }
+// Display options' Reload timetable (shown in a Home Screen app only): fetch sw.js first,
+// so a new release starts installing, then load the page again (network first).
+if (navigator.standalone === true) document.documentElement.classList.add('standalone');
+document.getElementById('dsReload').addEventListener('click', async () => {
+  try { await swReg?.update(); } catch (e) {}
+  location.reload();
+});
 // DLG_JS: Escape and the Close buttons go through close() too, to be animated
 if (DLG_JS) for (const d of document.querySelectorAll('dialog')){
   d.addEventListener('cancel', e => { if (e.cancelable && !e.defaultPrevented){ e.preventDefault(); d.close(); } });

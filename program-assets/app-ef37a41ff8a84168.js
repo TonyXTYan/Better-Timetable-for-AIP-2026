@@ -11625,16 +11625,34 @@ function linkTo(hash){
   return base + '#' + hash;
 }
 let toastTimer;
-function toast(msg){
+// act ({ label, run, ms }): an offer in the toast, a button that runs it and one that
+// dismisses it; the toast then takes presses while shown and stays longer (ms, else 10 s)
+function toast(msg, act){
   const el = document.getElementById('toast');
   // (moved only to another parent, over an open dialog: a move restyles it from nothing, so
   // its hidden style is taken then, before .show, for its fade and rise in to run)
   const to = document.querySelector('dialog[open]') || document.body;
   if (el.parentElement !== to){ to.appendChild(el); void getComputedStyle(el).opacity; }
   el.textContent = msg;
+  el.classList.toggle('act', !!act);
+  if (act){
+    const go = document.createElement('button'), x = document.createElement('button');
+    go.type = x.type = 'button';
+    go.className = 'toggle toast-go';
+    go.textContent = act.label;
+    go.addEventListener('click', () => { hideToast(); act.run(); });
+    x.className = 'toggle toast-x';
+    x.setAttribute('aria-label', 'Dismiss');
+    x.textContent = '\u2715';
+    x.addEventListener('click', hideToast);
+    const row = document.createElement('span');
+    row.className = 'undo-actions';
+    row.append(go, x);
+    el.append(row);
+  }
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  toastTimer = setTimeout(() => el.classList.remove('show'), act ? act.ms || 10000 : 2600);
 }
 // A dialog that opens clears the toast first: it would sit over the dialog. (The Undo
 // bar is kept, hidden by CSS while a dialog is open, so the offer survives the dialog.)
@@ -15267,9 +15285,34 @@ setInterval(paintNow, 30000);
 // the web fonts can settle after the first paint and grow the vertical grid's rows: redraw the now line then
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => paintNow());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) paintNow(); });
+// Updates. A Home Screen app has no reload button or pull-to-refresh, and one resumed
+// from the background (rather than launched again) never checks sw.js: each return to the
+// screen asks for it, at most every 30 minutes. A new worker taking over a page that
+// already had one (skipWaiting, clients.claim) means a new release is cached, while the
+// page still runs the old one: a toast offers the reload.
+let swReg = null;
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
-  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  const hadWorker = !!navigator.serviceWorker.controller;
+  let swAsked = Date.now(), swToast = false;
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {}));
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !swReg || Date.now() - swAsked < 30 * 60e3) return;
+    swAsked = Date.now();
+    swReg.update().catch(() => {});
+  });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadWorker || swToast) return;
+    swToast = true;
+    toast('Timetable updated', { label: 'Reload', run: () => location.reload(), ms: 15000 });
+  });
 }
+// Display options' Reload timetable (shown in a Home Screen app only): fetch sw.js first,
+// so a new release starts installing, then load the page again (network first).
+if (navigator.standalone === true) document.documentElement.classList.add('standalone');
+document.getElementById('dsReload').addEventListener('click', async () => {
+  try { await swReg?.update(); } catch (e) {}
+  location.reload();
+});
 // DLG_JS: Escape and the Close buttons go through close() too, to be animated
 if (DLG_JS) for (const d of document.querySelectorAll('dialog')){
   d.addEventListener('cancel', e => { if (e.cancelable && !e.defaultPrevented){ e.preventDefault(); d.close(); } });

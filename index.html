@@ -1286,6 +1286,9 @@ html[data-view-tx-tb]::view-transition-group(toolbar){background:none}
 #nowBtn::before{content:"";flex:none;width:var(--doublet-w);height:.75rem;background:var(--doublet-x)}
 .toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,8px);z-index:200;background:var(--toast-bg);color:var(--toast-ink);padding:10px 16px;border-radius:var(--r-seg);font-size:.8125rem;font-weight:560;line-height:1.35;box-shadow:inset 0 0 0 1px var(--toast-ring),0 12px 28px -8px var(--pop-shadow);opacity:0;pointer-events:none;transition:opacity calc(160ms * var(--mo,1)) var(--ease-em,ease-out),transform calc(160ms * var(--mo,1)) var(--ease-em,ease-out);max-width:calc(100vw - 32px)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+/* a toast with an offer (Reload, Move…): laid out as the Undo bar, and pressable while shown */
+.toast.act{display:flex;align-items:center;gap:8px 14px;width:max-content;padding:6px 6px 6px 16px}
+.toast.act.show{pointer-events:auto}
 /* Share without a clipboard: the link in a selected field to copy, never a blocking prompt */
 .share-box{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:210;width:min(560px,calc(100vw - 24px));padding:14px 16px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:var(--r-plate);box-shadow:0 12px 28px -8px var(--pop-shadow);font-size:.875rem}
 .share-box[hidden]{display:none}
@@ -1702,11 +1705,11 @@ footer .foot-issue-btns a.display-btn{flex:1 1 auto;justify-content:center;paddi
 body:has(> dialog[open]) .undo-bar{display:none}
 .undo-bar #undoMsg{font-weight:600;min-width:0;overflow-wrap:anywhere}
 .undo-actions{display:flex;gap:6px;flex:none}
-.undo-bar .toggle{min-height:36px;padding:5px 14px;background:transparent;border-color:var(--toast-ink);color:var(--toast-ink)}
-.undo-bar #undoBtn{background:var(--toast-ink);color:var(--toast-bg);font-weight:700}
-.undo-bar .toggle:hover{background:transparent;filter:none;box-shadow:inset 0 0 0 1px var(--toast-ink)}
-.undo-bar #undoBtn:hover{background:var(--toast-ink);opacity:.88}
-#undoDismiss{padding:5px 10px;border-color:transparent}
+.undo-bar .toggle,.toast .toggle{min-height:36px;padding:5px 14px;background:transparent;border-color:var(--toast-ink);color:var(--toast-ink)}
+.undo-bar #undoBtn,.toast .toast-go{background:var(--toast-ink);color:var(--toast-bg);font-weight:700}
+.undo-bar .toggle:hover,.toast .toggle:hover{background:transparent;filter:none;box-shadow:inset 0 0 0 1px var(--toast-ink)}
+.undo-bar #undoBtn:hover,.toast .toast-go:hover{background:var(--toast-ink);opacity:.88}
+#undoDismiss,.toast .toast-x{padding:5px 10px;border-color:transparent}
 .clash-box{margin:12px 0 0;background:var(--card);border:1px solid var(--line);border-top:var(--cx-box-top,1px solid var(--line));border-radius:var(--r-plate);padding:6px 16px 8px}
 .clash-box-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:6px 0}
 .clash-box-head h3{margin:0;font-size:1.125rem;font-weight:700;color:var(--clash-ink)}
@@ -2933,7 +2936,7 @@ html[data-motion="reduce"] *,html[data-motion="reduce"] *::before,html[data-moti
   .ag-row{padding:12px 14px 14px 17px}
   .undo-bar{width:calc(100vw - 24px);flex-wrap:wrap;padding:8px 8px 8px 14px}
   .undo-bar #undoMsg{flex:1 1 10rem}
-  .undo-bar .toggle{min-height:42px}
+  .undo-bar .toggle,.toast .toggle{min-height:42px}
   .clash-tools .toggle{min-height:40px}
   .cp-keep{min-height:36px}
   .cp-open{min-height:40px;flex-basis:100%}
@@ -3679,7 +3682,12 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
   --app-centre-x:calc(50% + (var(--app-safe-l) - var(--app-safe-r)) / 2)
 }
 @supports (height:100dvh){:root{--app-vh:100dvh}}
+/* only in a Home Screen app, which has no reload button of its own (navigator.standalone:
+   iOS's flag, set as .standalone on the root by 97-boot) */
+.app-only{display:none}
+.standalone .app-only{display:revert}
 @media (display-mode:standalone){
+  .app-only{display:revert}
   :root{
     --app-safe-t:env(safe-area-inset-top,0px);--app-safe-r:env(safe-area-inset-right,0px);
     --app-safe-b:env(safe-area-inset-bottom,0px);--app-safe-l:env(safe-area-inset-left,0px)
@@ -3738,7 +3746,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 .swarm-field-note p>span{grid-area:1/1;overflow-wrap:anywhere}
 .swarm-field-caret{display:inline-block;width:2px;height:.95em;vertical-align:-.08em;margin-right:-2px;background:var(--note-ink)}
 </style>
-<meta name="aip-program-build" content="4840530aab9c40d3">
+<meta name="aip-program-build" content="e34224ec002eff2c">
 <style>
   .program-load{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-plate);background:var(--card);color:var(--ink-2)}
   .program-load p{margin:0}
@@ -3747,7 +3755,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
   @keyframes program-spin{to{transform:rotate(1turn)}}
 </style>
 <script defer src="program-assets/data-ef9a117af1b2091f.js"></script>
-<script defer src="program-assets/app-bccce5d18fc31e79.js"></script>
+<script defer src="program-assets/app-ef37a41ff8a84168.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" id="skipLink">Skip to program</a>
@@ -4006,6 +4014,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
     <div class="dd-preview" aria-hidden="true"><span class="badge" style="--c:var(--aip);--cbg:var(--aip-bg)">QST</span><span class="pv-title">Preview: silicon spin qubits at scale</span><span class="pv-meta">Tue 8 Dec, 10:30–12:30 AEDT, Room 2.01</span></div>
     <div class="dd-foot">
       <button type="button" class="linkish" id="dsReset">Reset display options</button>
+      <button type="button" class="linkish app-only" id="dsReload">Reload timetable</button>
       <p>Saved on this device only.</p>
     </div>
   </div>

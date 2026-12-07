@@ -130,6 +130,28 @@ const view = p => p.evaluate(() => ({ scope: state.scope, layout: state.layout, 
       ok(!r.shares.length && /^Saved /.test(r.say) && dl.length === 1, 'desktop: plain download, no share: ' + JSON.stringify(r));
       await c.close();
     }
+    // 6. A toast with an offer is pressable and runs it; Reload timetable shows in a Home
+    // Screen app only (the update toast itself needs a served worker: not on file://).
+    {
+      const [c, p] = await ctx(() => Object.defineProperty(navigator, 'standalone', { value: true }), { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      await p.goto(BASE + '?now=2026-11-30T10:00#day=2026-12-08'); await ready(p);
+      await p.evaluate(() => toast('Timetable updated', { label: 'Reload', run: () => { window.__ran = 1; } }));
+      await p.locator('#toast .toast-go').tap();
+      ok(await p.evaluate(() => window.__ran === 1 && !document.getElementById('toast').classList.contains('show')), 'toast offer runs and the toast goes');
+      await p.evaluate(() => toast('Plain'));
+      ok(await p.evaluate(() => !document.querySelector('#toast button') && getComputedStyle(document.getElementById('toast')).pointerEvents === 'none'), 'a plain toast has no buttons and lets presses through');
+      await p.locator('#displayBtn').tap();
+      ok(await p.locator('#dsReload').isVisible(), 'Reload timetable shown in the Home Screen app');
+      await c.close();
+    }
+    {
+      const [c, p] = await ctx();
+      await p.goto(BASE + '?now=2026-11-30T10:00#day=2026-12-08'); await ready(p);
+      await p.locator('#displayBtn').click();
+      await p.waitForTimeout(300);
+      ok(await p.evaluate(() => getComputedStyle(document.getElementById('dsReload')).display === 'none'), 'Reload timetable hidden in a browser tab');
+      await c.close();
+    }
   } finally { await b.close(); }
   console.log(fails ? `${fails} FAILED` : 'ALL PASS');
   process.exit(fails ? 1 : 0);
