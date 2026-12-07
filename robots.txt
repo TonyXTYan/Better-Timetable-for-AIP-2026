@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://tonyxtyan.github.io/Better-Timetable-for-AIP-2026/sitemap.xml
