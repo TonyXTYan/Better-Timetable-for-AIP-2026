@@ -3,7 +3,8 @@
 //   - a press in the footer first goes back to the program (the top of it, or the reader's last
 //     place there), then the swarm rebuilds the program on screen (a cursor layer, aria-hidden
 //     and inert, with a hint to stop it) in 3-5s, and stays: the cursors idle, the polite live
-//     note says the mode is on and how to stop it
+//     note says the mode is on and how to stop it; a block with text is typed by a cursor that
+//     is an I-beam while it types (never while nothing is typed), an arrow otherwise
 //   - scrolling (a wheel) goes on as usual and does not stop it; blocks that come into view are
 //     built (none left hidden in view once the scroll has stopped for 1.5s); in Horizontal a
 //     day scrolled sideways too
@@ -95,7 +96,7 @@ async function toButton(p) {
 // ended (the phase goes from first to on) and when the layer went; the scroll it played at and
 // how much of the screen the program (#main) filled then.
 const watch = p => p.evaluate(() => {
-  const w = window.__sw = { max: 0, t0: 0, tOn: 0, t1: 0, layer: false, inert: null, hidden: null, hint: '', fade: false, y: null, fill: 0 };
+  const w = window.__sw = { max: 0, t0: 0, tOn: 0, t1: 0, layer: false, inert: null, hidden: null, hint: '', fade: false, y: null, fill: 0, ib: 0, ibIdle: 0 };
   const at = () => {
     w.y = scrollY;
     const r = document.getElementById('main').getBoundingClientRect();
@@ -106,6 +107,10 @@ const watch = p => p.evaluate(() => {
   const poll = () => {
     if (window.__sw !== w) return;
     if (!w.tOn && swarmEgg.debug().phase === 'on') w.tOn = performance.now();
+    // I-beams at once, at most; and frames with one while nothing is being typed
+    const ib = document.querySelectorAll('.swarm-egg .swarm-ibeam').length;
+    w.ib = Math.max(w.ib, ib);
+    if (ib && !window.CSS.highlights?.has('swarm-untyped')) w.ibIdle++;
     if (!w.t1) requestAnimationFrame(poll);
   };
   requestAnimationFrame(poll);
@@ -133,9 +138,9 @@ const hiddenInView = p => p.evaluate(() => [...document.querySelectorAll('[style
   const r = n.getBoundingClientRect();
   return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && r.width > 8 && r.height > 8;
 }).length);
-// Everything the swarm holds or listens to, and its layers: all 0 once it has gone.
-const leftover = p => p.evaluate(() => { const d = swarmEgg.debug(); return { observers: d.observers, listeners: d.listeners, held: d.held, layers: d.layers, fades: document.querySelectorAll('.swarm-egg-fade').length, styled: document.querySelectorAll('[style*="clip-path"]').length }; });
-const clean = o => !o.observers && !o.listeners && !o.held && !o.layers && !o.fades;
+// Everything the swarm holds or listens to, its layers and its typing highlight: all gone once it has.
+const leftover = p => p.evaluate(() => { const d = swarmEgg.debug(); return { observers: d.observers, listeners: d.listeners, held: d.held, layers: d.layers, fades: document.querySelectorAll('.swarm-egg-fade').length, styled: document.querySelectorAll('[style*="clip-path"]').length, hl: !!window.CSS.highlights?.has('swarm-untyped') }; });
+const clean = o => !o.observers && !o.listeners && !o.held && !o.layers && !o.fades && !o.hl;
 
 async function runView(b, name, w, h, touch) {
   const ctx = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 1, hasTouch: touch, isMobile: touch });
@@ -164,6 +169,8 @@ async function runView(b, name, w, h, touch) {
   check(sw.inert === true && sw.hidden === 'true' && /key/.test(sw.hint), `${tag}: the layer is inert and aria-hidden, with a hint`, sw.hint);
   check(/swarm mode is on/.test(mid.live) && /to stop/.test(mid.live), `${tag}: a polite live note says the mode is on, and how to stop`, mid.live.slice(0, 60));
   check(on && secs >= 2.5 && secs <= 5.5, `${tag}: the first build takes 3-5s`, `${secs.toFixed(2)}s`);
+  const types = await p.evaluate(() => typeof Highlight === 'function' && !!CSS.highlights);
+  check(!types || (sw.ib >= 1 && !sw.ibIdle), `${tag}: text is typed by I-beam cursors, and only while it types`, `${sw.ib} I-beams at once at most, ${sw.ibIdle} frames with one and nothing typed`);
   check(stays.layer && stays.running && stays.cursors >= 3 && !(await hiddenInView(p)), `${tag}: then it stays, nothing hidden in view`, `${stays.cursors} cursors 1.5s after`);
   const place = sw.y;
   before = sw.before || before;

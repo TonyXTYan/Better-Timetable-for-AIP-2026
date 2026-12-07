@@ -3730,21 +3730,6 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 
 /* The swarm is the only owner of this temporary, geometry-neutral highlight. */
 ::highlight(swarm-untyped){color:transparent;text-decoration-color:transparent;text-shadow:none}
-.swarm-field-note{
-  position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(48px + env(safe-area-inset-bottom,0px));
-  width:min(26rem,calc(100% - max(12px,env(safe-area-inset-left,0px)) - max(12px,env(safe-area-inset-right,0px))));
-  box-sizing:border-box;padding:11px 13px;border:1px solid var(--line);border-left:3px solid var(--note-ink);
-  border-radius:var(--r-plate);background:var(--card);color:var(--ink);box-shadow:var(--shadow);
-  font:500 .875rem/1.4 var(--font,system-ui),sans-serif;opacity:1;transition:opacity .22s ease-out
-}
-.swarm-field-note.swarm-field-out{opacity:0}
-.swarm-field-writer{z-index:1}
-/* Other cursors drift behind the note; the writer's badge must not cover its text. */
-.swarm-field-writer > span{visibility:hidden}
-.swarm-field-kicker{color:var(--muted);font-size:.6875rem;font-weight:750;letter-spacing:.09em;text-transform:uppercase}
-.swarm-field-note p{display:grid;margin:5px 0 0;white-space:normal}
-.swarm-field-note p>span{grid-area:1/1;overflow-wrap:anywhere}
-.swarm-field-caret{display:inline-block;width:2px;height:.95em;vertical-align:-.08em;margin-right:-2px;background:var(--note-ink)}
 </style>
 </head>
 <body>
@@ -15972,7 +15957,9 @@ document.getElementById('sharedBanner').addEventListener('click', e => {
  *    for data-swarm-pending is dropped (the page has no such CSS).
  *  - release() also puts the style attribute back as it was written (or removes it), so the DOM
  *    comes back exactly as it was.
- *  - A free cursor types a field note once the first build finishes.
+ *  - A block with text of its own is typed in place, not dragged out: its cursor flies to the
+ *    start of the text, turns into an I-beam and types it (the controls and icons in it fade in
+ *    meanwhile). A block with no text is dragged out and swept in as upstream.
  *  - The glue at the end (swarmEgg) keeps the reader's last place in the program, goes back
  *    there on a press (the button is in the footer), picks the blocks on screen, sets the pace
  *    and wires the footer button, stopping, focus and the reduced-motion cross-fade.
@@ -16034,15 +16021,41 @@ const swarmEgg = (() => {
     return svg;
   }
 
+  // AIP: the cursor while it types: an I-beam in the agent's colour, outlined in white as the
+  // arrow is (presentation attributes, which forced colours leave alone, so it stays visible
+  // there as the arrow does). Its bar is centred on the cursor's x and its middle is 10px below
+  // the cursor's y: caretAt puts that point on the gap being typed, at the line's middle.
+  function ibeamIcon(color) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    const path = document.createElementNS(ns, "path");
+    for (const [k, v] of Object.entries({ width: 12, height: 20, viewBox: "0 0 12 20", class: "swarm-ibeam" })) svg.setAttribute(k, v);
+    for (const [k, v] of Object.entries({
+      d: "M2 1.5h8v2.5H7.3v12H10v2.5H2v-2.5h2.7v-12H2z",
+      fill: color,
+      stroke: "#fff",
+      "stroke-width": 1.5,
+      "stroke-linejoin": "round",
+    }))
+      path.setAttribute(k, v);
+    Object.assign(svg.style, { display: "block", marginLeft: "-6px", filter: "drop-shadow(0 1px 1px rgb(0 0 0 / 0.25))" });
+    svg.appendChild(path);
+    return svg;
+  }
+
   const typeHighlight = "swarm-untyped";
   const canHighlight = () => typeof Highlight === "function" && !!CSS.highlights;
   const graphemes = typeof Intl.Segmenter === "function" ? new Intl.Segmenter(undefined, { granularity: "grapheme" }) : null;
+  // AIP: time weights per grapheme: a pause after a sentence or a clause, a run of white space
+  // (the source's indentation, collapsed on screen) as one space.
   function typingSteps(text) {
-    let end = 0, time = 0;
+    let end = 0, time = 0, white = false;
     const steps = [{ end, time }];
     for (const g of graphemes ? [...graphemes.segment(text)].map(s => s.segment) : Array.from(text)) {
       end += g.length;
-      time += /[.!?]/u.test(g) ? 4 : /[,;:]/u.test(g) ? 2.3 : /\s/u.test(g) ? 0.5 : 1;
+      const ws = /\s/u.test(g);
+      time += /[.!?]/u.test(g) ? 4 : /[,;:]/u.test(g) ? 2.3 : ws ? (white ? 0 : 0.5) : 1;
+      white = ws;
       steps.push({ end, time });
     }
     const last = steps.at(-1);
@@ -16056,20 +16069,38 @@ const swarmEgg = (() => {
     };
   }
 
-  // Keep the real formatting and wrapping: hide an untyped range rather than
-  // replacing text or links. Skip very long abstracts so the swarm can keep up.
-  function typeable(node) {
-    if (!canHighlight() || node.querySelector("button, input, img, svg, [contenteditable], [role=button]")) return null;
-    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+  // AIP: what a block types: its own visible text, among whatever else it holds. Not text in a
+  // control, an icon or a hidden part (those subtrees are skipped; the controls and media among
+  // them fade in instead, see reveal), nor in a block inside it that builds itself (`isBlock`),
+  // nor a node of white space alone. The real nodes are kept (a range per node is hidden, see
+  // reveal), so formatting, wrapping and links stay as they are. A long text (an abstract) types
+  // its first TYPE_MAX characters and shows the rest at once. Null when there is no such text, or
+  // no CSS custom highlights to hide it with: then it is dragged out and swept in. A block that
+  // is a button itself (a toolbar's) types its own label; one that is a field, or hidden, not.
+  const TYPE_SKIP = "button, input, select, textarea, svg, [contenteditable], [role=button], [hidden], .visually-hidden";
+  const TYPE_SHOWN = "button, input, select, textarea, svg, img, picture, video, canvas, [contenteditable], [role=button]";
+  const TYPE_MAX = 520;
+  function typeable(node, isBlock) {
+    if (!canHighlight() || node.matches("input, select, textarea, svg, [contenteditable], [hidden], .visually-hidden")) return null;
+    const controls = [];
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, (n) => {
+      if (n.nodeType === Node.TEXT_NODE) return /\S/u.test(n.data) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP;
+      if (isBlock(n)) return NodeFilter.FILTER_REJECT;
+      const shown = n.matches(TYPE_SHOWN);
+      // (a part not rendered is left out; display: contents has no box but its text shows)
+      if (!shown && !n.matches(TYPE_SKIP))
+        return n.checkVisibility?.() === false && getComputedStyle(n).display !== "contents" ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_SKIP;
+      if (shown && !n.matches("[hidden], .visually-hidden") && n.checkVisibility?.() !== false) controls.push(n);
+      return NodeFilter.FILTER_REJECT;
+    });
     const parts = [];
     let text = "", part;
     while ((part = walker.nextNode())) {
-      if (!part.length || part.parentElement.closest("[hidden], .visually-hidden")) continue;
-      parts.push({ node: part, start: text.length });
+      parts.push({ node: part, start: text.length, end: text.length + part.length });
       text += part.data;
-      if (text.length > 520) return null;
     }
-    return text.trim() && parts.length ? { text, parts } : null;
+    if (!parts.length) return null;
+    return { text, parts, controls, head: Math.min(text.length, TYPE_MAX), first: Math.max(0, text.search(/\S/u)) };
   }
 
   /** Each block's own clip-path, kept while any swarm holds it, so overlapping swarms restore it once. */
@@ -16218,6 +16249,7 @@ const swarmEgg = (() => {
 
     /** An anchor is a point in fractions of a task's rectangle, or in viewport pixels. */
     const resolve = (a) => {
+      if (a.at) return a.at(); // AIP: or a point worked out as it is needed (the start of a text)
       if (!a.task) return a;
       const r = a.task.rect();
       return { x: r.left + a.fx * r.width, y: r.top + a.fy * r.height };
@@ -16229,7 +16261,7 @@ const swarmEgg = (() => {
       const agent = { text: "#fff", ...agents[a % agents.length] };
       // AIP: an opacity transition (an idle cursor is dimmed, see goIdle).
       const node = el("div", { position: "absolute", left: "0", top: "0", transformOrigin: "0 0", transition: "opacity 0.3s" }, stage);
-      node.appendChild(cursorIcon(agent.color));
+      const arrow = node.appendChild(cursorIcon(agent.color));
       const label = el(
         "span",
         {
@@ -16257,7 +16289,8 @@ const swarmEgg = (() => {
       // Place it offstage now, so it never flashes at the top-left before the first frame.
       node.style.transform = `translate3d(${start.x}px, ${start.y}px, 0)`;
       // AIP: idle (drifting), its drift animation and timer, and which side of the screen it keeps to.
-      return { agent, node, label, flip: false, offstage, from: start, to: start, p: 1, ease: easeInOut, scale: 1,
+      // AIP: its two icons (the I-beam made when it first types, see shape).
+      return { agent, node, label, arrow, beam: null, flip: false, offstage, from: start, to: start, p: 1, ease: easeInOut, scale: 1,
         idle: false, anim: null, timer: 0, side: a % 2 };
     });
 
@@ -16385,7 +16418,29 @@ const swarmEgg = (() => {
       c.node.style.opacity = "";
     };
 
+    // AIP: the cursor's icon: the I-beam while it types, else the arrow.
+    const shape = (c, typing) => {
+      const icon = typing ? (c.beam ||= ibeamIcon(c.agent.color)) : c.arrow;
+      if (c.node.firstChild !== icon) c.node.replaceChild(icon, c.node.firstChild);
+    };
+
     async function draw(c, task) {
+      // AIP: a block with text of its own: no drag box, no size tag. The cursor flies to where
+      // its text starts (followed live: the page may scroll meanwhile), turns into an I-beam and
+      // types it; the arrow comes back once it is done, or the swarm ends under it.
+      const typing = task.typing?.();
+      if (typing) {
+        try {
+          await move(c, { at: () => task.caretAt(typing.first) }, 0.7);
+          shape(c, true);
+          await task.reveal(tween, c);
+        } finally {
+          shape(c, false);
+        }
+        live.drawn++;
+        builtOne(task);
+        return;
+      }
       const box = {
         task,
         e: 0,
@@ -16514,56 +16569,6 @@ const swarmEgg = (() => {
         if (free.has(c)) goIdle(c);
       }, fail);
     };
-    let noteStarted = false;
-    async function writeNote(c) {
-      free.delete(c);
-      stopIdle(c);
-      const note = el("aside", {}, stage);
-      note.className = "swarm-field-note";
-      note.style.setProperty("--note-ink", c.agent.color);
-      const heading = el("div", {}, note);
-      heading.className = "swarm-field-kicker";
-      heading.textContent = "Swarm field note";
-      const body = el("p", {}, note);
-      const space = el("span", { visibility: "hidden" }, body);
-      space.textContent = options.note;
-      const line = el("span", {}, body);
-      line.className = "swarm-field-line";
-      const typed = document.createTextNode("");
-      const caret = el("i", {});
-      caret.className = "swarm-field-caret";
-      line.append(typed, caret);
-      const pos = () => {
-        const r = caret.getBoundingClientRect();
-        return { x: Math.min(innerWidth - 14, r.right + 4), y: r.top + 2 };
-      };
-      const offset = typingSteps(options.note);
-      const seconds = Math.min(4, Math.max(2.4, options.note.length / 45));
-      c.node.classList.add("swarm-field-writer");
-      try {
-        await move(c, pos(), speed * 0.34);
-        let n = -1;
-        await tween(seconds * speed, (t) => {
-          const next = offset(t);
-          if (n === next) return;
-          typed.data = options.note.slice(0, n = next);
-          c.from = c.to = pos();
-        });
-        caret.remove();
-        c.node.classList.remove("swarm-field-writer");
-        options.onNote?.(options.note);
-        free.add(c);
-        dispatch();
-        if (free.has(c)) goIdle(c);
-        await tween(3.6 * speed);
-        note.classList.add("swarm-field-out");
-        await tween(0.24 * speed);
-      } finally {
-        c.node.classList.remove("swarm-field-writer");
-        note.remove();
-      }
-    }
-
     const quickReveal = (task, instant) => {
       task.taken = true;
       live.swept++;
@@ -16611,10 +16616,6 @@ const swarmEgg = (() => {
       if (firstLeft > 0 && !tasks.some((t) => t.first)) {
         firstLeft = 0;
         options.onFirstBuilt?.();
-      }
-      if (persist && options.note && !noteStarted && firstLeft === 0 && free.size) {
-        noteStarted = true;
-        writeNote([...free].at(-1)).catch(fail);
       }
       if (soonest < Infinity) staleTimer = setTimeout(dispatch, Math.max(16, soonest - performance.now() + 5));
       // A one-off swarm: once every task is taken, each free cursor leaves.
@@ -16818,7 +16819,7 @@ const swarmEgg = (() => {
 
   /**
    * Builds live page elements in place. Every block is hidden, then a cursor drags out its box and
-   * it sweeps in; plain-text blocks type themselves in. A block inside another block waits for it.
+   * it sweeps in, or (AIP) types its text in. A block inside another block waits for it.
    * Blocks below the fold wait until they scroll into view.
    */
   function swarmBuildPage(blocks = "[data-swarm-block]", options = {}) {
@@ -16834,9 +16835,19 @@ const swarmEgg = (() => {
       return stopped;
     }
     const typeSpeed = options.typeSpeed > 0 ? options.typeSpeed : 1;
+    // AIP: the longest a block types, in the swarm's seconds (at typeSpeed 1), so a page with a
+    // lot of text keeps its pace.
+    const typeMax = options.typeMax > 0 ? options.typeMax : 4.5;
     // AIP: persistent mode: { blocks: a selector for every block it may build, accept(node):
     // whether to build one that comes, built: blocks on screen now that are left as they are }.
     const persist = options.persist || null;
+    const built = new WeakSet(persist?.built || []);
+    // AIP: a block inside another that builds itself, so the outer one does not type its text.
+    // (A persistent swarm finds its blocks later, by the selector; the ones left as they are
+    // show with the block around them, typed with it.)
+    const isBlock = persist ? (n) => n.matches(persist.blocks) && !built.has(n) : (n) => byNode.has(n);
+    // AIP: the fades of the controls in blocks being typed, cancelled if the swarm ends.
+    const fading = new Set();
 
     // Document order is reading order: top to bottom, parents before children.
     const tasks = nodes.map((node) => ({ node, seen: false, first: !!persist }));
@@ -16870,52 +16881,84 @@ const swarmEgg = (() => {
         task.size = () => ({ width: box.width, height: box.height });
       }
       task.radius = getComputedStyle(node).borderRadius;
-      task.text = typeable(node);
+      // AIP: what it types, found as its cursor sets off (the page may have changed since it was
+      // hidden; the blocks inside it are known by then), or null.
+      let typing;
+      task.typing = () => (typing === undefined ? (typing = typeable(node, isBlock)) : typing);
+      // AIP: where the I-beam goes to type at `offset` in its text (the bar on the gap before
+      // that character, its middle on the line's), kept inside the block's part on screen.
+      // Measured at most once per stamp, the last point kept while a gap has no box.
+      let caret = null, caretStamp = -1, caretOffset = -1;
+      task.caretAt = (offset) => {
+        if (caretStamp === stamp && caretOffset === offset && caret) return caret;
+        caretStamp = stamp;
+        caretOffset = offset;
+        const box = task.rect();
+        const { parts } = typing;
+        const part = parts.find((p) => p.end > offset) || parts.at(-1);
+        const at = document.createRange();
+        at.setStart(part.node, Math.max(0, Math.min(part.node.length, offset - part.start)));
+        const r = at.getBoundingClientRect();
+        if (r.height || !caret) {
+          const mid = r.height ? r.top + r.height / 2 : box.top + 10;
+          caret = { x: Math.max(box.left, Math.min(box.right, r.height ? r.left : box.left)),
+            y: Math.max(box.top, Math.min(box.bottom, mid)) - 10 };
+        }
+        return caret;
+      };
       task.reveal = async (tween, cursor) => {
         // AIP: the blocks inside it are hidden before it shows (see expand).
         expand(task);
-        unveil(task, task.text ? task.clip : sweep(0));
+        const text = task.typing();
+        unveil(task, text ? task.clip : sweep(0));
         // Focusable again as soon as it starts to show, unless another swarm still hides it.
         if (owned.get(node)?.count <= 1) node.inert = task.inert;
-        if (!task.text) {
+        if (!text) {
           await tween(0.45, (t) => (node.style.clipPath = sweep(easeOut(t))));
           node.style.clipPath = task.clip;
           return;
         }
-        const { text, parts } = task.text;
-        const range = document.createRange();
-        const locate = (offset) => {
-          let item = parts[0];
-          for (const p of parts) { if (p.start > offset) break; item = p; }
-          return [item.node, offset - item.start];
-        };
-        range.setStart(...locate(0));
-        range.setEnd(...locate(text.length));
+        // AIP: the controls and icons among the text fade in as it starts (Web Animations, so no
+        // style is written on them), to the opacity each has.
+        for (const c of text.controls) {
+          if (!c.isConnected) continue;
+          const a = c.animate({ opacity: [0, getComputedStyle(c).opacity] }, { duration: 300, easing: "ease-out" });
+          fading.add(a);
+          a.onfinish = a.oncancel = () => fading.delete(a);
+        }
+        // A range per text node, from the typing point to the node's end, hidden by the highlight;
+        // a node typed through drops out. (The text between them, in controls, is not touched.)
+        const { parts, head } = text;
+        const ranges = parts.map((p) => {
+          const r = document.createRange();
+          r.selectNodeContents(p.node);
+          return r;
+        });
         let highlight = CSS.highlights.get(typeHighlight);
         if (!highlight) CSS.highlights.set(typeHighlight, highlight = new Highlight());
-        highlight.add(range);
+        ranges.forEach((r) => highlight.add(r));
         task.restore = () => {
-          highlight.delete(range);
-          if (!highlight.size) CSS.highlights.delete(typeHighlight);
+          ranges.forEach((r) => highlight.delete(r));
+          if (!highlight.size && CSS.highlights.get(typeHighlight) === highlight) CSS.highlights.delete(typeHighlight);
+        };
+        let i = 0;
+        const typeTo = (n) => {
+          while (i < parts.length && parts[i].end <= n) highlight.delete(ranges[i++]);
+          // (the page may have changed a node's text meanwhile: kept inside it)
+          if (i < parts.length && n > parts[i].start) ranges[i].setStart(parts[i].node, Math.min(parts[i].node.length, n - parts[i].start));
         };
         try {
-          const offset = typingSteps(text);
+          const offset = typingSteps(text.text.slice(0, head));
           let n = -1;
-          await tween(Math.min(4.5, 0.2 + text.length * 0.033) / typeSpeed, (t) => {
+          await tween(Math.min(typeMax, 0.2 + head * 0.033) / typeSpeed, (t) => {
             if (task.restore === null) return;
             const next = offset(t);
             if (next === n) return;
-            range.setStart(...locate(n = next));
-            const point = range.cloneRange();
-            point.collapse(true);
-            const r = point.getBoundingClientRect();
-            if (r.height && cursor) {
-              const box = task.rect();
-              cursor.from = cursor.to = { x: Math.max(box.left, Math.min(box.right, r.left + 3)),
-                y: Math.max(box.top, Math.min(box.bottom, r.top + 1)) };
-            }
+            typeTo(n = next);
+            if (cursor) cursor.from = cursor.to = task.caretAt(Math.min(n, text.text.length - 1));
           });
         } finally {
+          // (past `head`, the rest of a long text shows at once)
           task.restore?.();
           task.restore = null;
         }
@@ -16949,11 +16992,13 @@ const swarmEgg = (() => {
       tasks.forEach(hide);
       unpend();
       // (byNode: every task of a one-off swarm; the ones still hidden of a persistent one)
-      return () =>
+      return () => {
+        fading.forEach((a) => a.cancel());
         byNode.forEach((t) => {
           t.restore?.();
           release(t.node);
         });
+      };
     };
 
     if (!persist)
@@ -16977,7 +17022,6 @@ const swarmEgg = (() => {
     // near the screen. A built block stays built; its style attribute goes back as it was then.
     const SEL = persist.blocks;
     const accept = persist.accept || (() => true);
-    const built = new WeakSet(persist.built || []);
     let nearIO = null;
     let seenIO = null;
     const outer = (d) => d.parentElement?.closest(SEL) || null;
@@ -17150,12 +17194,6 @@ const swarmEgg = (() => {
   }
   const swarmPick = () => swarmPickAll().pick;
 
-  const fieldNotes = [
-    "We tried being in two sessions at once. The timetable kept showing a clash, so we left the superposition to the physicists.",
-    "The timetable is back in one piece. Your stars are right where you left them. Even the swarm knows better than to touch someone else’s lunch plans.",
-    "A good conference has room for the talk you came for, the one you found by accident, and the person you meet in the coffee queue.",
-  ];
-  let nextNote = 0;
   let swarmNow = null; // the running swarm, if any
 
   function swarmSay(msg) {
@@ -17286,9 +17324,7 @@ const swarmEgg = (() => {
     const speed = Math.min(3.4, Math.max(1, est / target));
     const picked = new Set(nodes);
     const swarm = swarmBuildPage(nodes, {
-      agents: swarmAgents(nAgents), speed, typeSpeed: 1.6, className: "swarm-egg", cap: SWARM_AT_ONCE,
-      note: fieldNotes[nextNote++ % fieldNotes.length],
-      onNote: (text) => swarmSay("Swarm mode is on. Field note: " + text + " " + stop),
+      agents: swarmAgents(nAgents), speed, typeSpeed: 1.6, typeMax: 2.2, className: "swarm-egg", cap: SWARM_AT_ONCE,
       hint: coarse ? "Tap or press any key to stop" : "Press any key or click to stop",
       persist: { blocks: SWARM_BLOCKS, accept: swarmOk, built: seen.filter((x) => !picked.has(x)) },
       onFirstBuilt: () => { swarm.setSpeed(pace); live.phase = "on"; },
