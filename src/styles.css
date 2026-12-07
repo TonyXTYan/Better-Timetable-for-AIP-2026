@@ -3489,7 +3489,9 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
   .hn-body .hn-pane{align-self:start}
   .hn-body .hn-pane:not(.is-on){position:absolute;inset:0 0 auto}
   .hn-body.hn-anim{overflow:clip}
-  :is(#programLevel,#programOrient){--accent:var(--surface-3);--accent-ink:var(--ink)}
+  /* (lighter than the primary switches, but the choice still reads: a mid tone of the ink,
+     about 5.5:1 against the bar and against its own label in light and dark) */
+  :is(#programLevel,#programOrient){--accent:color-mix(in oklab,var(--ink) 62%,var(--surface))}
   .people-intro{margin-top:4px;margin-bottom:10px}
 }
 

@@ -37,6 +37,9 @@ function pageFn() {
     if (['SCRIPT','STYLE','NOSCRIPT','TEMPLATE'].includes(el.tagName)) continue;
     let text = ''; for (const n of el.childNodes) if (n.nodeType === 3) text += n.textContent;
     text = text.replace(/\s+/g, ' ').trim(); if (!text) continue;
+    // (a control marked unavailable, such as Talks in All week, is exempt: WCAG 1.4.3 leaves out
+    // inactive user interface components)
+    if (el.closest(':disabled, [aria-disabled="true"]')) continue;
     const cs = getComputedStyle(el); const r = el.getBoundingClientRect();
     if (cs.display === 'none' || cs.visibility === 'hidden' || r.width < 1 || r.height < 1) continue;
     // ancestor visibility/opacity/bg

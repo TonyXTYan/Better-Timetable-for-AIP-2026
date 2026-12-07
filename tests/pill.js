@@ -62,12 +62,20 @@ const INIT = () => {
   window.__press = [];
   for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, e => { if (e.isTrusted) window.__press.push({ type: t, wall: performance.timeOrigin + performance.now() }); }, true);
   window.addEventListener('popstate', () => window.__press.push({ type: 'popstate', wall: performance.timeOrigin + performance.now() }), true);
-  const dark = c => { const m = c.match(/[\d.]+/g); if (!m) return false; const [r, g, b, a = 1] = m.map(Number); return a > .5 && (r + g + b) < 200; };
+  // (dark: as dark as the group's chosen fill, give or take; the fill is near black but for a
+  // phone's secondary switches (Sessions / Talks, Horizontal / Vertical), a mid tone)
+  // (any CSS colour, oklab() from a color-mix() included, read back as sRGB through a canvas pixel)
+  const cx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const rgbSum = c => { cx.clearRect(0, 0, 1, 1); cx.fillStyle = '#0000'; cx.fillStyle = c; cx.fillRect(0, 0, 1, 1); const [r, g, b, a] = cx.getImageData(0, 0, 1, 1).data; return a > 128 ? r + g + b : 999; };
+  const accSum = g => { const d = document.createElement('i'); d.style.color = 'var(--accent)'; g.append(d); const c = getComputedStyle(d).color; d.remove(); return rgbSum(c); };
+  let darkMax = 200;
+  const dark = c => rgbSum(c) < darkMax;
   const sample = g => {
     const s = { t: performance.now(), wall: performance.timeOrigin + performance.now(), vt: document.documentElement.dataset.viewTx || '' };
     if (!g || !g.isConnected){ s.gone = true; return s; }
     const r = g.getBoundingClientRect();
     s.g = { x: r.left, y: r.top, w: r.width, h: r.height };
+    s.acc = accSum(g); darkMax = Math.max(200, s.acc + 60);
     s.shown = r.width > 0 && r.height > 0 && getComputedStyle(g).visibility !== 'hidden';
     s.cls = ['seg-ind', 'seg-slide', 'seg-hold', 'seg-moving', 'seg-snap'].filter(c => g.classList.contains(c)).map(c => c.slice(4)).join(' ');
     s.compact = !!document.querySelector('.sticky-wrap.tb-compact');
@@ -134,7 +142,7 @@ async function decode(dec, frames, rec, vw){
     const near = rec.filter(r => r.g && Math.abs(r.wall - f.wall) < 70);
     const moving = near.some(r => Math.abs(r.g.y - s.g.y) > .5 || Math.abs(r.g.x - s.g.x) > .5 || Math.abs(r.g.w - s.g.w) > .5);
     const reads = [];
-    for (const g of geo.length > 1 ? geo : [s.g]) reads.push({ g, runs: await dec.evaluate(async ([d, g, vw]) => {
+    for (const g of geo.length > 1 ? geo : [s.g]) reads.push({ g, runs: await dec.evaluate(async ([d, g, vw, thr]) => {
       const img = new Image(); img.src = 'data:image/jpeg;base64,' + d; await img.decode();
       const k = img.width / vw;
       const cv = window.__cv || (window.__cv = document.createElement('canvas')); cv.width = img.width; cv.height = img.height;
@@ -146,7 +154,7 @@ async function decode(dec, frames, rec, vw){
         const row = c.getImageData(x0, y, x1 - x0, 1).data, runs = [];
         let st = -1;
         for (let i = 0; i <= row.length / 4; i++){
-          const dk = i < row.length / 4 && row[i * 4] + row[i * 4 + 1] + row[i * 4 + 2] < 240;
+          const dk = i < row.length / 4 && row[i * 4] + row[i * 4 + 1] + row[i * 4 + 2] < thr;
           if (dk && st < 0) st = i;
           if (!dk && st >= 0){ if ((i - st) / k >= 14) runs.push([(x0 + st) / k, (x0 + i) / k]); st = -1; }
         }
@@ -156,7 +164,7 @@ async function decode(dec, frames, rec, vw){
       // a pill: a run in both rows (overlapping)
       const runs = a.filter(r => b.some(q => q[0] < r[1] && q[1] > r[0])).map(r => { const q = b.find(q => q[0] < r[1] && q[1] > r[0]); return [Math.round(Math.max(r[0], q[0]) * 10) / 10, Math.round(Math.min(r[1], q[1]) * 10) / 10]; });
       return runs;
-    }, [f.data, g, vw]) });
+    }, [f.data, g, vw, Math.max(240, (s.acc ?? 0) + 80)]) });
     const seen = reads.filter(r => r.runs.length);
     const agree = seen.length && seen.every(r => r.runs.length === seen[0].runs.length && r.runs.every((q, i) => Math.abs(q[0] - seen[0].runs[i][0]) < 2 && Math.abs(q[1] - seen[0].runs[i][1]) < 2));
     if (agree){ res.push({ wall: f.wall, runs: seen[0].runs, g: seen[0].g, data: f.data }); continue; }
