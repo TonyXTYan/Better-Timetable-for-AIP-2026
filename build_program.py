@@ -21,7 +21,7 @@ from normalize import affiliation_table, normalize_payload  # noqa: E402
 
 RETRIEVED = "7 December 2026"
 # Sydney time of the fetch, shown in the footer; AEDT is UTC+11 through the congress.
-RETRIEVED_TIME = "09:17"
+RETRIEVED_TIME = "16:10"
 
 # The footer's acknowledgement of the tool that built the page: an estimate of the tokens its
 # sessions used in all, set by hand. (The latest session's own records gave about 2.95 billion

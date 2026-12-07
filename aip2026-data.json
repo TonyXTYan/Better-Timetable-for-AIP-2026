@@ -1,6 +1,6 @@
 {
  "retrieved": "7 December 2026",
- "retrievedTime": "09:17",
+ "retrievedTime": "16:10",
  "cats": {
   "plenary": "Plenary & Welcome",
   "events": "Congress events",
@@ -1304,24 +1304,10 @@
        "u": "https://indico.global/event/16926/contributions/164118/"
       },
       {
-       "id": "c188130",
-       "t": "Multiscale complexity of two-dimensional Ising systems with short-range, ferromagnetic interactions",
-       "s": "15:00",
-       "e": "15:15",
-       "sp": [
-        {
-         "n": "Ibrahim Al Azki",
-         "a": "RMIT University"
-        }
-       ],
-       "d": "Complex systems exhibit macroscopic behaviors that emerge from the coordinated interactions of their individual components. Understanding the microscopic origins of these emergent properties remains a significant challenge, especially in less-understood systems, due to the absence of a generalized framework for identifying the governing degrees of freedom. The multiscale complexity formalism, developed to address this challenge, consists of a set of information-theoretic indices designed to identify the scales at which collective behaviors emerge. In this article, we evaluate one such index, the complexity profile, by applying it to the two-dimensional Ising model with finite-range interactions. In particular, we show that the complexity profile captures the transition between the disordered and ordered phases by detecting the emergence of multiscale structure exclusively in the critical region, and therefore offering insights into the formation of magnetic domains from an information-theoretic perspective. Additionally, we show that the pairwise complexity exhibits a maximum in the disordered phase that remains bounded in the thermodynamic limit. These results highlight the potential of the multiscale complexity formalism to probe emergent behaviors and detect hidden features of critical phenomena in interacting systems beyond the classical characterization of correlations.",
-       "u": "https://indico.global/event/16926/contributions/164126/"
-      },
-      {
        "id": "c190119",
        "t": "Quantum Optical Signatures of Band Topology in Solid-State High Harmonics",
-       "s": "15:15",
-       "e": "15:30",
+       "s": "15:00",
+       "e": "15:15",
        "sp": [
         {
          "n": "Denis Ilin",
@@ -1330,6 +1316,20 @@
        ],
        "d": "We develop a general theory of high-harmonic generation (HHG) in solid-state systems, based on a weak-correlation expansion of photonic and matter degrees of freedom. Unlike standard HHG theories, which treat light-matter dynamics through the Schr¨odinger equation, our approach employs density-matrix evolution, naturally capturing the mixed-state character of both the field and the matter - a critical aspect for describing complex solid-state band structures. We show explicitly that the properties of the emitted fields are governed by the quantum statistics and quantum geometry of the underlying solid. Taking the Su-Schrieffer-Heeger (SSH) model in a one-sided optical cavity as a paradigmatic example and considering the dual regime, we demonstrate that in the topological phase a system exhibits a stronger HHG response and stronger quantum-light signatures than in the trivial phase. Furthermore, we show that cavity-matter interaction gives rise to squeezed high-harmonic quantum light, whose properties are directly imprinted by the current-current fluctuations in the material system. Crucially, the observed squeezing does not rely on a separate quartic Kerr mechanism. In the mesoscopic regime, the genuine quantum Kerr term is higher order in light-matter coupling strength and negligible, while the relevant non-classical effect is governed by current-current fluctuations encoded in the complex susceptibility of the material. This work establishes a direct link between band topology and photon statistics, opening new avenues for topology-sensitive quantum light generation and photon statistics based spectroscopy of solid-state systems.",
        "u": "https://indico.global/event/16926/contributions/164156/"
+      },
+      {
+       "id": "c188130",
+       "t": "Multiscale complexity of two-dimensional Ising systems with short-range, ferromagnetic interactions",
+       "s": "15:15",
+       "e": "15:30",
+       "sp": [
+        {
+         "n": "Ibrahim Al Azki",
+         "a": "RMIT University"
+        }
+       ],
+       "d": "Complex systems exhibit macroscopic behaviors that emerge from the coordinated interactions of their individual components. Understanding the microscopic origins of these emergent properties remains a significant challenge, especially in less-understood systems, due to the absence of a generalized framework for identifying the governing degrees of freedom. The multiscale complexity formalism, developed to address this challenge, consists of a set of information-theoretic indices designed to identify the scales at which collective behaviors emerge. In this article, we evaluate one such index, the complexity profile, by applying it to the two-dimensional Ising model with finite-range interactions. In particular, we show that the complexity profile captures the transition between the disordered and ordered phases by detecting the emergence of multiscale structure exclusively in the critical region, and therefore offering insights into the formation of magnetic domains from an information-theoretic perspective. Additionally, we show that the pairwise complexity exhibits a maximum in the disordered phase that remains bounded in the thermodynamic limit. These results highlight the potential of the multiscale complexity formalism to probe emergent behaviors and detect hidden features of critical phenomena in interacting systems beyond the classical characterization of correlations.",
+       "u": "https://indico.global/event/16926/contributions/164126/"
       }
      ]
     },
@@ -1487,7 +1487,9 @@
      "end": "15:30",
      "room": "Room 2080",
      "desc": "",
-     "conv": [],
+     "conv": [
+      "Lachlan J. Rogers"
+     ],
      "url": "https://indico.global/event/16926/sessions/24813/",
      "talks": [
       {
@@ -2503,7 +2505,7 @@
       },
       {
        "id": "c191560",
-       "t": "TBA",
+       "t": "Engineering quantum and optical coherences for fundamental physics",
        "s": "09:45",
        "e": "10:30",
        "sp": [
@@ -2512,7 +2514,7 @@
          "a": ""
         }
        ],
-       "d": "TBA",
+       "d": "With laser coherence of tens of seconds and quantum state engineering of hundreds of thousands of atoms, we advance the size of coherent quantum systems to reach a new regime of measurement precision, setting new limits for our test of fundamental laws of nature.",
        "u": "https://indico.global/event/16926/contributions/173889/"
       }
      ]
@@ -3389,20 +3391,6 @@
        ],
        "d": "Negative luminescence is the symmetric process to electroluminescence, the mechanism by which light-emitting diodes (LEDs) produce light, wherein the mid-infrared (MIR) semiconductor photodiode emit less radiation under reverse bias than it would at equilibrium. Here, we demonstrate the use of negative luminescence for a new covert communications method in which photon emission is rapidly electrically modulated both above and below the level of a passive blackbody at the emitter temperature through the balance of negative and electro luminescence. The time-averaged emission can be designed to be identical to the thermal background, realizing communications with zero optical signature for detectors with bandwidth lower than the modulation frequency. Using thermoradiative diodes, we demonstrate data rates up to at least 100 kbps and modulation rates above 1 MHz. Future prospects of this technology and its development will be further discussed.",
        "u": "https://indico.global/event/16926/contributions/164191/"
-      },
-      {
-       "id": "c187502",
-       "t": "Photonic Engineering of PET Textiles for Broadband Radiative Cooling and Moisture-Managed Thermal Regulation",
-       "s": "12:15",
-       "e": "12:30",
-       "sp": [
-        {
-         "n": "Mr Ming Gao",
-         "a": "School of Electrical and Computer Engineering, Faculty of Engineering, The University of Sydney"
-        }
-       ],
-       "d": "Passive radiative cooling has emerged as an effective photonic strategy for sub-ambient thermal regulation by simultaneously minimizing solar absorption and enhancing thermal emission within the atmospheric window. However, developing scalable, mechanically robust, and manufacturable radiative cooling textiles remains a significant challenge.\n\nIn this work, we report a scalable surface photonic engineering strategy that transforms commodity polyethylene terephthalate (PET) textiles into multifunctional radiative cooling materials through plasma activation followed by the in situ formation of a conformal nanocellulose coating on the fiber surface.\n\nThe resulting hierarchical architecture creates a disordered photonic scattering medium that substantially enhances multiple light scattering and broadband solar reflection across the UV–visible–near-infrared region. Consequently, the modified textiles exhibit a high average solar reflectance of approximately 80%. Simultaneously, the conformal nanocellulose layer significantly increases the intrinsic mid-infrared emissivity of PET, yielding an emissivity of up to 97% within the atmospheric window and thereby promoting efficient radiative heat dissipation.\n\nIn addition, the hydrophilic nanocellulose network facilitates moisture transport, providing enhanced moisture management while maintaining the mechanical integrity and washing durability of the PET textiles.\n\nUnlike particle-filled composites and fiber-blending approaches, this surface-confined photonic design eliminates embedded scatterers, simplifies processing, and can be readily integrated into existing textile manufacturing processes.\n\nThis work establishes a general interfacial photonic engineering strategy for converting commodity polymers into multifunctional disordered photonic materials and provides a scalable route toward durable and wearable passive radiative cooling textiles.",
-       "u": "https://indico.global/event/16926/contributions/164224/"
       }
      ]
     },
@@ -5719,6 +5707,34 @@
        ],
        "d": "Non-adiabatic dynamics underpins a wide range of phenomena in photochemistry, energy conversion, and heterogeneous catalysis, yet accurate simulations of coupled electronic and nuclear motion remain computationally challenging. Such dynamics constitute a promising application of quantum computing, combining challenging classical propagation with comparatively inexpensive preparation of physically relevant initial states and extraction of observables.\n\nWe developed a quantum algorithm based on product formulas for simulating general vibronic Hamiltonians with arbitrary numbers of electronic states and vibrational modes [1]. Our approach exploits the structure of vibronic interactions to construct efficiently exponentiable Hamiltonian fragments and reduce the cost of their implementation through quantum arithmetic and caching strategies. We illustrate the potential of this algorithm through a materials discovery workflow for singlet-fission photovoltaics, where non-adiabatic dynamics informs the optimisation of exciton separation and charge transfer. For representative models of these processes, we estimate that 100 fs of dynamics requires 154 qubits and 2.76 × 10⁶ Toffoli gates for a 6-state, 21-mode anthracene dimer, and 1,053 qubits and 2.66 × 10⁷ Toffoli gates for a 4-state, 246-mode anthracene–fullerene interface.\n\nSubsequent developments have broadened the scope of non-adiabatic quantum simulation to molecule–metal interfaces [2] and introduced strategies for observable-specific Trotter error estimation using classical quantum dynamics [3]. Building on these advances, we investigate the Trotter step requirements for simulating charge-transfer dynamics during NO scattering from Au(111) using multilayer multiconfiguration time-dependent Hartree calculations.\n\nThese developments highlight the opportunities and outstanding challenges in establishing non-adiabatic dynamics as a target for practical quantum advantage in chemistry.\n\nReferences\n\n[1] Motlagh et al., *Quantum Sci. Technol.* 10, 045048 (2025).\n\n[2] Lang et al., arXiv:2601.16264 (2026).\n\n[3] Maxwell et al., arXiv:2606.30738 (2026).",
        "u": "https://indico.global/event/16926/contributions/175737/"
+      },
+      {
+       "id": "c196159",
+       "t": "Simulating non-adiabatic chemistry with a trapped-ion hybrid CV-DV system",
+       "s": "17:06",
+       "e": "17:24",
+       "sp": [
+        {
+         "n": "Tingrei Tan",
+         "a": ""
+        }
+       ],
+       "d": "I will discuss recent trapped-ion experiments at the University of Sydney that use an ion’s vibrational modes as bosonic resources for quantum information processing and quantum simulation. I will focus in particular on experiments that simulate chemical phenomena involving strong vibrational–electronic (vibronic) coupling. These include: (i) simulations of ultrafast non-adiabatic photochemical dynamics, where the Born–Oppenheimer approximation breaks down [1,2]; (ii) prediction of vibronic spectra [3]; and (iii) simulations of dynamics in anharmonic potentials [4]. Together, these experiments demonstrate the promise of the hybrid qubit–oscillator platform, which offers orders-of-magnitude resource savings over qubit-only approaches for simulating otherwise classically intractable problems.\n\n[1] Experimental quantum simulation of chemical dynamics Journal of the American Chemical Society 147, 23566 (2025)\n[2] Direct observation of geometric phase in dynamics around a conical intersection Nature Chemistry 15, 1503 (2023)\n[3] Predicting molecular vibronic spectra using time-domain analog quantum simulation Chem. Sci. 14, 9439 (2023)\n[4] Programmable quantum simulation of anharmonic dynamics arXiv:2603.04744",
+       "u": "https://indico.global/event/16926/contributions/176771/"
+      },
+      {
+       "id": "c196157",
+       "t": "Improved methods for noisy quantum simulations.",
+       "s": "17:24",
+       "e": "17:42",
+       "sp": [
+        {
+         "n": "Riddhi Gupta",
+         "a": ""
+        }
+       ],
+       "d": "Noise robustness of two dominant approaches in near-term quantum chemistry simulations are examined. In the first part of this talk, we look at how noise structure affects variational quantum algorithms. Pauli twirling and related symmetrisation techniques turn coherent and non-unital errors into stochastic Pauli noise. However, we find that these techniques for non-variational settings can actually degrade variational learning and overall performance. In contrast, keeping biased or non-unital noise can help classical optimisers find better solutions. In the second part, we turn to sampling-based methods for diagonalising the molecular Hamiltonian using quantum-selected configuration interaction techniques. For these hybrid algorithms, we show that noise artificially improves quantum sampling by making the sampled electronic configurations more diverse at the cost of requiring greater classical resources. We then introduce a measurement-basis engineering approach that improves sample efficiency under fixed resource budgets. Together, these results argue for noise and resource-aware benchmarking in chemistry simulations.",
+       "u": "https://indico.global/event/16926/contributions/176770/"
       }
      ]
     },
@@ -14498,7 +14514,8 @@
      "room": "Room B2010 and Room 1050 (overflow)",
      "desc": "",
      "conv": [
-      "Prof. Nicole Bell"
+      "Prof. Nicole Bell",
+      "Prof. Tara Murphy"
      ],
      "url": "https://indico.global/event/16926/sessions/23102/",
      "talks": [
