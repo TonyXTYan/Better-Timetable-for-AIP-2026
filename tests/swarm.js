@@ -2,7 +2,8 @@
 // Calendar (day), All week (Calendar) and the Horizontal calendar, at desktop and phone width:
 //   - a press in the footer first goes back to the program (the top of it, or the reader's last
 //     place there), then the swarm rebuilds the program on screen (a cursor layer, aria-hidden
-//     and inert, with a hint to stop it) in 3-5s, and stays: the cursors idle, the polite live
+//     and inert, with a hint to stop it) in 3-6.5s, card by card (never more cards at once
+//     than it allows, 3 at most), and stays: the cursors idle, the polite live
 //     note says the mode is on and how to stop it; a block with text is typed by a cursor that
 //     is an I-beam while it types (never while nothing is typed), an arrow otherwise
 //   - scrolling (a wheel) goes on as usual and does not stop it; blocks that come into view are
@@ -169,7 +170,7 @@ async function runView(b, name, w, h, touch) {
   check(sw.fill >= 0.5, `${tag}: it plays on the program`, `program fills ${Math.round(sw.fill * 100)}% of the screen at y ${sw.y}`);
   check(sw.inert === true && sw.hidden === 'true' && /key/.test(sw.hint), `${tag}: the layer is inert and aria-hidden, with a hint`, sw.hint);
   check(/swarm mode is on/.test(mid.live) && /to stop/.test(mid.live), `${tag}: a polite live note says the mode is on, and how to stop`, mid.live.slice(0, 60));
-  check(on && secs >= 2.5 && secs <= 5.5, `${tag}: the first build takes 3-5s`, `${secs.toFixed(2)}s`);
+  check(on && secs >= 2.5 && secs <= 6.5, `${tag}: the first build takes 3-6.5s`, `${secs.toFixed(2)}s`);
   const types = await p.evaluate(() => typeof Highlight === 'function' && !!CSS.highlights);
   check(!types || (sw.ib >= 1 && !sw.ibIdle), `${tag}: text is typed by I-beam cursors, and only while it types`, `${sw.ib} I-beams at once at most, ${sw.ibIdle} frames with one and nothing typed`);
   check(stays.layer && stays.running && stays.cursors >= 3 && !(await hiddenInView(p)), `${tag}: then it stays, nothing hidden in view`, `${stays.cursors} cursors 1.5s after`);
@@ -213,6 +214,8 @@ async function runView(b, name, w, h, touch) {
   const sc = await p.evaluate(() => ({ d: swarmEgg.debug(), running: swarmEgg.running }));
   check(sc.running && yScrolled > place, `${tag}: a scroll does not stop it`, `scrolled ${place} -> ${yScrolled}`);
   check(sc.d.drawn + sc.d.swept > d0 && !hid, `${tag}: blocks that come into view are built`, `${sc.d.drawn - d0} more drawn, ${sc.d.swept} swept in, ${hid} hidden in view, after ${(took / 1000).toFixed(1)}s`);
+  // (card by card through it all: the first build and the scroll, a long queue included)
+  check(sc.d.cardsMax >= 1 && sc.d.cardsMax <= 3, `${tag}: card by card, at most 3 cards at once`, `${sc.d.cardsMax} at most`);
 
   // 4. a key stops it, and the page never sees the key
   // (timed in the page, from just before the key to the layer's removal)
