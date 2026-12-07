@@ -2,6 +2,9 @@
 // iPad (Split View, Slide Over, Stage Manager) make them, in Chromium on file://:
 //  1. --toolbar-h on the root matches the toolbar after a resize, folded or not, at rest
 //     or mid-fold (the unfold that crossing the phone width sets off kept the slim 49px).
+//  2. With side insets (set on the root as the safe-area variables, as WebKit would
+//     report them), the details (each pop-up width), Display options, Move and Build stay
+//     inside the usable width.
 // usage: node tests/resize.js [repoDir]
 const { chromium } = require('./lib/pw');
 const { pageUrl, repo } = require('./lib/paths');
@@ -9,6 +12,8 @@ const REPO = repo(process.argv[2]);
 const BASE = pageUrl(REPO) + '?now=2026-12-08T11:40';
 let fails = 0;
 const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('PASS', m); };
+// the safe-area variables the page reads (set inline on the root: they win over env())
+const INSET_VARS = ['--app-safe-t', '--app-safe-r', '--app-safe-b', '--app-safe-l'];
 const ready = async p => { await p.waitForFunction(() => document.body.classList.contains('ready')); await p.waitForTimeout(200); };
 
 (async () => {
@@ -68,6 +73,38 @@ const ready = async p => { await p.waitForFunction(() => document.body.classList
         await p.waitForTimeout(100); await still(p);
         const a = await bar(p);
         ok(!a.on && a.root === a.wrap && f.wrap !== a.wrap, `1. unfolded bar, 1280 -> 760 wide: --toolbar-h ${a.root}px, bar ${a.wrap}px (was ${f.wrap}px)`);
+      } finally { await c.close(); }
+    }
+    // 2. Dialogs inside the usable width with side insets
+    for (const [w, h, ins] of [[951, 585, [20, 59, 16, 59]], [1024, 768, [0, 59, 0, 59]], [760, 800, [24, 59, 24, 59]], [844, 390, [0, 59, 21, 59]], [690, 840, [24, 30, 24, 30]]]){
+      const [c, p] = await open(w, h, '', { reducedMotion: 'reduce' });
+      try {
+        await p.evaluate(([v, ins]) => v.forEach((n, i) => document.documentElement.style.setProperty(n, ins[i] + 'px')), [INSET_VARS, ins]);
+        const inside = sel => p.evaluate(([sel, [t, r, b, l]]) => {
+          const q = document.querySelector(sel).getBoundingClientRect();
+          return { ok: q.left >= l - 1 && q.right <= innerWidth - r + 1 && q.top >= t - 1 && q.bottom <= innerHeight - b + 1, at: [q.left, q.top, q.right, q.bottom].map(Math.round) };
+        }, [sel, ins]);
+        const sid = await p.evaluate(() => document.querySelector('#agenda .card[data-sid]').dataset.sid);
+        for (const popw of ['', 'narrow', 'full']){
+          await p.evaluate(([popw, sid]) => { if (popw) document.documentElement.dataset.popw = popw; else delete document.documentElement.dataset.popw; openEventDialog(null, sid, ''); }, [popw, sid]);
+          await p.waitForTimeout(300);
+          const r = await inside('#eventDialog');
+          // (a phone's, upright or on its side, is a sheet across the usable width)
+          const sheet = w <= 720 || h <= 500;
+          ok(r.ok && (!sheet || (Math.abs(r.at[0] - ins[3]) <= 1 && Math.abs(r.at[2] - (w - ins[1])) <= 1)), `2. ${w}x${h} insets ${ins}: details (${popw || 'wide'})${sheet ? ', a sheet across the usable width,' : ''} at ${r.at}`);
+          await p.evaluate(() => closeEventDialog()); await p.waitForTimeout(250);
+        }
+        for (const [name, go, sel, close] of [
+          ['Display options', () => displayBtn.click(), '#displayDialog', () => displayDialog.close()],
+          ['Move', () => openMoveDialog(null), '#moveDialog', () => moveDialog.close()],
+          ['Build', () => openBuild(null), '#buildDialog', () => buildDialog.close()],
+        ]){
+          await p.evaluate(go); await p.waitForTimeout(300);
+          const r = await inside(sel);
+          ok(r.ok, `2. ${w}x${h} insets ${ins}: ${name} at ${r.at}`);
+          await p.evaluate(close); await p.waitForTimeout(250);
+        }
+        ok(!p.errs.length, `2. ${w}x${h}: no page errors ${p.errs}`);
       } finally { await c.close(); }
     }
   } finally { await b.close(); }
