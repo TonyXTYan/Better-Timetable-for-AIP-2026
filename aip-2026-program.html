@@ -17532,9 +17532,13 @@ const swarmEgg = (() => {
     const sp = document.documentElement.dataset.speed;
     const target = { fast: 3, xslow: 5 }[sp] || 4;
     const pace = { fast: 3, xslow: 1.8 }[sp] || 2.4;
-    // Enough cursors to keep up with a scroll, fewer on a phone's narrow screen.
+    // Enough cursors to keep up with a scroll, fewer on a phone's narrow screen. The crew stays
+    // for the whole mode and builds the program as the reader scrolls, so it is sized for that,
+    // not by the first screen: from the top that is the header, fewer blocks, and a crew sized
+    // by them (8 at desktop width, 2 cards at once, not 12 and 3) built a scroll's cards a
+    // third slower. (The first build's pace still comes from its own count, below.)
     const most = Math.min(SWARM_NAMES.length, SWARM_AT_ONCE, innerWidth < 600 ? 6 : 12);
-    const nAgents = Math.min(most, Math.max(5, Math.ceil(n / 3.5)));
+    const nAgents = most;
     const est = Math.ceil(n / nAgents) * 2.2 + (nAgents - 1) * 0.2 * 0.5 + 1.2;
     const speed = Math.min(3.4, Math.max(1, est / target));
     const picked = new Set(nodes);

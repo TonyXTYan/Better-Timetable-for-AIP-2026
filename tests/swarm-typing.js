@@ -112,7 +112,7 @@ const SAMPLE = () => {
 const result = p => p.evaluate(() => { const s = window.__ty; return { ...s, typed: s.typed.size, boxes: s.boxes.size, card: !!s.card }; });
 
 const stopAndCheck = async (p, width, height, html, sel, inert0) => {
-  // (on a phone it may first go back to the program; it plays from there)
+  // (it first goes to the top of the page; it plays from there)
   await p.waitForFunction(() => document.querySelector('.swarm-egg'), null, { timeout: 5000 });
   await p.waitForTimeout(400);
   if (width < 600) await p.touchscreen.tap(4, Math.round(height / 2)); else await p.keyboard.press('Escape');

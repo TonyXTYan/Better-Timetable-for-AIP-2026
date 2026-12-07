@@ -14,7 +14,7 @@
 //     card stops it and is swallowed (no details open); the layer goes within 400ms, focus is on
 //     #main, the live note says it is off; the DOM is as it was when the swarm started (after
 //     the reader's own scroll is undone), nothing left held, observed or listened to
-//   - a press with the program already on screen does not scroll
+//   - a press from inside the program goes to the top too
 //   - reduced motion: an instant move, a short fade, no cursors, no swarm mode
 //   - five quick on-and-off toggles, and a window resized while it is on: nothing left behind
 //   - no page or console errors
@@ -95,16 +95,11 @@ async function toButton(p) {
 }
 
 // Watches for the layer: how many cursors it held at most, when it came, when the first build
-// ended (the phase goes from first to on) and when the layer went; the scroll it played at and
-// how much of the screen the program (#main) filled then.
+// ended (the phase goes from first to on) and when the layer went; the scroll it played at.
 const watch = p => p.evaluate(() => {
-  const w = window.__sw = { max: 0, t0: 0, tOn: 0, t1: 0, layer: false, inert: null, hidden: null, hint: '', fade: false, y: null, fill: 0, ib: 0, ibIdle: 0 };
-  const at = () => {
-    w.y = scrollY;
-    const r = document.getElementById('main').getBoundingClientRect();
-    w.fill = (Math.min(innerHeight, r.bottom) - Math.max(0, r.top)) / innerHeight;
-  };
-  // the page at the moment the swarm starts (after any move back to the program)
+  const w = window.__sw = { max: 0, t0: 0, tOn: 0, t1: 0, layer: false, inert: null, hidden: null, hint: '', fade: false, y: null, ib: 0, ibIdle: 0 };
+  const at = () => { w.y = scrollY; };
+  // the page at the moment the swarm starts (after its move to the top)
   document.addEventListener('swarm-egg-start', () => (w.before = window.__snap()), { once: true });
   const poll = () => {
     if (window.__sw !== w) return;
@@ -135,10 +130,21 @@ const settled = async p => { for (let i = 0; i < 160; i++) { if (await p.evaluat
 const state = p => p.evaluate(() => ({ y: scrollY, focus: document.activeElement?.id, live: document.getElementById('swarmLive').textContent }));
 // Blocks the swarm still hides (opacity 0 and inert) that are in view, not counting those
 // inside one such: the same as the reader sees as missing.
+// (in view as the reader sees it: clipped by the screen and by each scroller around it, the
+// way the swarm's own visibleRect is; All week on a phone has blocks past its sideways
+// scroller's edge, on screen by their box but not shown, rightly left hidden until it scrolls)
 const hiddenInView = p => p.evaluate(() => [...document.querySelectorAll('[style*="opacity: 0"]')].filter(n => {
   if (!n.inert || n.parentElement.closest('[style*="opacity: 0"]')) return false;
   const r = n.getBoundingClientRect();
-  return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth && r.width > 8 && r.height > 8;
+  let l = Math.max(0, r.left), t = Math.max(0, r.top), rt = Math.min(innerWidth, r.right), b = Math.min(innerHeight, r.bottom);
+  for (let e = n.parentElement; e && e !== document.body && l < rt && t < b; e = e.parentElement) {
+    const cs = getComputedStyle(e);
+    if (cs.position === 'fixed') break;
+    const q = e.getBoundingClientRect();
+    if (cs.overflowX !== 'visible') { l = Math.max(l, q.left); rt = Math.min(rt, q.right); }
+    if (cs.overflowY !== 'visible') { t = Math.max(t, q.top); b = Math.min(b, q.bottom); }
+  }
+  return rt - l > 8 && b - t > 8;
 }).length);
 // Everything the swarm holds or listens to, its layers and its typing highlight: all gone once it has.
 const leftover = p => p.evaluate(() => { const d = swarmEgg.debug(); return { observers: d.observers, listeners: d.listeners, held: d.held, layers: d.layers, fades: document.querySelectorAll('.swarm-egg-fade').length, styled: document.querySelectorAll('[style*="clip-path"]').length, hl: !!window.CSS.highlights?.has('swarm-untyped') }; });
@@ -155,7 +161,7 @@ async function runView(b, name, w, h, touch) {
   const tag = `${name} ${w}`;
   const styled0 = (await leftover(p)).styled;
 
-  // 1. from the footer: back to the program, the first build, then it stays
+  // 1. from the footer: up to the top, the first build, then it stays
   let before = await snap(p); await watch(p);
   await press(p);
   const st = await started(p);

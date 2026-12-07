@@ -2,9 +2,9 @@
 // mirror: a new HTML response must never replace an older working snapshot
 // before its matching program data and app code have been downloaded.
 const PREFIX = 'aip2026-bundle-';
-const VERSION = 'c5a9c38de978f6ba';
+const VERSION = '5c30f9858bfa8a54';
 const CACHE = PREFIX + VERSION;
-const ASSETS = ["./program-assets/data-ef9a117af1b2091f.js", "./program-assets/app-6af7f5106b248ade.js"];
+const ASSETS = ["./program-assets/data-ef9a117af1b2091f.js", "./program-assets/app-4250e00981675414.js"];
 const CORE = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const here = path => new URL(path, self.registration.scope).href;
 const hashed = /^data-[0-9a-f]{16}\.js$|^app-[0-9a-f]{16}\.js$/;
