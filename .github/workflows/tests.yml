@@ -43,7 +43,7 @@ jobs:
       matrix:
         shard:
           - name: core
-            only: func,press,viewtiers,viewcache,buildfull,func29,errors,footer,sw,program-loading
+            only: func,press,viewtiers,viewcache,buildfull,func29,errors,footer,sw,program-loading,webapp
             timeout: 20
           - name: audit-chips
             only: audit,chips,t1-build

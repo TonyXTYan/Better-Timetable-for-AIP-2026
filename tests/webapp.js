@@ -1,0 +1,76 @@
+// The Home Screen web app's own needs, in Chromium on file:// (no service worker): a
+// launch with no hash opens on the last view (iOS always launches at start_url, "./").
+// usage: node tests/webapp.js [repoDir]
+const { chromium } = require('./lib/pw');
+const { pageUrl, repo } = require('./lib/paths');
+const REPO = repo(process.argv[2] || process.env.REPO);
+const BASE = pageUrl(REPO);
+let fails = 0;
+const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('PASS', m); };
+const ready = async p => { await p.waitForFunction(() => document.body.classList.contains('ready')); await p.waitForTimeout(150); };
+const view = p => p.evaluate(() => ({ scope: state.scope, layout: state.layout, orient: state.orient,
+  day: state.day === 'all' ? 'all' : DATA.days[state.day].date, q: state.q, aq: state.aq, hash: location.hash,
+  saved: localStorage.getItem('aip2026-last-view'), dlg: eventDialog.open }));
+
+(async () => {
+  const b = await chromium.launch();
+  const ctx = async (init, opts = {}) => {
+    const c = await b.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce', ...opts });
+    if (init) await c.addInitScript(init);
+    const p = await c.newPage(), errs = [];
+    p.on('pageerror', e => errs.push(e.message));
+    p.errs = errs;
+    return [c, p];
+  };
+  try {
+    // 1. Outside the congress: the view written last comes back whole, day included, but
+    // not its search or the talk that was open.
+    {
+      const [c, p] = await ctx();
+      const out = BASE + '?now=2026-11-30T10:00';
+      await p.goto(out + '#layout=calendar&day=2026-12-09&q=laser&streams=aip,anzcop');
+      await ready(p);
+      let v = await view(p);
+      ok(v.saved && !/(^|&)q=/.test(v.saved) && /layout=calendar/.test(v.saved), 'saved view drops q: ' + v.saved);
+      await p.goto(out);   // a cold launch at start_url
+      await ready(p);
+      v = await view(p);
+      ok(v.layout === 'calendar' && v.day === '2026-12-09' && v.scope === 'program', 'hashless launch outside the congress restores layout and day: ' + v.hash);
+      ok(v.q === '' && !/(^|&)q=/.test(v.hash), 'search not restored');
+      ok(/streams=aip%2Canzcop|streams=aip,anzcop/.test(v.hash), 'streams restored');
+      // a followed talk link: its day is kept, the talk (and its open details) are not
+      const tid = await p.evaluate(() => DATA.days[3].slots.find(s => s.cat !== 'poster' && s.talks.length).talks[0].id);
+      await p.goto(out + '#t=' + tid); await ready(p);
+      v = await view(p);
+      ok(v.saved && !/(^|&)(t|s)=/.test(v.saved), 'saved view drops t: ' + v.saved);
+      await p.goto(out); await ready(p);
+      v = await view(p);
+      ok(!/(^|&)(t|s)=/.test(v.hash) && !v.dlg && v.day === '2026-12-09', 'talk link not restored, its day is: ' + v.hash);
+      // My agenda, vertical calendar
+      await p.evaluate(() => localStorage.setItem('aip2026-last-view', 'view=agenda&layout=calendar&orient=v&day=all&q=x&s=s1&agenda=s1,s2'));
+      await p.goto(out); await ready(p);
+      v = await view(p);
+      ok(v.scope === 'agenda' && v.layout === 'calendar' && v.orient === 'v' && v.day === 'all' && v.aq === '' && !/agenda=/.test(v.hash), 'saved My agenda week restored without its transient parts: ' + v.hash);
+      ok(!p.errs.length, 'no page errors: ' + p.errs.join('; '));
+      await c.close();
+    }
+    // 2. During the congress: the saved layout, but today, not the saved day.
+    {
+      const [c, p] = await ctx(() => { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', 1); localStorage.setItem('aip2026-last-view', 'layout=calendar&day=2026-12-10'); } });
+      await p.goto(BASE + '?now=2026-12-08T11:40'); await ready(p);
+      const v = await view(p);
+      ok(v.layout === 'calendar' && v.day === '2026-12-08', 'hashless launch during the congress keeps today: ' + v.day + ' ' + v.layout);
+      await c.close();
+    }
+    // 3. An explicit hash wins whole.
+    {
+      const [c, p] = await ctx(() => { if (!sessionStorage.getItem('x')) { sessionStorage.setItem('x', 1); localStorage.setItem('aip2026-last-view', 'view=agenda&layout=calendar&orient=v&day=2026-12-10'); } });
+      await p.goto(BASE + '?now=2026-11-30T10:00#day=2026-12-09'); await ready(p);
+      const v = await view(p);
+      ok(v.scope === 'program' && v.layout === 'list' && v.day === '2026-12-09', 'explicit hash wins over the saved view: ' + JSON.stringify([v.scope, v.layout, v.day]));
+      await c.close();
+    }
+  } finally { await b.close(); }
+  console.log(fails ? `${fails} FAILED` : 'ALL PASS');
+  process.exit(fails ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

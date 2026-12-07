@@ -7,6 +7,7 @@ document.getElementById('skipLink').addEventListener('click', e => {
 });
 
 function start(){
+  restoreLastView();
   const r = readHash();
   // a reload: the history step knows the view (and orientation, and scroll) it showed
   const st = history.state && history.state.nav !== undefined ? history.state : null;

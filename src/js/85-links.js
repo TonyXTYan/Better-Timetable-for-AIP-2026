@@ -49,6 +49,7 @@ function writeHash(){
   if (!hashReady) return;
   if (dlgPopping){ hashPend = true; return; }   // after the details' step is gone
   const view = stateHash();
+  saveLastView(view);
   if (pinned && pinnedFor !== null && view !== pinnedFor) pinned = '';
   const h = [view, pinned, pinnedAgenda].filter(Boolean).join('&');
   const url = location.pathname + location.search + (h ? '#' + h : '');
@@ -74,6 +75,42 @@ function writeHash(){
       history.replaceState({ ...keep, nav, o: state.orient }, '', url);
     }
   } catch (e) {}
+}
+// A Home Screen app always launches at the manifest's start_url ("./"), without the hash
+// that holds the view, and iOS cold-launches a frozen app often: the view part of the
+// address is kept on the device for a launch with no hash to open on (and a bare address
+// typed in a browser gets it too). Only what makes the view, not what was being done in
+// it: no search (q, pq), followed talk or session (s, t), shared agenda or group filter.
+const LAST_VIEW_KEY = 'aip2026-last-view';
+const LAST_VIEW_PARAMS = ['view', 'layout', 'orient', 'talks', 'streams', 'full', 'day', 'psort', 'pcat'];
+let lastViewSaved = null;
+function viewOnly(h){
+  const p = new URLSearchParams(h), out = new URLSearchParams();
+  for (const k of LAST_VIEW_PARAMS) if (p.has(k)) out.set(k, p.get(k));
+  return out.toString();
+}
+function saveLastView(view){
+  if (!hashReady) return;
+  const v = viewOnly(view === undefined ? stateHash() : view);
+  if (v === lastViewSaved) return;   // (writeHash runs on every search keystroke)
+  lastViewSaved = v;
+  try { localStorage.setItem(LAST_VIEW_KEY, v); } catch (e) {}
+}
+// (pagehide too: a view changed while writeHash waited for Back to finish)
+window.addEventListener('pagehide', () => saveLastView());
+// start(), before readHash: a launch with no hash and no history step of its own (a
+// reload has one, and an address already written) puts the saved view in the address, so
+// it is read as any link is; an explicit hash wins whole. During the congress the day is
+// left out, so the launch opens on today as a plain visit does; outside it, on the day
+// (or the week) it was showing.
+function restoreLastView(){
+  if (location.hash.length > 1 || (history.state && history.state.nav !== undefined)) return;
+  let h = '';
+  try { h = localStorage.getItem(LAST_VIEW_KEY) || ''; } catch (e) { return; }
+  const p = new URLSearchParams(viewOnly(h));
+  if (todayIdx() >= 0) p.delete('day');
+  if (!p.toString()) return;
+  try { history.replaceState(history.state, '', location.pathname + location.search + '#' + p); } catch (e) {}
 }
 function dlgHistoryOpen(sid, tid){
   if (!hashReady || dlgEntry || dlgPopping || !history.state || history.state.nav === undefined) return;
