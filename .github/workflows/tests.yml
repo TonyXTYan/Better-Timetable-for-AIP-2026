@@ -49,7 +49,7 @@ jobs:
             only: audit,chips,t1-build
             timeout: 20
           - name: motion-crash
-            only: daytab-slide,anim-leftovers,softclash,crash-listcal,crash-scope
+            only: daytab-slide,anim-leftovers,softclash,crash-listcal,crash-scope,phone-scroll
             timeout: 25
     steps:
       - uses: actions/checkout@v4
