@@ -1030,7 +1030,16 @@ html.scroll-lock-gutter{scrollbar-gutter:stable}
    (stuck at the screen's top, its box runs up under a top inset, its row below it: the bar's
    height, which --toolbar-h is, then counts it, and what sticks under the bar sits under
    the row; at rest under the header, its row is where it was, up to a 16px inset) */
-.sticky-wrap{position:sticky;top:0;z-index:50;border-bottom:1px solid var(--line);margin-top:max(0px,16px - var(--sa-t));padding-top:var(--sa-t)}
+/* The stickiness is a plain wrapper's (.sticky-pin), not the bar's: Safari 26 gives a stuck
+   position:sticky element a screen-sized clip placed at (0, scrollY), and a view transition
+   moves the named element's live layers, that clip with them, into its new picture, where
+   the clip then starts scrollY below the bar's top: scrolled past the bar's height, a Morph
+   view change showed none of it (WebKit fixed this for position:fixed only). The bar, which
+   the transition names (toolbar), only sits in the pin. The pin has no padding, border or
+   formatting context of its own, so the bar's margins (its top one; a fold's or tbShift's
+   bottom one) pass through it as before. */
+.sticky-pin{position:sticky;top:0;z-index:50}
+.sticky-wrap{position:relative;z-index:0;border-bottom:1px solid var(--line);margin-top:max(0px,16px - var(--sa-t));padding-top:var(--sa-t)}
 .sticky-wrap::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--sticky-bg);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);pointer-events:none}
 .toolbar{margin:0 auto;padding:12px max(20px,var(--sa-r)) 0 max(20px,var(--sa-l))}
 /* Scrolled down past the toolbar, it folds to one slim row: day tabs (or the scope switch
@@ -3765,7 +3774,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 /* The swarm is the only owner of this temporary, geometry-neutral highlight. */
 ::highlight(swarm-untyped){color:transparent;text-decoration-color:transparent;text-shadow:none}
 </style>
-<meta name="aip-program-build" content="09ba4276d5aca7ef">
+<meta name="aip-program-build" content="481f3ee15997670a">
 <style>
   .program-load{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r-plate);background:var(--card);color:var(--ink-2)}
   .program-load p{margin:0}
@@ -3774,7 +3783,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
   @keyframes program-spin{to{transform:rotate(1turn)}}
 </style>
 <script defer src="program-assets/data-ef9a117af1b2091f.js"></script>
-<script defer src="program-assets/app-a9b0597322788327.js"></script>
+<script defer src="program-assets/app-fc7a88802c912834.js"></script>
 </head>
 <body>
 <a class="skip-link" href="#main" id="skipLink">Skip to program</a>
@@ -3796,7 +3805,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 
 
 <div id="toolbarAnchor"></div>
-<nav class="sticky-wrap" aria-label="Program controls">
+<div class="sticky-pin"><nav class="sticky-wrap" aria-label="Program controls">
   <div class="toolbar">
     <div class="schedule-nav">
       <div class="nav-main">
@@ -3843,7 +3852,7 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
     <div class="grpill" id="grpill">Group: <span id="grpname"></span> <button id="grpclr" aria-label="Clear group filter"><svg class="ic" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="m3.5 3.5 9 9m0-9-9 9"/></svg></button></div>
     <div class="result-row"><div class="result-line" id="resultLine" role="status" aria-live="polite"></div><button class="linkish" id="expandAll" type="button">Expand all<span class="xa-word"> abstracts</span></button></div>
   </div>
-</nav>
+</nav></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="share-box" id="shareBox" role="group" aria-labelledby="shareBoxLabel" hidden>
   <label id="shareBoxLabel" for="shareBoxInput">Copying is blocked here. Copy this link:</label>

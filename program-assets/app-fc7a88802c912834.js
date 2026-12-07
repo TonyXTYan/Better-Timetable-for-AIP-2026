@@ -14572,9 +14572,10 @@ function tbShiftStart(sh, bare){
   // (the bar's old picture, kept under its new one (styles.css: Safari leaves the new one
   // undrawn), is cut at the face's edge as a bar that gets shorter moves up: else, where
   // the new face has gone, the old bar would show below it. One that gets taller is
-  // covered by the face as it is.)
+  // covered by the face as it is. A pixel more than the edge: the picture is snapped to
+  // whole pixels, and its last row (the result line's top) showed under the edge's line.)
   if (sh.vt && !bare && sh.h1 < sh.h0 - .5)
-    go(root, [{ clipPath: 'inset(0px 0px 0px 0px)' }, { clipPath: `inset(0px 0px ${(sh.h0 - sh.h1).toFixed(1)}px 0px)` }], { pseudoElement: '::view-transition-old(toolbar)' });
+    go(root, [{ clipPath: 'inset(0px 0px 1px 0px)' }, { clipPath: `inset(0px 0px ${(sh.h0 - sh.h1 + 1).toFixed(1)}px 0px)` }], { pseudoElement: '::view-transition-old(toolbar)' });
   const end = () => { if (TB.shift === sh) tbShiftEnd(sh); };
   sh.tm = setTimeout(end, ms + 34);
   if (sh.a[0]) sh.a[0].onfinish = end;
