@@ -142,7 +142,7 @@ function a2hsTip(delay){
     const msg = narrow ? 'Share › Add to Home Screen: full screen, offline.'
       : 'Add this timetable to your Home Screen: tap Share, then Add to Home Screen. It opens full screen, works offline and keeps your stars safe.';
     if (!state.starred.size) toast(msg, { ms: 14000, tag: 'a2hs' });
-    else toast(narrow ? 'Share › Add to Home Screen, then Move your stars.' : msg + ' Stars don’t move across on their own; use Move to bring them.',
+    else toast(narrow ? 'Share › Add to Home Screen, then Move stars.' : msg + ' Stars don’t move across on their own; use Move to bring them.',
       { label: 'Move', ms: 16000, run: () => openMoveDialog(null), tag: 'a2hs' });
   };
   setTimeout(go, delay);

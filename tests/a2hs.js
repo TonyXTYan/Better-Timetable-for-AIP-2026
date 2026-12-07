@@ -75,7 +75,7 @@ const UAS = [
       ok(!(await tipShown(p)), 'tip waits for the star feedback');
       ok(await waitTip(p, 3000), 'tip shown after the first star');
       const t = await p.evaluate(() => ({ text: document.getElementById('toast').textContent, go: !!document.querySelector('#toast .toast-go'), x: !!document.querySelector('#toast .toast-x'), flag: localStorage.getItem('aip2026-a2hs-tip') }));
-      ok(/Share › Add to Home Screen, then Move your stars/.test(t.text) && t.go && t.x && t.flag === '1', 'tip text (narrow) with Move, dismiss, flag set: ' + JSON.stringify(t));
+      ok(/Share › Add to Home Screen, then Move stars/.test(t.text) && t.go && t.x && t.flag === '1', 'tip text (narrow) with Move, dismiss, flag set: ' + JSON.stringify(t));
       await p.locator('#toast .toast-go').tap();
       ok(await p.evaluate(() => moveDialog.open && moveDialog.scrollTop === 0), 'its Move opens the Move dialog at Send from this device');
       await p.evaluate(() => moveDialog.close());
