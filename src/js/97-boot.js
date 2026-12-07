@@ -119,7 +119,9 @@ if (standaloneApp() && !state.starred.size){
 // close), the Undo bar or another offer (it tries again a little later), and not over a
 // shared agenda's banner (then a later load or star). An app keeps storage of its own:
 // with stars here, the tip says so, with Move (opened at Send from this device) a press away.
-// The Tips list's own Home Screen line shows on the same browsers, always.
+// The Tips list's own Home Screen line shows on the same browsers, always. On a narrow
+// phone (under 400px: an iPhone SE, mini or the like) the words are fewer, two lines beside
+// the buttons where the long ones took up to nine.
 function a2hsTip(delay){
   if (a2hsTip.pending || !iosBrowser()) return;
   try { if (localStorage.getItem('aip2026-a2hs-tip') === '1') return; } catch (e) { return; }
@@ -136,11 +138,26 @@ function a2hsTip(delay){
     }
     a2hsTip.pending = false;
     try { if (localStorage.getItem('aip2026-a2hs-tip') === '1') return; localStorage.setItem('aip2026-a2hs-tip', '1'); } catch (e) { return; }
-    const msg = 'Add this timetable to your Home Screen: tap Share, then Add to Home Screen. It opens full screen, works offline and keeps your stars safe.';
-    if (!state.starred.size) toast(msg, { ms: 14000 });
-    else toast(msg + ' Stars don’t move across on their own; use Move to bring them.', { label: 'Move', ms: 16000, run: () => openMoveDialog(null) });
+    const narrow = innerWidth < 400;
+    const msg = narrow ? 'Share › Add to Home Screen: full screen, offline.'
+      : 'Add this timetable to your Home Screen: tap Share, then Add to Home Screen. It opens full screen, works offline and keeps your stars safe.';
+    if (!state.starred.size) toast(msg, { ms: 14000, tag: 'a2hs' });
+    else toast(narrow ? 'Share › Add to Home Screen, then Move your stars.' : msg + ' Stars don’t move across on their own; use Move to bring them.',
+      { label: 'Move', ms: 16000, run: () => openMoveDialog(null), tag: 'a2hs' });
   };
   setTimeout(go, delay);
+}
+// The Undo bar comes (a removal) while the tip shows: the tip, over the bar's place and
+// above it (z-index 200 to 150), would leave Undo out of reach, so it goes. Shown for less
+// than 4s, hardly read: it is owed again, once the bar has gone (a2hsTip waits for that).
+function a2hsYield(){
+  const shown = toastShows('a2hs');
+  if (shown < 0) return;
+  hideToast();
+  if (shown < 4000){
+    try { localStorage.removeItem('aip2026-a2hs-tip'); } catch (e) { return; }
+    a2hsTip(3000);
+  }
 }
 if (iosBrowser()){
   document.getElementById('a2hsLine').hidden = false;

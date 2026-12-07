@@ -158,6 +158,8 @@ function undoArm(){
 // before: the stars to go back to; message: what happened, e.g. Removed “Title”.
 function offerUndo(before, message){
   undoSnapshot = { ids: [...before], message };
+  // (the Home Screen tip, a toast over the bar's place and above it, gives way: 97-boot.js)
+  a2hsYield();
   const msg = document.getElementById('undoMsg'), fresh = undoBar.hidden;
   undoBar.hidden = false;
   // (it rises in by CSS; under a transition's snapshot that would not show, so it rises

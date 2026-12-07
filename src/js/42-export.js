@@ -118,7 +118,8 @@ async function copyToClipboard(txt){
 }
 // A phone (or a Home Screen app, where a blob download is unreliable on iOS) hands the
 // file to the share sheet, whose Calendar and Files take it; a desktop browser keeps the
-// plain download. Cancelled: nothing said. Refused otherwise: the download, then the text.
+// plain download. Cancelled: nothing said, and what an earlier press said (Saved…, Shared…)
+// cleared, so it does not read as this one's. Refused otherwise: the download, then the text.
 const ICS_NAME = 'aip-congress-2026-my-agenda.ics';
 async function downloadIcs(){
   const txt = buildIcs();
@@ -136,7 +137,7 @@ async function downloadIcs(){
       await navigator.share({ files: [file], title: 'AIP Congress 2026 — My agenda' });
       exportSay(`Shared ${ICS_NAME} with ${n} event${n===1?'':'s'}.`);
       return;
-    } catch (e) { if (e && e.name === 'AbortError') return; }
+    } catch (e) { if (e && e.name === 'AbortError'){ exportSay(''); return; } }
   }
   // (after a refused share the download may well not start either: the text stands open)
   let ok = true;
@@ -148,8 +149,10 @@ async function downloadIcs(){
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   } catch(e){ ok = false; }
-  exportSay(ok ? `Saved ${ICS_NAME} with ${n} event${n===1?'':'s'}. Open it to add them to your calendar.`
-    : 'The download didn’t start: copy the calendar text below.');
+  // (after a refused share, "Saved" may not be so: said as what to do if nothing came)
+  exportSay(!ok ? 'The download didn’t start: copy the calendar text below.'
+    : file ? `The share sheet didn’t open. If ${ICS_NAME} doesn’t download, copy the calendar text below.`
+    : `Saved ${ICS_NAME} with ${n} event${n===1?'':'s'}. Open it to add them to your calendar.`);
   const note = document.getElementById('icsNote');
   note.hidden = false;
   note.open = !ok || !!file;

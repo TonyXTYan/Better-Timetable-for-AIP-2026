@@ -2,7 +2,10 @@
 // iPhone user agent (isMobile, hasTouch): iosBrowser() against a table of real user agents;
 // the one-time toast after the first star or on the second visit, never after the congress
 // or in the Home Screen app (navigator.standalone stands in for display-mode); the Tips
-// list's Home Screen line on iOS browsers only.
+// list's Home Screen line on iOS browsers only. The tip gives way to the Undo bar (it sat over
+// it, Undo out of reach) and, hardly read, comes back once the bar has gone; on a narrow
+// phone (320, 375: an SE) its words fit in two lines (three with Move at 320), the long
+// ones on a wider one.
 // usage: node tests/a2hs.js [repoDir]
 const { chromium } = require('./lib/pw');
 const { pageUrl, repo } = require('./lib/paths');
@@ -39,9 +42,9 @@ const UAS = [
 
 (async () => {
   const b = await chromium.launch();
-  const ctx = async (init, ua = IPHONE_18) => {
+  const ctx = async (init, ua = IPHONE_18, width = 390) => {
     const opts = ua === DESKTOP ? { viewport: { width: 1280, height: 800 }, userAgent: ua }
-      : { viewport: { width: 390, height: 844 }, userAgent: ua, isMobile: true, hasTouch: true };
+      : { viewport: { width, height: 844 }, userAgent: ua, isMobile: true, hasTouch: true };
     const c = await b.newContext({ reducedMotion: 'reduce', ...opts });
     if (init) await c.addInitScript(init);
     const p = await c.newPage(), errs = [];
@@ -72,7 +75,7 @@ const UAS = [
       ok(!(await tipShown(p)), 'tip waits for the star feedback');
       ok(await waitTip(p, 3000), 'tip shown after the first star');
       const t = await p.evaluate(() => ({ text: document.getElementById('toast').textContent, go: !!document.querySelector('#toast .toast-go'), x: !!document.querySelector('#toast .toast-x'), flag: localStorage.getItem('aip2026-a2hs-tip') }));
-      ok(/tap Share, then Add to Home Screen/.test(t.text) && /use Move/.test(t.text) && t.go && t.x && t.flag === '1', 'tip text with Move, dismiss, flag set: ' + JSON.stringify(t));
+      ok(/Share › Add to Home Screen, then Move your stars/.test(t.text) && t.go && t.x && t.flag === '1', 'tip text (narrow) with Move, dismiss, flag set: ' + JSON.stringify(t));
       await p.locator('#toast .toast-go').tap();
       ok(await p.evaluate(() => moveDialog.open && moveDialog.scrollTop === 0), 'its Move opens the Move dialog at Send from this device');
       await p.evaluate(() => moveDialog.close());
@@ -96,6 +99,47 @@ const UAS = [
       ok(!(await tipShown(p)), 'dismissed');
       await p.reload(); await ready(p);
       ok(!(await waitTip(p, 3000)), 'third visit: not again');
+      await c.close();
+    }
+    // 3b. The words: the long ones on a wide phone, two lines on an SE (each with and
+    // without stars; three lines at 320 with Move beside them)
+    {
+      const [c, p] = await ctx(null, IPHONE_18, 430);
+      await p.goto(DURING); await ready(p);
+      await p.evaluate(() => a2hsTip(0));
+      ok(await waitTip(p, 2000) && /tap Share, then Add to Home Screen\. It opens full screen/.test(await p.locator('#toast').textContent()), 'wide phone: the long words');
+      await c.close();
+      for (const w of [320, 375]) for (const stars of [false, true]) {
+        const [c2, q] = await ctx(null, IPHONE_18, w);
+        await q.goto(DURING); await ready(q);
+        await q.evaluate(st => { if (st){ state.starred.add(DATA.days[1].slots[0].id); localStorage.setItem('aip2026-a2hs-tip', ''); } a2hsTip(0); }, stars);
+        await waitTip(q, 2000);
+        const m = await q.evaluate(() => { const t = document.getElementById('toast'), lh = parseFloat(getComputedStyle(t).lineHeight), r = document.createRange(); r.selectNodeContents(t.firstChild); return { h: Math.round(t.getBoundingClientRect().height), lines: Math.round(r.getBoundingClientRect().height / lh), text: t.firstChild.textContent }; });
+        const most = w === 320 && stars ? 3 : 2;
+        ok(m.lines <= most && m.h <= 70, `${w}px${stars ? ', with stars' : ''}: the tip in ${m.lines} lines, ${m.h}px (at most ${most}): ${m.text}`);
+        await c2.close();
+      }
+    }
+    // 3c. The Undo bar comes while the tip shows: the tip goes, Undo can be pressed, and the
+    // tip (shown under 4s) comes back once the bar has gone
+    {
+      const [c, p] = await ctx();
+      await p.goto(DURING); await ready(p);
+      await p.evaluate(() => { state.starred.add(DATA.days[1].slots[0].id); persistStars(); });
+      ok(await waitTip(p, 4000), 'tip shown after a star');
+      // (in My agenda, where the bar is)
+      await p.locator('[data-scope="agenda"]').first().tap();
+      await p.waitForTimeout(300);
+      ok(await tipShown(p), 'the tip still shows in My agenda, before Undo comes');
+      await p.evaluate(() => { const before = new Set(state.starred); state.starred.clear(); persistStars(); offerUndo(before, 'Removed 1 item'); });
+      await p.waitForTimeout(400);
+      const u = await p.evaluate(() => { const b = document.getElementById('undoBtn'), r = b.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return { tip: document.getElementById('toast').classList.contains('show'), bar: !undoBar.hidden, top: at === b || b.contains(at), flag: localStorage.getItem('aip2026-a2hs-tip') }; });
+      ok(!u.tip && u.bar && u.top && u.flag === null, 'Undo comes: the tip gives way, Undo is on top and owed the tip again: ' + JSON.stringify(u));
+      await p.locator('#undoBtn').tap();
+      ok(await p.evaluate(() => state.starred.size === 1 && undoBar.hidden), 'Undo pressed: the star is back');
+      ok(await waitTip(p, 6000), 'the tip comes back once the bar has gone');
+      ok(!p.errs.length, 'no page errors: ' + p.errs.join('; '));
       await c.close();
     }
     // 4. A star saved in an open dialog: the tip waits for the dialog to close

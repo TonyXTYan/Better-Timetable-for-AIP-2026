@@ -5009,7 +5009,8 @@ async function copyToClipboard(txt){
 }
 // A phone (or a Home Screen app, where a blob download is unreliable on iOS) hands the
 // file to the share sheet, whose Calendar and Files take it; a desktop browser keeps the
-// plain download. Cancelled: nothing said. Refused otherwise: the download, then the text.
+// plain download. Cancelled: nothing said, and what an earlier press said (Saved…, Shared…)
+// cleared, so it does not read as this one's. Refused otherwise: the download, then the text.
 const ICS_NAME = 'aip-congress-2026-my-agenda.ics';
 async function downloadIcs(){
   const txt = buildIcs();
@@ -5027,7 +5028,7 @@ async function downloadIcs(){
       await navigator.share({ files: [file], title: 'AIP Congress 2026 — My agenda' });
       exportSay(`Shared ${ICS_NAME} with ${n} event${n===1?'':'s'}.`);
       return;
-    } catch (e) { if (e && e.name === 'AbortError') return; }
+    } catch (e) { if (e && e.name === 'AbortError'){ exportSay(''); return; } }
   }
   // (after a refused share the download may well not start either: the text stands open)
   let ok = true;
@@ -5039,8 +5040,10 @@ async function downloadIcs(){
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   } catch(e){ ok = false; }
-  exportSay(ok ? `Saved ${ICS_NAME} with ${n} event${n===1?'':'s'}. Open it to add them to your calendar.`
-    : 'The download didn’t start: copy the calendar text below.');
+  // (after a refused share, "Saved" may not be so: said as what to do if nothing came)
+  exportSay(!ok ? 'The download didn’t start: copy the calendar text below.'
+    : file ? `The share sheet didn’t open. If ${ICS_NAME} doesn’t download, copy the calendar text below.`
+    : `Saved ${ICS_NAME} with ${n} event${n===1?'':'s'}. Open it to add them to your calendar.`);
   const note = document.getElementById('icsNote');
   note.hidden = false;
   note.open = !ok || !!file;
@@ -8440,6 +8443,8 @@ function undoArm(){
 // before: the stars to go back to; message: what happened, e.g. Removed “Title”.
 function offerUndo(before, message){
   undoSnapshot = { ids: [...before], message };
+  // (the Home Screen tip, a toast over the bar's place and above it, gives way: 97-boot.js)
+  a2hsYield();
   const msg = document.getElementById('undoMsg'), fresh = undoBar.hidden;
   undoBar.hidden = false;
   // (it rises in by CSS; under a transition's snapshot that would not show, so it rises
@@ -11642,11 +11647,14 @@ function linkTo(hash){
   const base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : location.href.split(/[?#]/)[0];
   return base + '#' + hash;
 }
-let toastTimer;
-// act ({ label, run, ms }): an offer in the toast, a button that runs it and one that
+let toastTimer, toastTag = '', toastAt = 0;
+// act ({ label, run, ms, tag }): an offer in the toast, a button that runs it and one that
 // dismisses it; the toast then takes presses while shown and stays longer (ms, else 10 s).
-// Without a label (a long note, nothing to offer): the dismiss button alone.
+// Without a label (a long note, nothing to offer): the dismiss button alone. tag: what it
+// is, for toastShows (and when it showed), so another offer can make it give way.
 function toast(msg, act){
+  toastTag = act && act.tag || '';
+  toastAt = performance.now();
   const el = document.getElementById('toast');
   // (moved only to another parent, over an open dialog: a move restyles it from nothing, so
   // its hidden style is taken then, before .show, for its fade and rise in to run)
@@ -11679,6 +11687,10 @@ function toast(msg, act){
 function hideToast(){
   clearTimeout(toastTimer);
   document.getElementById('toast').classList.remove('show');
+}
+// the toast shown now, if it is the one with this tag: how long it has shown, in ms, else -1
+function toastShows(tag){
+  return toastTag === tag && document.getElementById('toast').classList.contains('show') ? performance.now() - toastAt : -1;
 }
 // Resolves to what happened: 'shared', 'copied', 'box' (the link shown to copy) or ''.
 async function shareUrl(url, title){
@@ -15522,7 +15534,9 @@ if (standaloneApp() && !state.starred.size){
 // close), the Undo bar or another offer (it tries again a little later), and not over a
 // shared agenda's banner (then a later load or star). An app keeps storage of its own:
 // with stars here, the tip says so, with Move (opened at Send from this device) a press away.
-// The Tips list's own Home Screen line shows on the same browsers, always.
+// The Tips list's own Home Screen line shows on the same browsers, always. On a narrow
+// phone (under 400px: an iPhone SE, mini or the like) the words are fewer, two lines beside
+// the buttons where the long ones took up to nine.
 function a2hsTip(delay){
   if (a2hsTip.pending || !iosBrowser()) return;
   try { if (localStorage.getItem('aip2026-a2hs-tip') === '1') return; } catch (e) { return; }
@@ -15539,11 +15553,26 @@ function a2hsTip(delay){
     }
     a2hsTip.pending = false;
     try { if (localStorage.getItem('aip2026-a2hs-tip') === '1') return; localStorage.setItem('aip2026-a2hs-tip', '1'); } catch (e) { return; }
-    const msg = 'Add this timetable to your Home Screen: tap Share, then Add to Home Screen. It opens full screen, works offline and keeps your stars safe.';
-    if (!state.starred.size) toast(msg, { ms: 14000 });
-    else toast(msg + ' Stars don’t move across on their own; use Move to bring them.', { label: 'Move', ms: 16000, run: () => openMoveDialog(null) });
+    const narrow = innerWidth < 400;
+    const msg = narrow ? 'Share › Add to Home Screen: full screen, offline.'
+      : 'Add this timetable to your Home Screen: tap Share, then Add to Home Screen. It opens full screen, works offline and keeps your stars safe.';
+    if (!state.starred.size) toast(msg, { ms: 14000, tag: 'a2hs' });
+    else toast(narrow ? 'Share › Add to Home Screen, then Move your stars.' : msg + ' Stars don’t move across on their own; use Move to bring them.',
+      { label: 'Move', ms: 16000, run: () => openMoveDialog(null), tag: 'a2hs' });
   };
   setTimeout(go, delay);
+}
+// The Undo bar comes (a removal) while the tip shows: the tip, over the bar's place and
+// above it (z-index 200 to 150), would leave Undo out of reach, so it goes. Shown for less
+// than 4s, hardly read: it is owed again, once the bar has gone (a2hsTip waits for that).
+function a2hsYield(){
+  const shown = toastShows('a2hs');
+  if (shown < 0) return;
+  hideToast();
+  if (shown < 4000){
+    try { localStorage.removeItem('aip2026-a2hs-tip'); } catch (e) { return; }
+    a2hsTip(3000);
+  }
 }
 if (iosBrowser()){
   document.getElementById('a2hsLine').hidden = false;

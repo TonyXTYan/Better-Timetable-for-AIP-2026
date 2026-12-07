@@ -102,7 +102,8 @@ const view = p => p.evaluate(() => ({ scope: state.scope, layout: state.layout, 
       await c.close();
     }
     // 5. .ics on a phone goes to the share sheet when files can be shared; a refusal falls
-    // back to the download (and the text, open); a cancel says nothing; a desktop downloads.
+    // back to the download (and the text, open), said as what to do if nothing came, not
+    // "Saved"; a cancel says nothing and clears what was said before; a desktop downloads.
     const stubShare = () => {
       window.__shares = [];
       navigator.canShare = d => !!(d && d.files && d.files.length);
@@ -119,10 +120,10 @@ const view = p => p.evaluate(() => ({ scope: state.scope, layout: state.layout, 
       await p.evaluate(() => { window.__shares = []; window.__shareFail = 'AbortError'; document.getElementById('exportStatus').textContent = 'before'; });
       const dl = []; p.on('download', d => dl.push(d.suggestedFilename()));
       r = await ics(p); await p.waitForTimeout(300);
-      ok(r.shares.length === 1 && r.say === 'before' && !dl.length, 'phone: a cancelled share is silent: ' + JSON.stringify(r));
+      ok(r.shares.length === 1 && r.say === '' && !dl.length, 'phone: a cancelled share is silent, nothing left said: ' + JSON.stringify(r));
       await p.evaluate(() => { window.__shares = []; window.__shareFail = 'NotAllowedError'; });
       r = await ics(p); await p.waitForTimeout(500);
-      ok(r.shares.length === 1 && /^Saved /.test(r.say) && r.note && r.open && dl.join() === 'aip-congress-2026-my-agenda.ics', 'phone: a refused share falls back to the download and the open text: ' + JSON.stringify(r) + ' ' + dl);
+      ok(r.shares.length === 1 && /^The share sheet didn’t open/.test(r.say) && !/Saved/.test(r.say) && r.note && r.open && dl.join() === 'aip-congress-2026-my-agenda.ics', 'phone: a refused share falls back to the download and the open text: ' + JSON.stringify(r) + ' ' + dl);
       await c.close();
     }
     {

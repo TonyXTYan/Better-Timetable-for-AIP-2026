@@ -376,11 +376,14 @@ function linkTo(hash){
   const base = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : location.href.split(/[?#]/)[0];
   return base + '#' + hash;
 }
-let toastTimer;
-// act ({ label, run, ms }): an offer in the toast, a button that runs it and one that
+let toastTimer, toastTag = '', toastAt = 0;
+// act ({ label, run, ms, tag }): an offer in the toast, a button that runs it and one that
 // dismisses it; the toast then takes presses while shown and stays longer (ms, else 10 s).
-// Without a label (a long note, nothing to offer): the dismiss button alone.
+// Without a label (a long note, nothing to offer): the dismiss button alone. tag: what it
+// is, for toastShows (and when it showed), so another offer can make it give way.
 function toast(msg, act){
+  toastTag = act && act.tag || '';
+  toastAt = performance.now();
   const el = document.getElementById('toast');
   // (moved only to another parent, over an open dialog: a move restyles it from nothing, so
   // its hidden style is taken then, before .show, for its fade and rise in to run)
@@ -413,6 +416,10 @@ function toast(msg, act){
 function hideToast(){
   clearTimeout(toastTimer);
   document.getElementById('toast').classList.remove('show');
+}
+// the toast shown now, if it is the one with this tag: how long it has shown, in ms, else -1
+function toastShows(tag){
+  return toastTag === tag && document.getElementById('toast').classList.contains('show') ? performance.now() - toastAt : -1;
 }
 // Resolves to what happened: 'shared', 'copied', 'box' (the link shown to copy) or ''.
 async function shareUrl(url, title){
