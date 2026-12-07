@@ -378,7 +378,8 @@ function linkTo(hash){
 }
 let toastTimer;
 // act ({ label, run, ms }): an offer in the toast, a button that runs it and one that
-// dismisses it; the toast then takes presses while shown and stays longer (ms, else 10 s)
+// dismisses it; the toast then takes presses while shown and stays longer (ms, else 10 s).
+// Without a label (a long note, nothing to offer): the dismiss button alone.
 function toast(msg, act){
   const el = document.getElementById('toast');
   // (moved only to another parent, over an open dialog: a move restyles it from nothing, so
@@ -399,7 +400,8 @@ function toast(msg, act){
     x.addEventListener('click', hideToast);
     const row = document.createElement('span');
     row.className = 'undo-actions';
-    row.append(go, x);
+    if (act.label) row.append(go);
+    row.append(x);
     el.append(row);
   }
   el.classList.add('show');

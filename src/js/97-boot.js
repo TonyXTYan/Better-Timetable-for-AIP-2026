@@ -110,3 +110,41 @@ if (standaloneApp() && !state.starred.size){
     } });
   }, 1500);
 }
+// In Safari on iPhone or iPad (iosBrowser()), the Home Screen is worth a word: there the
+// page opens full screen, works offline, and its storage is not dropped after 7 days
+// unvisited as a tab's can be. Said once (aip2026-a2hs-tip, set as it shows): a moment
+// after the first star is saved (persistStars; the star's own feedback first), or a little
+// after the second page load (aip2026-visits, counted once a load, on such browsers only).
+// Not once the congress is over; not over an open dialog (it waits for the dialog to
+// close), the Undo bar or another offer (it tries again a little later), and not over a
+// shared agenda's banner (then a later load or star). An app keeps storage of its own:
+// with stars here, the tip says so, with Move (opened at Send from this device) a press away.
+// The Tips list's own Home Screen line shows on the same browsers, always.
+function a2hsTip(delay){
+  if (a2hsTip.pending || !iosBrowser()) return;
+  try { if (localStorage.getItem('aip2026-a2hs-tip') === '1') return; } catch (e) { return; }
+  if ((NOW_OVERRIDE || new Date()) >= new Date('2026-12-12T00:00:00+11:00')) return;
+  a2hsTip.pending = true;
+  let tries = 0;
+  const go = () => {
+    const dlg = document.querySelector('dialog[open]');
+    if (dlg){ dlg.addEventListener('close', () => setTimeout(go, 800), { once: true }); return; }
+    if (!document.getElementById('sharedBanner').hidden){ a2hsTip.pending = false; return; }
+    if (document.querySelector('#toast.show.act') || !undoBar.hidden){
+      if (++tries < 20) setTimeout(go, 3000); else a2hsTip.pending = false;
+      return;
+    }
+    a2hsTip.pending = false;
+    try { if (localStorage.getItem('aip2026-a2hs-tip') === '1') return; localStorage.setItem('aip2026-a2hs-tip', '1'); } catch (e) { return; }
+    const msg = 'Add this timetable to your Home Screen: tap Share, then Add to Home Screen. It opens full screen, works offline and keeps your stars safe.';
+    if (!state.starred.size) toast(msg, { ms: 14000 });
+    else toast(msg + ' Stars don’t move across on their own; use Move to bring them.', { label: 'Move', ms: 16000, run: () => openMoveDialog(null) });
+  };
+  setTimeout(go, delay);
+}
+if (iosBrowser()){
+  document.getElementById('a2hsLine').hidden = false;
+  let visits = 0;
+  try { visits = (parseInt(localStorage.getItem('aip2026-visits'), 10) || 0) + 1; localStorage.setItem('aip2026-visits', String(visits)); } catch (e) {}
+  if (visits >= 2) a2hsTip(2000);
+}

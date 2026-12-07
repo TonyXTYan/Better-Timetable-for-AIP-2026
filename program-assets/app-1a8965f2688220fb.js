@@ -276,7 +276,7 @@ let viewGen = 0;
 function persistStars(){
   viewGen++;
   try { localStorage.setItem('aip2026-stars', JSON.stringify([...state.starred])); } catch(e){}
-  if (state.starred.size) askPersist();
+  if (state.starred.size){ askPersist(); a2hsTip(1200); }
 }
 // Stars are the one thing here that cannot be fetched again: ask the browser not to evict
 // this site's storage (Safari tabs drop it after 7 days unvisited; iOS 17 and later answer
@@ -293,6 +293,24 @@ function askPersist(){
 // A Home Screen app: display-mode standalone, or iOS's own flag (older WebKit)
 function standaloneApp(){
   try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; }
+}
+// A browser on iPhone or iPad that can put this page on the Home Screen (Share › Add to
+// Home Screen), for the tip that offers it (97-boot). iPadOS's desktop-class Safari says
+// Macintosh: told from a Mac by its touch points (a Mac has none). Not in the Home Screen
+// app itself, and not in apps' own browsers (Facebook, Instagram, Google app, WeChat...),
+// whose share sheets have no Add to Home Screen; a bare WKWebView has no "Safari/" at all.
+// Chrome, Firefox and Edge add to the Home Screen only from iOS 26 (before, only Safari
+// could). The version is the higher of "OS 17_4" and "Version/17.4": Safari 26 freezes
+// its OS token at 18_6 but says Version/26. Pure, for tests/a2hs.js.
+function iosBrowser(ua = navigator.userAgent, platform = navigator.platform, touch = navigator.maxTouchPoints, standalone = standaloneApp()){
+  ua = ua || '';
+  if (standalone) return false;
+  if (!/iPhone|iPod|iPad/.test(ua) && !((platform === 'MacIntel' || /Macintosh/.test(ua)) && touch > 1)) return false;
+  if (/FBAN|FBAV|FB_IAB|Instagram|\bLine\/|LinkedInApp|Twitter|Snapchat|\bGSA\/|MicroMessenger|Slack|Pinterest|BytedanceWebview|musical_ly|Discord/.test(ua) || !/Safari\//.test(ua)) return false;
+  const v = Math.max(+(/OS (\d+)_\d/.exec(ua) || [])[1] || 0, +(/Version\/(\d+)/.exec(ua) || [])[1] || 0);
+  if (/CriOS|FxiOS|EdgiOS/.test(ua)) return v >= 26;
+  // other browsers' own tokens (Opera, DuckDuckGo, Yandex...): only Safari is sure
+  return !/OPiOS|OPT\/|Ddg\/|YaBrowser|Mercury|Brave/.test(ua);
 }
 // The My agenda badge counts what My agenda lists: a saved session with starred talks
 // in it is one item, as in the day tabs.
@@ -11626,7 +11644,8 @@ function linkTo(hash){
 }
 let toastTimer;
 // act ({ label, run, ms }): an offer in the toast, a button that runs it and one that
-// dismisses it; the toast then takes presses while shown and stays longer (ms, else 10 s)
+// dismisses it; the toast then takes presses while shown and stays longer (ms, else 10 s).
+// Without a label (a long note, nothing to offer): the dismiss button alone.
 function toast(msg, act){
   const el = document.getElementById('toast');
   // (moved only to another parent, over an open dialog: a move restyles it from nothing, so
@@ -11647,7 +11666,8 @@ function toast(msg, act){
     x.addEventListener('click', hideToast);
     const row = document.createElement('span');
     row.className = 'undo-actions';
-    row.append(go, x);
+    if (act.label) row.append(go);
+    row.append(x);
     el.append(row);
   }
   el.classList.add('show');
@@ -15392,6 +15412,44 @@ if (standaloneApp() && !state.starred.size){
       document.getElementById('mdGetTitle').scrollIntoView({ block: 'start' });
     } });
   }, 1500);
+}
+// In Safari on iPhone or iPad (iosBrowser()), the Home Screen is worth a word: there the
+// page opens full screen, works offline, and its storage is not dropped after 7 days
+// unvisited as a tab's can be. Said once (aip2026-a2hs-tip, set as it shows): a moment
+// after the first star is saved (persistStars; the star's own feedback first), or a little
+// after the second page load (aip2026-visits, counted once a load, on such browsers only).
+// Not once the congress is over; not over an open dialog (it waits for the dialog to
+// close), the Undo bar or another offer (it tries again a little later), and not over a
+// shared agenda's banner (then a later load or star). An app keeps storage of its own:
+// with stars here, the tip says so, with Move (opened at Send from this device) a press away.
+// The Tips list's own Home Screen line shows on the same browsers, always.
+function a2hsTip(delay){
+  if (a2hsTip.pending || !iosBrowser()) return;
+  try { if (localStorage.getItem('aip2026-a2hs-tip') === '1') return; } catch (e) { return; }
+  if ((NOW_OVERRIDE || new Date()) >= new Date('2026-12-12T00:00:00+11:00')) return;
+  a2hsTip.pending = true;
+  let tries = 0;
+  const go = () => {
+    const dlg = document.querySelector('dialog[open]');
+    if (dlg){ dlg.addEventListener('close', () => setTimeout(go, 800), { once: true }); return; }
+    if (!document.getElementById('sharedBanner').hidden){ a2hsTip.pending = false; return; }
+    if (document.querySelector('#toast.show.act') || !undoBar.hidden){
+      if (++tries < 20) setTimeout(go, 3000); else a2hsTip.pending = false;
+      return;
+    }
+    a2hsTip.pending = false;
+    try { if (localStorage.getItem('aip2026-a2hs-tip') === '1') return; localStorage.setItem('aip2026-a2hs-tip', '1'); } catch (e) { return; }
+    const msg = 'Add this timetable to your Home Screen: tap Share, then Add to Home Screen. It opens full screen, works offline and keeps your stars safe.';
+    if (!state.starred.size) toast(msg, { ms: 14000 });
+    else toast(msg + ' Stars don’t move across on their own; use Move to bring them.', { label: 'Move', ms: 16000, run: () => openMoveDialog(null) });
+  };
+  setTimeout(go, delay);
+}
+if (iosBrowser()){
+  document.getElementById('a2hsLine').hidden = false;
+  let visits = 0;
+  try { visits = (parseInt(localStorage.getItem('aip2026-visits'), 10) || 0) + 1; localStorage.setItem('aip2026-visits', String(visits)); } catch (e) {}
+  if (visits >= 2) a2hsTip(2000);
 }
 
 window.aipHostedLoaded?.();

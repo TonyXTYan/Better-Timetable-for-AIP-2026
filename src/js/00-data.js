@@ -277,7 +277,7 @@ let viewGen = 0;
 function persistStars(){
   viewGen++;
   try { localStorage.setItem('aip2026-stars', JSON.stringify([...state.starred])); } catch(e){}
-  if (state.starred.size) askPersist();
+  if (state.starred.size){ askPersist(); a2hsTip(1200); }
 }
 // Stars are the one thing here that cannot be fetched again: ask the browser not to evict
 // this site's storage (Safari tabs drop it after 7 days unvisited; iOS 17 and later answer
@@ -294,6 +294,24 @@ function askPersist(){
 // A Home Screen app: display-mode standalone, or iOS's own flag (older WebKit)
 function standaloneApp(){
   try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; }
+}
+// A browser on iPhone or iPad that can put this page on the Home Screen (Share › Add to
+// Home Screen), for the tip that offers it (97-boot). iPadOS's desktop-class Safari says
+// Macintosh: told from a Mac by its touch points (a Mac has none). Not in the Home Screen
+// app itself, and not in apps' own browsers (Facebook, Instagram, Google app, WeChat...),
+// whose share sheets have no Add to Home Screen; a bare WKWebView has no "Safari/" at all.
+// Chrome, Firefox and Edge add to the Home Screen only from iOS 26 (before, only Safari
+// could). The version is the higher of "OS 17_4" and "Version/17.4": Safari 26 freezes
+// its OS token at 18_6 but says Version/26. Pure, for tests/a2hs.js.
+function iosBrowser(ua = navigator.userAgent, platform = navigator.platform, touch = navigator.maxTouchPoints, standalone = standaloneApp()){
+  ua = ua || '';
+  if (standalone) return false;
+  if (!/iPhone|iPod|iPad/.test(ua) && !((platform === 'MacIntel' || /Macintosh/.test(ua)) && touch > 1)) return false;
+  if (/FBAN|FBAV|FB_IAB|Instagram|\bLine\/|LinkedInApp|Twitter|Snapchat|\bGSA\/|MicroMessenger|Slack|Pinterest|BytedanceWebview|musical_ly|Discord/.test(ua) || !/Safari\//.test(ua)) return false;
+  const v = Math.max(+(/OS (\d+)_\d/.exec(ua) || [])[1] || 0, +(/Version\/(\d+)/.exec(ua) || [])[1] || 0);
+  if (/CriOS|FxiOS|EdgiOS/.test(ua)) return v >= 26;
+  // other browsers' own tokens (Opera, DuckDuckGo, Yandex...): only Safari is sure
+  return !/OPiOS|OPT\/|Ddg\/|YaBrowser|Mercury|Brave/.test(ua);
 }
 // The My agenda badge counts what My agenda lists: a saved session with starred talks
 // in it is one item, as in the day tabs.
