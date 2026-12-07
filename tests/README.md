@@ -35,6 +35,7 @@ machine otherwise quiet, as several tests time animations.
 | Test | What it checks | Time |
 | --- | --- | --- |
 | `audit.js` | 36 page states (desktop and phone, light and dark, high contrast; list, calendars, All week, Participants, My agenda): text contrast, sideways overflow, JS errors. Passes with no contrast failures, no overflow and no errors on any page. Writes `tests/out/audit/audit.json`. | ~70 s |
+| `phone.js` | Six touch viewport/text combinations across the program, both calendar directions, whole week, participants and agenda. Checks no page overflow, tappable Export/Streams/Build controls, minimap pointer cancellation and opacity-only Fade with live Reduce Motion. Set `AIP_PHONE_WEBKIT=1` to run in WebKit. | ~20 s |
 | `t1-build.js` | Build my agenda: arrow keys move between slots from each control (not with modifiers, not under the details dialog), first and last slot, done screen, the keyboard hint, Expand all and its memory across reloads, reduced motion. | ~10 s |
 | `softclash.js` | Possible clashes: which pairs count, the toggle and its persistence, calendars with it off, Hide clash warnings, exports (text, ICS, print). `shots` as second argument also takes screenshots. | ~10 s |
 | `anim-leftovers.js` | After list and calendar switches (desktop, vertical calendar, phone, My agenda): no page errors and no element left with a `view-transition-name`. Also prints the page's `[tx]` timing lines and the animations still present. | ~35 s |

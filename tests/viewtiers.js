@@ -151,7 +151,7 @@ const closeDialog = async p => { await p.keyboard.press('Escape'); await p.waitF
   // Fade: opacity alone on the view (and the glide's translate of #main), one fade each
   const vxProps = new Set(), noFade = [];
   for (const r of F) {
-    // (the Vertical day's slide, which takes no snapshot, is kept under Fade: below)
+    // A Vertical day uses its own opacity-only fade, checked separately below.
     if (/vertical/.test(r.name)) continue;
     const inView = r.anims.filter(a => a.main && !a.pseudo);
     for (const a of inView) for (const k of a.props) if (!(k === 'opacity' || (a.isMain && k === 'translate'))) vxProps.add(`${r.name}: ${a.el} ${k}`);
@@ -164,7 +164,9 @@ const closeDialog = async p => { await p.keyboard.press('Escape'); await p.waitF
   check(!iAn.length, 'Instant: no animation of the view', iAn.map(r => r.name + ': ' + r.anims.filter(a => a.main).map(a => a.el + ' ' + a.props).join(' ')).join('; '));
   const vtI = I.find(r => /vertical/.test(r.name)), vtF = F.find(r => /vertical/.test(r.name));
   check(vtI && !vtI.ghost && !vtI.anims.some(a => a.main), 'Instant: a Vertical day comes in without its slide', JSON.stringify(vtI && { ghost: vtI.ghost, n: vtI.anims.length }));
-  check(vtF && vtF.anims.some(a => a.main), 'Fade: a Vertical day keeps its slide (no snapshot)', JSON.stringify(vtF && vtF.anims.filter(a => a.main).map(a => a.el)));
+  const verticalFade = vtF && vtF.anims.filter(a => a.main && !a.pseudo);
+  check(verticalFade?.some(a => a.props.includes('opacity')) && verticalFade.every(a => a.props.every(k => k === 'opacity' || (a.isMain && k === 'translate'))),
+    'Fade: a Vertical day changes opacity without sliding', JSON.stringify(verticalFade));
   // place kept: as Morph keeps it
   for (const [T, R] of [['Fade', F], ['Instant', I]]) {
     const diff = [];

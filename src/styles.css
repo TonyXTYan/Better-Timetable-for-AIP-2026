@@ -3460,3 +3460,22 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 /* the horizontal day's narrow phone labels hold "COMMAD" beside the caret */
 @media (max-width:720px){:root:not([data-font="archivo"]) button.hz-gl{gap:2px;letter-spacing:-.01em}:root:not([data-font="archivo"]) .hz-lane.sole button.hz-gl{font-size:.6875rem}}
 }
+
+/* Phone affordances: keep agenda actions on the canvas at larger text sizes,
+   and keep the action menu reachable when the anchor is near the bottom. */
+@media screen and (max-width:720px), screen and (max-height:500px) and (orientation:landscape){
+  #builder .builder-actions{min-width:0;max-width:100%;flex-wrap:wrap}
+  .ag-menu-list{
+    position:fixed;min-width:0;max-width:24rem;
+    inset:auto max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+    margin-inline:auto;max-height:min(65vh,24rem);max-height:min(65dvh,24rem);
+    overflow:auto;overscroll-behavior:contain
+  }
+}
+@media screen and (max-width:480px){
+  html:is([data-text="lg"],[data-text="xl"]) #builder .builder-actions .ag-opt{flex:1 1 100%;min-height:40px}
+  .filter-panel .fp-actions{min-width:0;flex-wrap:wrap}
+  .filter-panel .fp-head{flex-shrink:0}
+}
+.hz-map{touch-action:pan-y pinch-zoom}
+.vt-wrap.scroll{overscroll-behavior-x:contain}

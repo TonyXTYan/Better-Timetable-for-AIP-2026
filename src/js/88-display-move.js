@@ -26,6 +26,17 @@ function saveDisplay(){
   } catch (e) {}
 }
 function motionReduced(){ return display.motion ? display.motion === 'reduce' : motionQuery.matches; }
+// Finish active JS motion through its normal cleanup, not by cancelling all
+// document animations (which would strand ghosts or inline geometry).
+function settleReducedMotion(){
+  if (!motionReduced()) return;
+  settleTransition();
+  dxSettleAll();
+  if (vtSlideEnd) vtSlideEnd();
+  document.querySelectorAll('.hz-day').forEach(h => { hzMorphStop(h); hzGlideStop(h); });
+  if (TB.shift) tbShiftEnd(TB.shift);
+  if (TB.anim?.a) TB.anim.a.finish();
+}
 function syncDisplayForm(){
   displayDialog.querySelectorAll('input[name="dsText"]').forEach(r => r.checked = r.value === (display.text || ''));
   displayDialog.querySelectorAll('input[name="dsFont"]').forEach(r => r.checked = r.value === (display.font || ''));
@@ -82,6 +93,7 @@ function setDisplay(key, value){
   const go = () => {
     viewGen++;
     window.applyDisplay(display);
+    if (key === 'motion') settleReducedMotion();
     saveDisplay();
     syncDisplayForm();
     fitPlaceholder();
@@ -237,7 +249,7 @@ displayDialog.addEventListener('close', () => {
   b.focus();
 });
 for (const q of [motionQuery, darkQuery, PHONE_MQ]){
-  const sync = () => { if (displayDialog.open) syncDisplayForm(); };
+  const sync = () => { if (q === motionQuery) settleReducedMotion(); if (displayDialog.open) syncDisplayForm(); };
   if (q.addEventListener) q.addEventListener('change', sync); else if (q.addListener) q.addListener(sync);
 }
 window.addEventListener('storage', e => {
@@ -245,6 +257,7 @@ window.addEventListener('storage', e => {
   const was = display;
   display = readDisplay();
   window.applyDisplay(display);
+  settleReducedMotion();
   syncDisplayForm();
   // (another tab chose a new font: measure the calendars again once it is in)
   if (was.font !== display.font) (display.font ? archivoReady() : Promise.resolve()).then(() => { fitPlaceholder(); refitCalendars(); });

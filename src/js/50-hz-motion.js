@@ -483,30 +483,43 @@ function hzInit(root){
       zf = 1;
     });
   }, { passive: false });
-  // the minimap: drag the window, or click / drag anywhere to centre the window there
+  // A touch can scroll the page or pinch from this strip. Only a horizontal
+  // drag, or an uncancelled tap, changes the calendar's position.
+  let mapPointer = null;
   map.addEventListener('pointerdown', e => {
-    if (e.button) return;
+    if (e.button || !e.isPrimary || mapPointer !== null) return;
     const rect = map.getBoundingClientRect(), W = +h.dataset.w, k = W / rect.width;
-    const onBrush = !!e.target.closest('.hz-brush'), x0 = e.clientX, sl0 = vp.scrollLeft;
+    if (!rect.width || !Number.isFinite(k)) return;
+    const id = e.pointerId, touch = e.pointerType === 'touch';
+    const onBrush = !!e.target.closest('.hz-brush'), x0 = e.clientX, y0 = e.clientY, sl0 = vp.scrollLeft;
     const centre = (x, behavior) => hzScrollTo(h, d0 + (x - rect.left) / rect.width * (d1 - d0), 0.5, behavior);
-    try { map.setPointerCapture(e.pointerId); } catch (_) {}
-    e.preventDefault();
-    let moved = false;
+    mapPointer = id;
+    try { map.setPointerCapture(id); } catch (_) {}
+    if (!touch) e.preventDefault();
+    let moved = false, vertical = false;
     const mv = ev => {
-      if (Math.abs(ev.clientX - x0) > 3) moved = true;
+      if (ev.pointerId !== id || vertical) return;
+      const dx = ev.clientX - x0, dy = ev.clientY - y0;
+      if (!moved && touch && Math.abs(dy) > 6 && Math.abs(dy) >= Math.abs(dx)){ vertical = true; return; }
+      if (Math.abs(dx) > (touch ? 6 : 3)) moved = true;
       if (!moved) return;
-      if (onBrush) vp.scrollLeft = sl0 + (ev.clientX - x0) * k;
+      if (onBrush) vp.scrollLeft = sl0 + dx * k;
       else centre(ev.clientX, 'instant');
     };
-    const up = () => {
-      map.removeEventListener('pointermove', mv);
-      map.removeEventListener('pointerup', up);
-      map.removeEventListener('pointercancel', up);
-      if (!moved && !onBrush) centre(x0);
+    const end = ev => {
+      if (ev.pointerId !== id) return;
+      window.removeEventListener('pointermove', mv);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      map.removeEventListener('lostpointercapture', end);
+      mapPointer = null;
+      if (ev.type === 'pointerup' && !moved && !vertical && !onBrush &&
+          Math.hypot(ev.clientX - x0, ev.clientY - y0) <= (touch ? 8 : 4)) centre(x0);
     };
-    map.addEventListener('pointermove', mv);
-    map.addEventListener('pointerup', up);
-    map.addEventListener('pointercancel', up);
+    window.addEventListener('pointermove', mv);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    map.addEventListener('lostpointercapture', end);
   });
   h.querySelector('.hz-brush').addEventListener('keydown', e => {
     const step = { ArrowLeft: -30, ArrowRight: 30, PageUp: -120, PageDown: 120 }[e.key];

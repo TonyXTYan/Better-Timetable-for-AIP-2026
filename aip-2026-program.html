@@ -3631,6 +3631,25 @@ dialog:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
 /* the horizontal day's narrow phone labels hold "COMMAD" beside the caret */
 @media (max-width:720px){:root:not([data-font="archivo"]) button.hz-gl{gap:2px;letter-spacing:-.01em}:root:not([data-font="archivo"]) .hz-lane.sole button.hz-gl{font-size:.6875rem}}
 }
+
+/* Phone affordances: keep agenda actions on the canvas at larger text sizes,
+   and keep the action menu reachable when the anchor is near the bottom. */
+@media screen and (max-width:720px), screen and (max-height:500px) and (orientation:landscape){
+  #builder .builder-actions{min-width:0;max-width:100%;flex-wrap:wrap}
+  .ag-menu-list{
+    position:fixed;min-width:0;max-width:24rem;
+    inset:auto max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+    margin-inline:auto;max-height:min(65vh,24rem);max-height:min(65dvh,24rem);
+    overflow:auto;overscroll-behavior:contain
+  }
+}
+@media screen and (max-width:480px){
+  html:is([data-text="lg"],[data-text="xl"]) #builder .builder-actions .ag-opt{flex:1 1 100%;min-height:40px}
+  .filter-panel .fp-actions{min-width:0;flex-wrap:wrap}
+  .filter-panel .fp-head{flex-shrink:0}
+}
+.hz-map{touch-action:pan-y pinch-zoom}
+.vt-wrap.scroll{overscroll-behavior-x:contain}
 </style>
 </head>
 <body>
@@ -10513,30 +10532,43 @@ function hzInit(root){
       zf = 1;
     });
   }, { passive: false });
-  // the minimap: drag the window, or click / drag anywhere to centre the window there
+  // A touch can scroll the page or pinch from this strip. Only a horizontal
+  // drag, or an uncancelled tap, changes the calendar's position.
+  let mapPointer = null;
   map.addEventListener('pointerdown', e => {
-    if (e.button) return;
+    if (e.button || !e.isPrimary || mapPointer !== null) return;
     const rect = map.getBoundingClientRect(), W = +h.dataset.w, k = W / rect.width;
-    const onBrush = !!e.target.closest('.hz-brush'), x0 = e.clientX, sl0 = vp.scrollLeft;
+    if (!rect.width || !Number.isFinite(k)) return;
+    const id = e.pointerId, touch = e.pointerType === 'touch';
+    const onBrush = !!e.target.closest('.hz-brush'), x0 = e.clientX, y0 = e.clientY, sl0 = vp.scrollLeft;
     const centre = (x, behavior) => hzScrollTo(h, d0 + (x - rect.left) / rect.width * (d1 - d0), 0.5, behavior);
-    try { map.setPointerCapture(e.pointerId); } catch (_) {}
-    e.preventDefault();
-    let moved = false;
+    mapPointer = id;
+    try { map.setPointerCapture(id); } catch (_) {}
+    if (!touch) e.preventDefault();
+    let moved = false, vertical = false;
     const mv = ev => {
-      if (Math.abs(ev.clientX - x0) > 3) moved = true;
+      if (ev.pointerId !== id || vertical) return;
+      const dx = ev.clientX - x0, dy = ev.clientY - y0;
+      if (!moved && touch && Math.abs(dy) > 6 && Math.abs(dy) >= Math.abs(dx)){ vertical = true; return; }
+      if (Math.abs(dx) > (touch ? 6 : 3)) moved = true;
       if (!moved) return;
-      if (onBrush) vp.scrollLeft = sl0 + (ev.clientX - x0) * k;
+      if (onBrush) vp.scrollLeft = sl0 + dx * k;
       else centre(ev.clientX, 'instant');
     };
-    const up = () => {
-      map.removeEventListener('pointermove', mv);
-      map.removeEventListener('pointerup', up);
-      map.removeEventListener('pointercancel', up);
-      if (!moved && !onBrush) centre(x0);
+    const end = ev => {
+      if (ev.pointerId !== id) return;
+      window.removeEventListener('pointermove', mv);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      map.removeEventListener('lostpointercapture', end);
+      mapPointer = null;
+      if (ev.type === 'pointerup' && !moved && !vertical && !onBrush &&
+          Math.hypot(ev.clientX - x0, ev.clientY - y0) <= (touch ? 8 : 4)) centre(x0);
     };
-    map.addEventListener('pointermove', mv);
-    map.addEventListener('pointerup', up);
-    map.addEventListener('pointercancel', up);
+    window.addEventListener('pointermove', mv);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    map.addEventListener('lostpointercapture', end);
   });
   h.querySelector('.hz-brush').addEventListener('keydown', e => {
     const step = { ArrowLeft: -30, ArrowRight: 30, PageUp: -120, PageDown: 120 }[e.key];
@@ -10914,9 +10946,9 @@ function vtSlideTo(i, { focus = '', toTop = false, edge = false } = {}){
   vtPopHide();
   const oldWrap = main.querySelector('.vt-wrap.scroll'), oldLeft = oldWrap ? oldWrap.scrollLeft : 0;
   let ghost = null;
-  // (no slide with reduced motion or Instant view changes, vxTier; Fade keeps it: it takes
-  // no snapshot)
-  if (vxTier() !== 'instant' && main.querySelector(':scope > .vt-day')){
+  const tier = vxTier();
+  // Fade changes opacity only; reduce motion and Instant skip the ghost.
+  if (tier !== 'instant' && main.animate && main.querySelector(':scope > .vt-day')){
     ghost = document.createElement('div');
     ghost.className = 'vt-ghost';
     ghost.setAttribute('aria-hidden', 'true');
@@ -10950,18 +10982,21 @@ function vtSlideTo(i, { focus = '', toTop = false, edge = false } = {}){
   main.prepend(ghost);
   const gw = ghost.querySelector('.vt-wrap.scroll');
   if (gw) gw.scrollLeft = oldLeft;
-  // the old day is gone (faded) before the new one shows, so the two days' headings
-  // never show over each other; both slide the whole time
+  // The old day fades before the new day appears. Only Morph travels.
   const k = motionK(), anims = [
-    ghost.animate([{ transform: 'none' }, { transform: `translateX(${-dir * 28}%)` }], { duration: MO_L * k, easing: EASE, fill: 'forwards' }),
     ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MO_S / 2 * k, easing: EASE, fill: 'forwards' }),
-    view.animate([{ transform: `translateX(${dir * 28}%)` }, { transform: 'none' }], { duration: MO_L * k, easing: EASE_EM }),
     view.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MO_S * k, delay: MO_S / 2 * k, easing: EASE, fill: 'backwards' }),
   ];
+  if (tier === 'morph'){
+    anims.push(
+      ghost.animate([{ transform: 'none' }, { transform: `translateX(${-dir * 28}%)` }], { duration: MO_L * k, easing: EASE, fill: 'forwards' }),
+      view.animate([{ transform: `translateX(${dir * 28}%)` }, { transform: 'none' }], { duration: MO_L * k, easing: EASE_EM }),
+    );
+  }
   if (TXP) txpAt('slide0');   // (?txprof=1: its motion made; the frame after it, txPending's)
   const end = () => { if (vtSlideEnd !== end) return; vtSlideEnd = null; for (const a of anims) a.cancel(); ghost.remove(); main.classList.remove('vt-sliding'); };
   vtSlideEnd = end;
-  anims[2].onfinish = end;
+  anims.reduce((a,b) => a.effect.getComputedTiming().endTime >= b.effect.getComputedTiming().endTime ? a : b).onfinish = end;
   return true;
 }
 {
@@ -17016,6 +17051,17 @@ function saveDisplay(){
   } catch (e) {}
 }
 function motionReduced(){ return display.motion ? display.motion === 'reduce' : motionQuery.matches; }
+// Finish active JS motion through its normal cleanup, not by cancelling all
+// document animations (which would strand ghosts or inline geometry).
+function settleReducedMotion(){
+  if (!motionReduced()) return;
+  settleTransition();
+  dxSettleAll();
+  if (vtSlideEnd) vtSlideEnd();
+  document.querySelectorAll('.hz-day').forEach(h => { hzMorphStop(h); hzGlideStop(h); });
+  if (TB.shift) tbShiftEnd(TB.shift);
+  if (TB.anim?.a) TB.anim.a.finish();
+}
 function syncDisplayForm(){
   displayDialog.querySelectorAll('input[name="dsText"]').forEach(r => r.checked = r.value === (display.text || ''));
   displayDialog.querySelectorAll('input[name="dsFont"]').forEach(r => r.checked = r.value === (display.font || ''));
@@ -17072,6 +17118,7 @@ function setDisplay(key, value){
   const go = () => {
     viewGen++;
     window.applyDisplay(display);
+    if (key === 'motion') settleReducedMotion();
     saveDisplay();
     syncDisplayForm();
     fitPlaceholder();
@@ -17227,7 +17274,7 @@ displayDialog.addEventListener('close', () => {
   b.focus();
 });
 for (const q of [motionQuery, darkQuery, PHONE_MQ]){
-  const sync = () => { if (displayDialog.open) syncDisplayForm(); };
+  const sync = () => { if (q === motionQuery) settleReducedMotion(); if (displayDialog.open) syncDisplayForm(); };
   if (q.addEventListener) q.addEventListener('change', sync); else if (q.addListener) q.addListener(sync);
 }
 window.addEventListener('storage', e => {
@@ -17235,6 +17282,7 @@ window.addEventListener('storage', e => {
   const was = display;
   display = readDisplay();
   window.applyDisplay(display);
+  settleReducedMotion();
   syncDisplayForm();
   // (another tab chose a new font: measure the calendars again once it is in)
   if (was.font !== display.font) (display.font ? archivoReady() : Promise.resolve()).then(() => { fitPlaceholder(); refitCalendars(); });

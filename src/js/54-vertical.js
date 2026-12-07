@@ -320,9 +320,9 @@ function vtSlideTo(i, { focus = '', toTop = false, edge = false } = {}){
   vtPopHide();
   const oldWrap = main.querySelector('.vt-wrap.scroll'), oldLeft = oldWrap ? oldWrap.scrollLeft : 0;
   let ghost = null;
-  // (no slide with reduced motion or Instant view changes, vxTier; Fade keeps it: it takes
-  // no snapshot)
-  if (vxTier() !== 'instant' && main.querySelector(':scope > .vt-day')){
+  const tier = vxTier();
+  // Fade changes opacity only; reduce motion and Instant skip the ghost.
+  if (tier !== 'instant' && main.animate && main.querySelector(':scope > .vt-day')){
     ghost = document.createElement('div');
     ghost.className = 'vt-ghost';
     ghost.setAttribute('aria-hidden', 'true');
@@ -356,18 +356,21 @@ function vtSlideTo(i, { focus = '', toTop = false, edge = false } = {}){
   main.prepend(ghost);
   const gw = ghost.querySelector('.vt-wrap.scroll');
   if (gw) gw.scrollLeft = oldLeft;
-  // the old day is gone (faded) before the new one shows, so the two days' headings
-  // never show over each other; both slide the whole time
+  // The old day fades before the new day appears. Only Morph travels.
   const k = motionK(), anims = [
-    ghost.animate([{ transform: 'none' }, { transform: `translateX(${-dir * 28}%)` }], { duration: MO_L * k, easing: EASE, fill: 'forwards' }),
     ghost.animate([{ opacity: 1 }, { opacity: 0 }], { duration: MO_S / 2 * k, easing: EASE, fill: 'forwards' }),
-    view.animate([{ transform: `translateX(${dir * 28}%)` }, { transform: 'none' }], { duration: MO_L * k, easing: EASE_EM }),
     view.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MO_S * k, delay: MO_S / 2 * k, easing: EASE, fill: 'backwards' }),
   ];
+  if (tier === 'morph'){
+    anims.push(
+      ghost.animate([{ transform: 'none' }, { transform: `translateX(${-dir * 28}%)` }], { duration: MO_L * k, easing: EASE, fill: 'forwards' }),
+      view.animate([{ transform: `translateX(${dir * 28}%)` }, { transform: 'none' }], { duration: MO_L * k, easing: EASE_EM }),
+    );
+  }
   if (TXP) txpAt('slide0');   // (?txprof=1: its motion made; the frame after it, txPending's)
   const end = () => { if (vtSlideEnd !== end) return; vtSlideEnd = null; for (const a of anims) a.cancel(); ghost.remove(); main.classList.remove('vt-sliding'); };
   vtSlideEnd = end;
-  anims[2].onfinish = end;
+  anims.reduce((a,b) => a.effect.getComputedTiming().endTime >= b.effect.getComputedTiming().endTime ? a : b).onfinish = end;
   return true;
 }
 {
