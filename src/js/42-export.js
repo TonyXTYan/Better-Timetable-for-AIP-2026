@@ -116,23 +116,43 @@ async function copyToClipboard(txt){
     box.select();
   }
 }
-function downloadIcs(){
+// A phone (or a Home Screen app, where a blob download is unreliable on iOS) hands the
+// file to the share sheet, whose Calendar and Files take it; a desktop browser keeps the
+// plain download. Cancelled: nothing said. Refused otherwise: the download, then the text.
+const ICS_NAME = 'aip-congress-2026-my-agenda.ics';
+async function downloadIcs(){
   const txt = buildIcs();
   const n = (txt.match(/BEGIN:VEVENT/g) || []).length;
+  let file = null;
+  try {
+    if (navigator.share && navigator.canShare && (standaloneApp() || matchMedia('(pointer: coarse)').matches)){
+      file = new File([txt], ICS_NAME, { type: 'text/calendar' });
+      if (!navigator.canShare({ files: [file] })) file = null;
+    }
+  } catch (e) { file = null; }
+  if (file){
+    try {
+      // (no await before this: the share needs the press's own activation)
+      await navigator.share({ files: [file], title: 'AIP Congress 2026 — My agenda' });
+      exportSay(`Shared ${ICS_NAME} with ${n} event${n===1?'':'s'}.`);
+      return;
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+  }
+  // (after a refused share the download may well not start either: the text stands open)
   let ok = true;
   try {
     const blob = new Blob([txt], { type: 'text/calendar' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = 'aip-congress-2026-my-agenda.ics';
+    a.download = ICS_NAME;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   } catch(e){ ok = false; }
-  exportSay(ok ? `Saved aip-congress-2026-my-agenda.ics with ${n} event${n===1?'':'s'}. Open it to add them to your calendar.`
+  exportSay(ok ? `Saved ${ICS_NAME} with ${n} event${n===1?'':'s'}. Open it to add them to your calendar.`
     : 'The download didn’t start: copy the calendar text below.');
   const note = document.getElementById('icsNote');
   note.hidden = false;
-  note.open = !ok;
+  note.open = !ok || !!file;
   document.getElementById('icsBox').value = txt;
 }
 

@@ -98,6 +98,38 @@ const view = p => p.evaluate(() => ({ scope: state.scope, layout: state.layout, 
       ok(await p.evaluate(() => window.__persist) === 1, 'persist() at a Home Screen launch with stars');
       await c.close();
     }
+    // 5. .ics on a phone goes to the share sheet when files can be shared; a refusal falls
+    // back to the download (and the text, open); a cancel says nothing; a desktop downloads.
+    const stubShare = () => {
+      window.__shares = [];
+      navigator.canShare = d => !!(d && d.files && d.files.length);
+      navigator.share = d => { window.__shares.push(d.files[0].name + '|' + d.files[0].type); return window.__shareFail ? Promise.reject(new DOMException('no', window.__shareFail)) : Promise.resolve(); };
+    };
+    const ics = async p => p.evaluate(async () => { await downloadIcs(); return { shares: window.__shares, say: document.getElementById('exportStatus').textContent,
+      note: !document.getElementById('icsNote').hidden, open: document.getElementById('icsNote').open }; });
+    {
+      const [c, p] = await ctx(stubShare, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+      await p.goto(BASE + '?now=2026-11-30T10:00#day=2026-12-08'); await ready(p);
+      ok(await p.evaluate(() => matchMedia('(pointer: coarse)').matches), 'phone context has a coarse pointer');
+      let r = await ics(p);
+      ok(r.shares.join() === 'aip-congress-2026-my-agenda.ics|text/calendar' && /^Shared /.test(r.say) && !r.note, 'phone: .ics shared as a file: ' + JSON.stringify(r));
+      await p.evaluate(() => { window.__shares = []; window.__shareFail = 'AbortError'; document.getElementById('exportStatus').textContent = 'before'; });
+      const dl = []; p.on('download', d => dl.push(d.suggestedFilename()));
+      r = await ics(p); await p.waitForTimeout(300);
+      ok(r.shares.length === 1 && r.say === 'before' && !dl.length, 'phone: a cancelled share is silent: ' + JSON.stringify(r));
+      await p.evaluate(() => { window.__shares = []; window.__shareFail = 'NotAllowedError'; });
+      r = await ics(p); await p.waitForTimeout(500);
+      ok(r.shares.length === 1 && /^Saved /.test(r.say) && r.note && r.open && dl.join() === 'aip-congress-2026-my-agenda.ics', 'phone: a refused share falls back to the download and the open text: ' + JSON.stringify(r) + ' ' + dl);
+      await c.close();
+    }
+    {
+      const [c, p] = await ctx(stubShare);
+      await p.goto(BASE + '?now=2026-11-30T10:00#day=2026-12-08'); await ready(p);
+      const dl = []; p.on('download', d => dl.push(d.suggestedFilename()));
+      const r = await ics(p); await p.waitForTimeout(500);
+      ok(!r.shares.length && /^Saved /.test(r.say) && dl.length === 1, 'desktop: plain download, no share: ' + JSON.stringify(r));
+      await c.close();
+    }
   } finally { await b.close(); }
   console.log(fails ? `${fails} FAILED` : 'ALL PASS');
   process.exit(fails ? 1 : 0);
