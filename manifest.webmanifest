@@ -2,6 +2,7 @@
   "name": "AIP Congress 2026 — Program Explorer",
   "short_name": "AIP 2026",
   "description": "Search the AIP Congress 2026 program, plan your own agenda and see what is on now. Works offline once loaded.",
+  "id": "/Better-Timetable-for-AIP-2026/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
