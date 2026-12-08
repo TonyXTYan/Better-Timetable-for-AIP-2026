@@ -19,9 +19,9 @@ import datetime
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from normalize import affiliation_table, normalize_payload  # noqa: E402
 
-RETRIEVED = "7 December 2026"
+RETRIEVED = "9 December 2026"
 # Sydney time of the fetch, shown in the footer; AEDT is UTC+11 through the congress.
-RETRIEVED_TIME = "16:10"
+RETRIEVED_TIME = "10:02"
 
 # The footer's acknowledgement of the tool that built the page: an estimate of the tokens its
 # sessions used in all, set by hand. (The latest session's own records gave about 2.95 billion
@@ -34,6 +34,8 @@ TOKENS_ASOF = "1 December 2026"
 # maps the old id to the new one wherever saved ids come back in (stars on the device,
 # shared agenda links and codes, agenda files, #t= links), so nothing saved is lost.
 ID_ALIASES = {
+    'c190614': 'c196385',  # Single Electrons on Solid Neon: Tue 8 Dec 15:30 -> Thu 10 Dec 15:30, 9 Dec
+    'b190314': 'c196437',  # Congress Dinner, re-created with the departure note, 9 Dec
     'c190543': 'c193722',  # Transcranial ultrasound (contribution 164898): Fri 09:45 -> Thu 18:00, 24 Nov
     'c188557': 'c193970',  # Newton lost. Aristotle never left.: Thu 18:00 -> Thu 15:15, 29 Nov
     'c187567': 'c194414',  # Every layer counts (shallow quantum circuits): Tue 17:30 -> Mon 17:00, 1 Dec

@@ -1,6 +1,6 @@
 {
- "retrieved": "7 December 2026",
- "retrievedTime": "16:10",
+ "retrieved": "9 December 2026",
+ "retrievedTime": "10:02",
  "cats": {
   "plenary": "Plenary & Welcome",
   "events": "Congress events",
@@ -2481,7 +2481,7 @@
      "grp": "",
      "start": "09:00",
      "end": "10:30",
-     "room": "Room B2010 and Room 1050 (overflow)",
+     "room": "Basement Level Room B2010 and Room 1040 (overflow)",
      "desc": "",
      "conv": [
       "Martin White",
@@ -3209,8 +3209,8 @@
       {
        "id": "c187618",
        "t": "Large anomalous shifts of Feshbach resonances in 39K",
-       "s": "11:45",
-       "e": "12:00",
+       "s": "11:30",
+       "e": "11:45",
        "sp": [
         {
          "n": "Mr Mohammed Bouras",
@@ -3223,8 +3223,8 @@
       {
        "id": "c187619",
        "t": "Gaussian Boson Sampling on quantum microprocessor for Equity Network Analysis",
-       "s": "12:00",
-       "e": "12:15",
+       "s": "11:45",
+       "e": "12:00",
        "sp": [
         {
          "n": "Tian CHEN",
@@ -3237,8 +3237,8 @@
       {
        "id": "c187620",
        "t": "Near-Optimal Parameter Tuning of Level-1 QAOA for Ising Models",
-       "s": "12:15",
-       "e": "12:30",
+       "s": "12:00",
+       "e": "12:15",
        "sp": [
         {
          "n": "V Vijendran",
@@ -3540,7 +3540,7 @@
      "grp": "",
      "start": "13:30",
      "end": "14:15",
-     "room": "Room B2010 and Room 1050 (overflow)",
+     "room": "Basement Level Room B2010 and Room 1040 (overflow)",
      "desc": "",
      "conv": [
       "Susan Coppersmith"
@@ -5013,20 +5013,6 @@
        "u": "https://indico.global/event/16926/contributions/165068/"
       },
       {
-       "id": "c190614",
-       "t": "Single Electrons on Solid Neon: Toward Charge-Qubit Realization",
-       "s": "15:30",
-       "e": "16:30",
-       "sp": [
-        {
-         "n": "Xuan Thanh Nguyen",
-         "a": "UNSW Sydney"
-        }
-       ],
-       "d": "Electrons floating in vacuum provide a clean platform for quantum information processing due to their isolation from material defects. Electrons on solid neon have emerged as a promising qubit platform, with previous studies reporting long coherent time and high single-qubit gate fidelity [1]. Here, as a step toward the realization of a charge qubit, we couple electrons trapped on solid neon to a superconducting NbTiN microwave resonator. We observe vacuum Rabi splitting with a coupling strength of (g/2π = 0.25) MHz, demonstrating the coupling between the electron motional state and the resonator. Notably, electron–resonator coupling features remained stable for over one month, indicating long-lived trapping and excellent charge stability. Furthermore, gate-dependent changes in the resonator response provide evidence consistent with electron localization near the intended trapping position.\n\nReferences\n[1] X. Zhou, et al., Nat. Phys. 20, 116 (2024).",
-       "u": "https://indico.global/event/16926/contributions/164341/"
-      },
-      {
        "id": "c190593",
        "t": "Single crystal developments on Wombat, the high intensity neutron diffractometer at ANSTO",
        "s": "15:30",
@@ -5735,6 +5721,20 @@
        ],
        "d": "Noise robustness of two dominant approaches in near-term quantum chemistry simulations are examined. In the first part of this talk, we look at how noise structure affects variational quantum algorithms. Pauli twirling and related symmetrisation techniques turn coherent and non-unital errors into stochastic Pauli noise. However, we find that these techniques for non-variational settings can actually degrade variational learning and overall performance. In contrast, keeping biased or non-unital noise can help classical optimisers find better solutions. In the second part, we turn to sampling-based methods for diagonalising the molecular Hamiltonian using quantum-selected configuration interaction techniques. For these hybrid algorithms, we show that noise artificially improves quantum sampling by making the sampled electronic configurations more diverse at the cost of requiring greater classical resources. We then introduce a measurement-basis engineering approach that improves sample efficiency under fixed resource budgets. Together, these results argue for noise and resource-aware benchmarking in chemistry simulations.",
        "u": "https://indico.global/event/16926/contributions/176770/"
+      },
+      {
+       "id": "c196214",
+       "t": "Quantum control for quantum chemistry: pushing today's hardware to simulate large-scale Fermi-Hubbard dynamics",
+       "s": "17:42",
+       "e": "18:00",
+       "sp": [
+        {
+         "n": "Claire Edmunds",
+         "a": "Q-CTRL"
+        }
+       ],
+       "d": "Simulating molecules and materials on quantum computers needs deep circuits and precise expectation values. Much of the limiting error is coherent and correlated, arising from miscalibration, drift and crosstalk, and accumulates faster than random errors. Quantum control and error suppression can recover performance without extra qubits or sampling overhead by reducing and reshaping errors, using techniques ranging from dynamically corrected 1Q and 2Q gates to crosstalk-aware dynamical decoupling to resource- and application-aware compilation. Along with optimised problem embedding, we use these tools to accurately implement circuits simulating the dynamics of the 1D Fermi-Hubbard model on a digital superconducting IBM QPU, reaching up to 60 sites (120 qubits) with more than 9,000 entangling gates. We resolve spin-charge separation and benchmark results against state-of-the-art classical simulation tools, finding agreement with tensor-network (TDVP) calculations most consistent with a 4096 bond dimension over most of the evolution, while running in minutes compared with hours to days for widely used classical methods.",
+       "u": "https://indico.global/event/16926/contributions/176819/"
       }
      ]
     },
@@ -6499,7 +6499,7 @@
      "grp": "",
      "start": "09:00",
      "end": "10:30",
-     "room": "Room B2010 and Room 1050 (overflow)",
+     "room": "Basement Level Room B2010 and Room 1040 (overflow)",
      "desc": "",
      "conv": [
       "John Bartholomew",
@@ -6653,8 +6653,8 @@
       {
        "id": "c187933",
        "t": "Repulsive polaron quasiparticles in the strongly correlated regime",
-       "s": "11:45",
-       "e": "12:00",
+       "s": "11:30",
+       "e": "11:45",
        "sp": [
         {
          "n": "Prof. Meera Parish",
@@ -6667,8 +6667,8 @@
       {
        "id": "c187936",
        "t": "Diode-integrated silicon colour centres",
-       "s": "12:00",
-       "e": "12:15",
+       "s": "11:45",
+       "e": "12:00",
        "sp": [
         {
          "n": "Daniel Higginbottom",
@@ -6681,8 +6681,8 @@
       {
        "id": "c187932",
        "t": "Feedback control of ultra-cold quantum gases",
-       "s": "12:15",
-       "e": "12:30",
+       "s": "12:00",
+       "e": "12:15",
        "sp": [
         {
          "n": "Kaiwen Zhu",
@@ -7559,7 +7559,7 @@
      "grp": "",
      "start": "13:30",
      "end": "14:15",
-     "room": "Room B2010 and Room 1050 (overflow)",
+     "room": "Basement Level Room B2010 and Room 1040 (overflow)",
      "desc": "",
      "conv": [
       "Moritz Merklein"
@@ -8449,10 +8449,19 @@
      "url": "https://indico.global/event/16926/sessions/24917/",
      "talks": [
       {
+       "id": "c196378",
+       "t": "Introduction: Quantum Imaging for Astronomy",
+       "s": "16:00",
+       "e": "16:05",
+       "sp": [],
+       "d": "",
+       "u": "https://indico.global/event/16926/contributions/176929/"
+      },
+      {
        "id": "c194408",
        "t": "Resolving Starlight: a quantum perspective",
-       "s": "16:00",
-       "e": "16:15",
+       "s": "16:05",
+       "e": "16:20",
        "sp": [
         {
          "n": "Zixin Huang",
@@ -8463,10 +8472,24 @@
        "u": "https://indico.global/event/16926/contributions/174910/"
       },
       {
+       "id": "c196377",
+       "t": "Spatial mode demultiplexing for astronomy beyond the diffraction limit",
+       "s": "16:20",
+       "e": "16:35",
+       "sp": [
+        {
+         "n": "John Wallis",
+         "a": "ICRAR - UWA"
+        }
+       ],
+       "d": "Super resolution techniques have achieved impressive results in fields such as microscopy and lithography where engineered sources of light can be used to beat the diffraction limit. However, for astronomy the light source is set by the target object and as such to achieve super resolution a measurement must passively extract more information from each photon. One such measurement scheme that achieves this is spatial mode demultiplexing (SPADE), which measures the incoming field in a basis that is more sensitive to small separations between sources than direct imaging. There have been numerous recent laboratory demonstrations of SPADE’s use to perform quantum-optimal parameter estimation in laboratory environments with narrowband thermal and coherent sources. There is has also been a recent demonstration of the technique for photocentre measurements on sky. If parameter estimation of this technique can be extended to the sources more closely resembling astronomical sources, then the technique offers great promise to scale the performance of existing and future telescopes, in some cases offering improvements of more than an order of magnitude than direct imaging.\n\nWe present experimental results that advance this technique in imaging scenarios more relevant to astronomy than existing literature. In laboratory experiments based on demultiplexing with a multi plane light converter, we show parameter estimation performance of both separation and relative brightness when imaging broadband incoherent sources separated below the diffraction limit by up to two orders of magnitude. We also show on-sky test of binary mode sorting based hypothesis testing with this technique, in a proof-of-principle demonstration. We discuss how the SPADE technique can be paired with AO for future high resolution imaging.",
+       "u": "https://indico.global/event/16926/contributions/175745/"
+      },
+      {
        "id": "c194409",
        "t": "Photonic lanterns for sub-diffraction astronomical measurement",
-       "s": "16:30",
-       "e": "16:45",
+       "s": "16:35",
+       "e": "16:50",
        "sp": [
         {
          "n": "Barnaby Norris",
@@ -8479,8 +8502,8 @@
       {
        "id": "c194410",
        "t": "Towards an astronomical interferometer with 1 microarcsecond resolution",
-       "s": "17:00",
-       "e": "17:15",
+       "s": "16:50",
+       "e": "17:05",
        "sp": [
         {
          "n": "David Gozzard",
@@ -8489,6 +8512,15 @@
        ],
        "d": "Towards an astronomical interferometer with 1 microarsecond resolution The quest to peer deeper into the Universe drives the development of telescopes with ever greater resolution. Interferometers offer a way to greatly increase resolution by synthesising an aperture equivalent to the distance between interferometer elements. This has been enormously successful in radio astronomy, but at optical frequencies, the shorter wavelength and inability to record photons for later processing introduces major technical challenges that limit the scale of optical interferometers. Currently the largest is the 330 m Center for High Angular Resolution Astronomy (CHARA) with a best resolution of 300 µas.\nRecent progress in quantum technologies and quantum information theory show great promise in providing the means to scale interferometers observing in the near infra-red to hundreds of kilometres in span, enabling a resolution on the order of 1 microarsecond. Such telescopes would have outstanding applications in studying star formation and stellar atmospheres, the formation of exoplanets, and the highly curved spacetime near the event horizons of black holes.\nThis talk will present the results of a series of experiments at the University of Western Australia [1-5] applying quantum imaging to astronomical imaging cases, culminating the in demonstration of quantum-optimal imaging using a 170 km-span optical interferometer. A 170 km span interferometer observing at 1550 nm would have a resolution around 2 µas, an order of magnitude better than any existing interferometer.\nWe will then present a pathway, including discussing the use of quantum memories, next-generation low-loss fibres, and advanced adaptive optics, towards realising a practical interferometer with 1 µas resolution.\n[1] https://doi.org/10.1364/OE.563503\n[2] https://doi.org/10.3390/s25175395\n[3] https://doi.org/10.1364/OL.573054\n[4] https://doi.org/10.48550/arXiv.2606.18025\n[5] https://doi.org/10.1364/OL.586783",
        "u": "https://indico.global/event/16926/contributions/175747/"
+      },
+      {
+       "id": "c196379",
+       "t": "Question time",
+       "s": "17:05",
+       "e": "17:20",
+       "sp": [],
+       "d": "",
+       "u": "https://indico.global/event/16926/contributions/176930/"
       }
      ]
     },
@@ -9482,16 +9514,16 @@
      "talks": []
     },
     {
-     "id": "b190314",
-     "title": "Congress Dinner",
+     "id": "c196437",
+     "title": "Congress Dinner (depart from Belinda Hutchison Building Foyer at 6pm)",
      "cat": "events",
      "grp": "",
      "start": "18:00",
      "end": "22:30",
      "room": "Sydney Harbour (dinner cruise)",
-     "desc": "",
+     "desc": "Congress Dinner: 7.00 pm – 10.30 pm\nPlease don't miss the boat! All delegates must arrive at Wharf 4 by 7 pm.\n\nThis year, join us aboard the Starship for an evening on Sydney Harbour, featuring the 2026 AIP Awards, dinner and dessert. This event is proudly sponsored by CSIRO and Sydney Nano. The Starship is a three-level vessel with plenty of space for guests to mingle and generous seating. Bring your Congress pass; the boat icon represents your dinner ticket.\n\nGetting to the wharf by public transport:\n\nDelegates are invited to meet at 6 pm outside the foyer of the Belinda Hutchinson Building to take public transport. Student volunteers will lead groups on a short walk to Redfern Station, where we will catch a train to Wynyard. From there, follow the signs to the Barangaroo exit, down the escalator and continue to Cockle Bay Wharf 4.\n\nPlease don't miss the boat! All delegates must arrive at Wharf 4 by 7 pm.\n\nIf you're travelling independently:\n\nDriving: We recommend arranging parking near Cockle Bay Wharf or Barangaroo. Please allow extra time for parking and walking to the wharf.\nParking stations: King Street Wharf Car Park,10 Shelley Street. Darling Park Car Park, 201 Sussex Street.\nUber/Taxi: Ask your driver to drop you at King Street Wharf 4, Lime Street, Cockle Bay, Sydney.\n\nWe look forward to celebrating with you on Sydney Harbour.",
      "conv": [],
-     "url": "https://indico.global",
+     "url": "https://indico.global/event/16926/contributions/176975/",
      "talks": [],
      "info": "Congress Dinner on the Harbour: a Sydney Harbour cruise with the AIP & ANZOS award ceremonies. Tickets via registration.",
      "links": [
@@ -9515,7 +9547,7 @@
      "grp": "",
      "start": "09:00",
      "end": "10:30",
-     "room": "Room B2010 and Room 1050 (overflow)",
+     "room": "Basement Level Room B2010 and Room 1040 (overflow)",
      "desc": "",
      "conv": [
       "Tom Dixon",
@@ -11417,7 +11449,7 @@
      "grp": "ANZCOP",
      "start": "14:00",
      "end": "15:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "3020",
      "desc": "",
      "conv": [
       "Sarah Scholten"
@@ -12619,6 +12651,20 @@
        ],
        "d": "Superconducting magnets are essential for many solid-state quantum research efforts, but conventional systems impose significant constraints on experiments. They occupy the majority of the available experimental volume of a dilution refrigerator, increase the time taken to cool and warm a cryostat, and limit a fridge to a single magnet — and therefore a single experiment — at a time. Traditional superconducting magnets provide high field homogeneity over many cubic centimetres of volume, something which is no longer required for the nanoscale electronic and photonic devices that are being tested today. As experimental groups grow, device throughput is often bottlenecked by access to magnets.\nWe present a suite of compact superconducting magnet systems. These magnets have been designed specifically for integration into cryogen-free dilution refrigerators. They are small enough to mount directly at the mixing chamber stage, and are monolithically integrated with the device under test, reducing the sensitivity to vibrations – usually caused by pendulum-mode effects observed in ‘cold-finger’ configurations.\nWe report the operation of seven superconducting electromagnets running simultaneously in a single Bluefors LD250 dilution refrigerator, enabling concurrent magnetically-tuned experiments in one cooldown. Individual solenoids have demonstrated fields of 2.1 T, and a two-axis vector magnet system has enabled rotations at 350 mT.\nWe discuss the design considerations for our compact magnets — heat loads, quench management, field homogeneity over device-scale volumes — and present measured performance data and numeric simulations of these parameters. We discuss our next steps: improved ease-of-integration, persistent-mode operation, and development of general-purpose mounts for exchange-gas and liquid-cooled systems.\nOur magnets were developed by researchers in rare-earth-ion quantum labs, motivated by the constraints of our own experiments. We outline application examples in spin-qubit characterisation, vector magnetometry of systems with anisotropic g-tensors, and multiplexed cryogenic device screening.",
        "u": "https://indico.global/event/16926/contributions/164150/"
+      },
+      {
+       "id": "c196385",
+       "t": "Single Electrons on Solid Neon: Toward Charge-Qubit Realization",
+       "s": "15:30",
+       "e": "16:30",
+       "sp": [
+        {
+         "n": "Xuan Thanh Nguyen",
+         "a": "UNSW Sydney"
+        }
+       ],
+       "d": "Electrons floating in vacuum provide a clean platform for quantum information processing due to their isolation from material defects. Electrons on solid neon have emerged as a promising qubit platform, with previous studies reporting long coherent time and high single-qubit gate fidelity [1]. Here, as a step toward the realization of a charge qubit, we couple electrons trapped on solid neon to a superconducting NbTiN microwave resonator. We observe vacuum Rabi splitting with a coupling strength of (g/2π = 0.25) MHz, demonstrating the coupling between the electron motional state and the resonator. Notably, electron–resonator coupling features remained stable for over one month, indicating long-lived trapping and excellent charge stability. Furthermore, gate-dependent changes in the resonator response provide evidence consistent with electron localization near the intended trapping position.\n\nReferences\n[1] X. Zhou, et al., Nat. Phys. 20, 116 (2024).",
+       "u": "https://indico.global/event/16926/contributions/164341/"
       },
       {
        "id": "c190680",
@@ -14210,7 +14256,7 @@
      "grp": "TPG",
      "start": "09:00",
      "end": "10:30",
-     "room": "Belinda Hutchinson Building",
+     "room": "3110",
      "desc": "",
      "conv": [
       "Murray Batchelor"
@@ -14377,7 +14423,7 @@
      "talks": [
       {
        "id": "c190557",
-       "t": "Inverse-designed silicon nitride photonics for neural stimulation",
+       "t": "Integrated inverse-designed couplers for neurophotonic applications",
        "s": "09:00",
        "e": "09:30",
        "sp": [
@@ -14511,7 +14557,7 @@
      "grp": "",
      "start": "11:00",
      "end": "12:30",
-     "room": "Room B2010 and Room 1050 (overflow)",
+     "room": "Basement Level Room B2010 and Room 1040 (overflow)",
      "desc": "",
      "conv": [
       "Prof. Nicole Bell",
