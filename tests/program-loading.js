@@ -86,17 +86,21 @@ const ready = p => p.waitForFunction(() => document.body.classList.contains('rea
       window.previousTimetableController = navigator.serviceWorker.controller;
       await (await navigator.serviceWorker.ready).update();
     });
-    await p.waitForFunction(async ([key, name]) => {
-      if (!(await caches.keys()).includes(key)) return false;
-      const hit = await (await caches.open(key)).match(new URL(name,location.href).href);
-      return !!hit && (await hit.text()).includes('Test revision');
-    },[mainCache,nextData]);
-    await p.waitForFunction(async () => {
+    // Poll synchronously: a Promise returned by waitForFunction may be
+    // truthy before its asynchronous predicate has actually resolved.
+    await p.waitForFunction(() => {
       const controller = navigator.serviceWorker.controller;
-      const registration = await navigator.serviceWorker.ready;
       return !!controller && controller !== window.previousTimetableController &&
-        controller === registration.active && controller.state === 'activated';
+        controller.state === 'activated';
     });
+    const installed = await p.evaluate(async ([key, name]) => {
+      const registration = await navigator.serviceWorker.ready;
+      if (navigator.serviceWorker.controller !== registration.active) return false;
+      if (!(await caches.keys()).includes(key)) return false;
+      const hit = await (await caches.open(key)).match(new URL(name, location.href).href);
+      return !!hit && (await hit.text()).includes('Test revision');
+    }, [mainCache, nextData]);
+    assert.equal(installed, true, 'activated worker must have installed the new complete data bundle');
     await p.reload(); await ready(p);
     assert.ok(log.includes(nextData) && !log.includes(app), JSON.stringify(log));
     assert.equal(await p.locator('meta[name="aip-program-build"]').getAttribute('content'),nextRev);
