@@ -2,8 +2,9 @@
 // mirror: a new HTML response must never replace an older working snapshot
 // before its matching program data and app code have been downloaded.
 const PREFIX = 'aip2026-bundle-';
-const VERSION = 'f5c125b389ed79cb';
+const VERSION = '2eb65a13217f9979';
 const CACHE = PREFIX + VERSION;
+const STAMP = '<meta name="aip-program-build" content="' + VERSION + '">';
 const ASSETS = ["./program-assets/data-23b8e685b78cc649.js", "./program-assets/app-fc7a88802c912834.js"];
 const CORE = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const here = path => new URL(path, self.registration.scope).href;
@@ -18,10 +19,9 @@ async function bundled(url){
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const shell = await fetch(here('./'), { cache:'reload' });
-    const stamp = '<meta name="aip-program-build" content="' + VERSION + '">';
     // An edge cache can briefly have the old HTML with a new worker. Leave
     // the working offline snapshot alone until the entire new release agrees.
-    if (!shell.ok || !(await shell.clone().text()).includes(stamp)) throw new Error('Timetable shell is not current yet');
+    if (!shell.ok || !(await shell.clone().text()).includes(STAMP)) throw new Error('Timetable shell is not current yet');
     const cache = await caches.open(CACHE);
     const written = await Promise.allSettled([
       cache.put(here('./'), shell),
@@ -56,7 +56,14 @@ self.addEventListener('activate', event => {
 
 async function page(request){
   const snapshot = await (await caches.open(CACHE)).match(here('./'));
-  const network = fetch(request).then(response => response.status >= 500 && snapshot ? snapshot : response, () => snapshot || Response.error());
+  const network = fetch(request).then(async response => {
+    if (!snapshot) return response;
+    if (response.status >= 500) return snapshot;
+    // This worker owns one complete bundle. A new shell can reference hashed assets
+    // that have not been installed yet, so retain this snapshot until activation.
+    if (response.ok && !(await response.clone().text()).includes(STAMP)) return snapshot;
+    return response;
+  }).catch(() => snapshot || Response.error());
   if (!snapshot) return network;
   let timer;
   try { return await Promise.race([network, new Promise(resolve => { timer = setTimeout(() => resolve(snapshot), 4000); })]); }
