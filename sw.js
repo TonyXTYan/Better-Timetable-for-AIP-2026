@@ -2,7 +2,7 @@
 // mirror: a new HTML response must never replace an older working snapshot
 // before its matching program data and app code have been downloaded.
 const PREFIX = 'aip2026-bundle-';
-const VERSION = '2eb65a13217f9979';
+const VERSION = '1d2cc801be85a38f';
 const CACHE = PREFIX + VERSION;
 const STAMP = '<meta name="aip-program-build" content="' + VERSION + '">';
 const ASSETS = ["./program-assets/data-23b8e685b78cc649.js", "./program-assets/app-fc7a88802c912834.js"];
@@ -54,14 +54,15 @@ self.addEventListener('activate', event => {
   })());
 });
 
-async function page(request){
+async function page(request, hosted){
   const snapshot = await (await caches.open(CACHE)).match(here('./'));
   const network = fetch(request).then(async response => {
     if (!snapshot) return response;
     if (response.status >= 500) return snapshot;
     // This worker owns one complete bundle. A new shell can reference hashed assets
     // that have not been installed yet, so retain this snapshot until activation.
-    if (response.ok && !(await response.clone().text()).includes(STAMP)) return snapshot;
+    // The standalone edition is self-contained and deliberately has no build stamp.
+    if (hosted && response.ok && !(await response.clone().text()).includes(STAMP)) return snapshot;
     return response;
   }).catch(() => snapshot || Response.error());
   if (!snapshot) return network;
@@ -74,7 +75,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || !url.href.startsWith(scope)) return;
   const path = url.pathname.slice(new URL(scope).pathname.length);
   if (request.mode === 'navigate' && ['', 'index.html', 'aip-2026-program.html'].includes(path)){
-    event.respondWith(page(request));
+    event.respondWith(page(request, path !== 'aip-2026-program.html'));
   } else if (path.startsWith('program-assets/') && hashed.test(path.slice('program-assets/'.length))){
     event.respondWith(bundled(request.url).then(response => response || fetch(request)));
   } else if (CORE.includes('./' + path)){

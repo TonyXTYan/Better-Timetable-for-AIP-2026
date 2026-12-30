@@ -65,3 +65,11 @@ test('without a cached snapshot network still works', async () => {
   const w = worker(async () => new Response(html('new-release', 'fresh')), null);
   assert.equal(await (await w.navigate('')).text(), html('new-release', 'fresh'));
 });
+
+test('standalone edition stays self-contained online and falls back offline', async () => {
+  const standalone = '<html><script>const DATA = [];</script></html>';
+  const w = worker(async () => new Response(standalone));
+  assert.equal(await (await w.navigate('aip-2026-program.html?view=saved')).text(), standalone);
+  const offline = await worker(async () => { throw new Error('offline'); }).navigate('aip-2026-program.html');
+  assert.equal(await offline.text(), html(version, 'offline snapshot'));
+});
