@@ -4,6 +4,7 @@
 const PREFIX = 'aip2026-bundle-';
 const VERSION = '@@VERSION@@';
 const CACHE = PREFIX + VERSION;
+const STAMP = '<meta name="aip-program-build" content="' + VERSION + '">';
 const ASSETS = @@ASSETS@@;
 const CORE = ['./', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const here = path => new URL(path, self.registration.scope).href;
@@ -18,10 +19,9 @@ async function bundled(url){
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const shell = await fetch(here('./'), { cache:'reload' });
-    const stamp = '<meta name="aip-program-build" content="' + VERSION + '">';
     // An edge cache can briefly have the old HTML with a new worker. Leave
     // the working offline snapshot alone until the entire new release agrees.
-    if (!shell.ok || !(await shell.clone().text()).includes(stamp)) throw new Error('Timetable shell is not current yet');
+    if (!shell.ok || !(await shell.clone().text()).includes(STAMP)) throw new Error('Timetable shell is not current yet');
     const cache = await caches.open(CACHE);
     const written = await Promise.allSettled([
       cache.put(here('./'), shell),
@@ -54,9 +54,17 @@ self.addEventListener('activate', event => {
   })());
 });
 
-async function page(request){
+async function page(request, hosted){
   const snapshot = await (await caches.open(CACHE)).match(here('./'));
-  const network = fetch(request).then(response => response.status >= 500 && snapshot ? snapshot : response, () => snapshot || Response.error());
+  const network = fetch(request).then(async response => {
+    if (!snapshot) return response;
+    if (response.status >= 500) return snapshot;
+    // This worker owns one complete bundle. A new shell can reference hashed assets
+    // that have not been installed yet, so retain this snapshot until activation.
+    // The standalone edition is self-contained and deliberately has no build stamp.
+    if (hosted && response.ok && !(await response.clone().text()).includes(STAMP)) return snapshot;
+    return response;
+  }).catch(() => snapshot || Response.error());
   if (!snapshot) return network;
   let timer;
   try { return await Promise.race([network, new Promise(resolve => { timer = setTimeout(() => resolve(snapshot), 4000); })]); }
@@ -67,7 +75,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || !url.href.startsWith(scope)) return;
   const path = url.pathname.slice(new URL(scope).pathname.length);
   if (request.mode === 'navigate' && ['', 'index.html', 'aip-2026-program.html'].includes(path)){
-    event.respondWith(page(request));
+    event.respondWith(page(request, path !== 'aip-2026-program.html'));
   } else if (path.startsWith('program-assets/') && hashed.test(path.slice('program-assets/'.length))){
     event.respondWith(bundled(request.url).then(response => response || fetch(request)));
   } else if (CORE.includes('./' + path)){

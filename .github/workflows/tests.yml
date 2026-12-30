@@ -33,6 +33,11 @@ jobs:
         run: |
           git diff --exit-code --stat -- index.html aip-2026-program.html aip2026-data.json sw.js program-assets/
           test -z "$(git ls-files --others --exclude-standard -- program-assets/)"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Coherent offline snapshot regression
+        run: node --test tests/offline-snapshot.test.js
 
   test:
     name: Tests (${{ matrix.shard.name }})
