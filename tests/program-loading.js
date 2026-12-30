@@ -80,12 +80,23 @@ const ready = p => p.waitForFunction(() => document.body.classList.contains('rea
     // Flip the origin to a new deploy, changing only the data bytes.
     log.length=0; newRelease=true;
     const mainCache = 'aip2026-bundle-'+nextRev;
-    await p.evaluate(async () => (await navigator.serviceWorker.ready).update());
+    // A populated cache does not mean the installing worker has activated.
+    // The previous controller must keep serving its own coherent snapshot.
+    await p.evaluate(async () => {
+      window.previousTimetableController = navigator.serviceWorker.controller;
+      await (await navigator.serviceWorker.ready).update();
+    });
     await p.waitForFunction(async ([key, name]) => {
       if (!(await caches.keys()).includes(key)) return false;
       const hit = await (await caches.open(key)).match(new URL(name,location.href).href);
       return !!hit && (await hit.text()).includes('Test revision');
     },[mainCache,nextData]);
+    await p.waitForFunction(async () => {
+      const controller = navigator.serviceWorker.controller;
+      const registration = await navigator.serviceWorker.ready;
+      return !!controller && controller !== window.previousTimetableController &&
+        controller === registration.active && controller.state === 'activated';
+    });
     await p.reload(); await ready(p);
     assert.ok(log.includes(nextData) && !log.includes(app), JSON.stringify(log));
     assert.equal(await p.locator('meta[name="aip-program-build"]').getAttribute('content'),nextRev);
